@@ -146,14 +146,17 @@ export const liveScoreCategories = (breakdown: BackendScanResult['score_breakdow
     return Object.entries(detailed)
       .sort(([a], [b]) => known.indexOf(a) - known.indexOf(b))
       .map(([id, d]) =>
-        typeof d.score === 'number' && d.items
+        typeof d.score === 'number'
           ? { ...liveCategoryMeta(id), percent: d.score, correct: d.passed, total: d.items, flow: d.flow, cross: d.cross }
           : { ...liveCategoryMeta(id), naCaption: 'Not enough to compare', naNote: 'This paper has nothing for this check to compare.' },
       );
   }
-  return Object.entries(breakdown?.dimensions ?? {})
-    .filter((entry): entry is [string, number] => typeof entry[1] === 'number')
-    .map(([id, score]) => ({ ...liveCategoryMeta(id), percent: score * 100 }));
+  const dimensions = breakdown?.dimensions;
+  if (!dimensions) return [];
+  return (Object.entries({ context_alignment: 'objectives_alignment', operational_alignment: 'methodology_fit', logical_support: 'claim_support', evidence_consistency: 'numeric_consistency' }) as [string, string][])
+    .map(([id, key]) => typeof dimensions[key] === 'number'
+      ? { ...liveCategoryMeta(id), percent: Math.round(dimensions[key]! * 100) }
+      : { ...liveCategoryMeta(id), naCaption: 'Not enough to compare', naNote: 'This paper has nothing for this check to compare.' });
 };
 
 /** Average of the categories that apply, rounded up. */
@@ -164,28 +167,42 @@ export const overallScore = (categories: ScoreCategory[]) => {
 
 const titleCase = (name: string) => name.replace(/\b([a-z])/g, (_, c: string) => c.toUpperCase());
 
-/**
- * Sorts the pairs of sections the scan compared the way the website does: a pair is an issue when it missed a
- * category's check, the scan flagged it or recommends something for it, and all clear otherwise.
- */
+const sectionIndex = (names: string[], name: string) => {
+  const normalize = (value: string) => value.trim().replace(/^(?:(?:chapter|part|section)\s+)?(?:\d+(?:\.\d+)*|[ivxlcdm]+)(?:[\s:.)\-\u2013\u2014]+|$)/i, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ');
+  const exact = names.map((value, i) => value.trim().toLowerCase() === name.trim().toLowerCase() ? i : -1).filter((i) => i >= 0);
+  if (exact.length) return exact.length === 1 ? exact[0] : -1;
+  const target = normalize(name);
+  const matches = names.map((value, i) => target && normalize(value) === target ? i : -1).filter((i) => i >= 0);
+  return matches.length === 1 ? matches[0] : -1;
+};
+
+export const usablePair = (pair: NonNullable<BackendScanResult['manuscript_flow']>[number], sections: NonNullable<BackendScanResult['manuscript_sections']> = []) => {
+  const { section_a: a, section_b: b } = pair;
+  const indices = [a, b].map((name) => sectionIndex(sections.map((section) => section.name), name));
+  if (!a.trim() || !b.trim() || sectionIndex([a], b) === 0 || (indices[0] >= 0 && indices[0] === indices[1])) return false;
+  const toc = (name: string, text: string) => /^chapter\b/i.test(name.trim()) && /(?:\.{2,}|\s{2,})\s*\d+\s*$/m.test(text);
+  if ([a, b].some((name) => toc(name, name))) return false;
+  return indices.every((index) => {
+    if (index < 0) return true;
+    const section = sections[index];
+    if (typeof section.text === 'string' && !section.text.trim() && !section.blocks?.length) return false;
+    return !toc(section.name, `${section.name}\n${section.text ?? ''}`);
+  });
+};
+
+export const hasRevision = (text: string) => !!text.replace(/\*\*|`|\*/g, '').replace(/^\s*#{1,6}\s*/gm, '').replace(/^\s*(?:[-+]\s+|\d+[.)]\s+)/gm, '').trim();
+
 export const liveFlowSummary = (result?: BackendScanResult) => {
-  const withRecommendation = new Set((result?.recommendations ?? []).map((r) => r.pair_order));
-  const failed = new Set(
-    Object.values(result?.score_breakdown?.dimension_breakdown ?? {}).flatMap((d) => (d.failures ?? []).map((f) => f.order)),
-  );
-  const needsWork = (order: number) => failed.has(order) || withRecommendation.has(order);
-  const pairs = result?.manuscript_flow ?? [];
-  const issues = pairs.filter((p) =>
-    p.severity !== undefined ? p.severity !== null && (p.severity !== 'None' || needsWork(p.order)) : needsWork(p.order),
-  );
-  const allClear = pairs
-    .filter((p) => p.scores?.overall_coherence != null && p.severity === 'None' && !needsWork(p.order))
-    .map((p) => ({ from: titleCase(p.section_a), to: titleCase(p.section_b) }));
+  const advice = new Set((result?.recommendations ?? []).filter((r) => hasRevision(r.recommended_revision ?? '')).map((r) => r.pair_order));
+  const pairs = (result?.manuscript_flow ?? []).filter((p) => usablePair(p, result?.manuscript_sections) && p.scores?.overall_coherence != null);
+  const issues = pairs.filter((p) => p.severity !== null && advice.has(p.order));
+  const allClear = pairs.filter((p) => p.severity === 'None' && !advice.has(p.order)).map((p) => ({ from: titleCase(p.section_a), to: titleCase(p.section_b) }));
   return { issues: issues.length, allClear };
 };
 
 export interface ReportRecommendation {
   id: string;
+  pairOrder?: number;
   tag: string;
   category: string;
   title: string;
@@ -355,6 +372,7 @@ export const CITATIONS: Citation[] = [
 export interface ManuscriptBlock {
   kind: 'chapter' | 'heading' | 'text';
   text: string;
+  section?: string;
   // Formatting read from a Word or Google Doc, so a preview can look like the page. Unset means plain.
   align?: 'center' | 'right' | 'justify';
   bold?: boolean;
@@ -445,3 +463,31 @@ export const citationPresentation = (citation: NonNullable<BackendScanResult['ci
 export const formatCategoryPercent = (value: number) => String(Number(value.toFixed(2)));
 
 export const formatBand = (band?: string) => band ? band.toLowerCase().replace(/^./, (letter) => letter.toUpperCase()) : 'Completed';
+
+export const reviewUnfinished = (result?: BackendScanResult) => {
+  const review = result?.ai_synthesis?.review_status;
+  return !!review && (review.status === 'partial' || review.status === 'daily_limit' || reviewNotice(result).unreviewed > 0);
+};
+
+export const visibleRecommendations = (result?: BackendScanResult) => {
+  const recommendations = (result?.recommendations ?? []).filter((r) => hasRevision(r.recommended_revision ?? '')).slice(0, result?.access?.unlocked === false ? 2 : undefined);
+  const pairs = result?.manuscript_flow;
+  if (!pairs?.length || !recommendations.some((r) => r.pair_order != null)) return recommendations;
+  const usable = new Map(pairs.filter((p) => usablePair(p, result?.manuscript_sections) && p.scores?.overall_coherence != null && p.severity !== null).map((p) => [p.order, p]));
+  const rank: Record<string, number> = { Critical: 0, Moderate: 1, Minor: 2, None: 3 };
+  return recommendations.filter((r) => r.pair_order != null && usable.has(r.pair_order)).sort((a, b) => {
+    const first = usable.get(a.pair_order!)!;
+    const second = usable.get(b.pair_order!)!;
+    return (rank[first.severity ?? 'None'] ?? 3) - (rank[second.severity ?? 'None'] ?? 3) || first.order - second.order;
+  });
+};
+
+export const groupRecommendations = (items: ReportRecommendation[]) => {
+  const groups: ReportRecommendation[][] = [];
+  for (const item of items) {
+    const group = item.pairOrder == null ? undefined : groups.find((g) => g[0].pairOrder === item.pairOrder);
+    if (group) group.push(item);
+    else groups.push([item]);
+  }
+  return groups;
+};

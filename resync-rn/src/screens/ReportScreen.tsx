@@ -29,6 +29,7 @@ import {
   citationPresentation,
   formatCategoryPercent,
   formatBand,
+  groupRecommendations,
   categoryPercent,
   CheckGroup,
   liveFlowSummary,
@@ -41,6 +42,8 @@ import {
   overallScore,
   reportCounts,
   reviewNotice,
+  reviewUnfinished,
+  visibleRecommendations,
   unlockPricing,
   RECOMMENDATIONS,
   ReportRecommendation,
@@ -48,7 +51,7 @@ import {
   SCORE_CATEGORIES,
   ScoreCategory,
 } from '../data/report';
-import { CheckCount, ScanItem } from '../data/scans';
+import { ScanItem } from '../data/scans';
 import { getAllScans, unlockScan } from '../services/scanRepository';
 import { useCreditBalance } from '../services/credits';
 import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgress';
@@ -409,8 +412,8 @@ const CitationCard: React.FC<{ citation: Citation; number: number }> = ({ citati
 );
 
 /** A manuscript paragraph with its finding marked up as a tappable highlight. */
-const Paragraph: React.FC<{ text: string; activeId?: string; onPick: (rec: ReportRecommendation) => void }> = ({ text, activeId, onPick }) => {
-  const rec = RECOMMENDATIONS.find((r) => text.includes(r.highlight));
+const Paragraph: React.FC<{ text: string; section?: string; recommendations: ReportRecommendation[]; activeId?: string; onPick: (rec: ReportRecommendation) => void }> = ({ text, section, recommendations, activeId, onPick }) => {
+  const rec = recommendations.find((r) => r.highlight && text.includes(r.highlight) && (!section || r.where.trim().toLowerCase() === section.trim().toLowerCase()));
   if (!rec) return <Text style={styles.paperText}>{text}</Text>;
   const [before, after] = text.split(rec.highlight);
   return (
@@ -427,15 +430,16 @@ const Paragraph: React.FC<{ text: string; activeId?: string; onPick: (rec: Repor
 const BLOCK_STYLE = (kind: ManuscriptBlock['kind']) =>
   kind === 'chapter' ? styles.paperChapter : kind === 'heading' ? styles.paperHeading : styles.paperText;
 
-const liveRecommendations = (scan: ScanItem | null): ReportRecommendation[] => (scan?.result?.recommendations || []).map((recommendation) => ({
+const liveRecommendations = (scan: ScanItem | null): ReportRecommendation[] => visibleRecommendations(scan?.result).map((recommendation) => ({
   id: recommendation.recommendation_id,
+  pairOrder: recommendation.pair_order,
   tag: `${recommendation.recommendation_priority} priority`,
   category: 'Recommendation',
   title: recommendation.issue || `Revise ${recommendation.section_a} and ${recommendation.section_b}`,
   from: recommendation.section_a,
   to: recommendation.section_b,
   why: recommendation.issue || recommendation.recommended_revision,
-  where: recommendation.section || recommendation.section_a,
+  where: recommendation.section || (scan?.result?.manuscript_sections ?? []).find((section) => [recommendation.section_a, recommendation.section_b].includes(section.name) && !!recommendation.original_sentence && section.text?.includes(recommendation.original_sentence))?.name || recommendation.section_a,
   action: 'Suggested revision',
   sentences: recommendation.recommended_revision,
   highlight: recommendation.original_sentence || '',
@@ -445,7 +449,7 @@ const liveCitations = (scan: ScanItem | null): Citation[] => (scan?.result?.cita
 
 const liveManuscriptBlocks = (scan: ScanItem | null): ManuscriptBlock[] => (scan?.result?.manuscript_sections || [])
   .filter((section): section is { name: string; text: string } => typeof section.text === 'string')
-  .flatMap((section) => [{ kind: 'heading' as const, text: section.name }, ...section.text.split(/\n+/).filter(Boolean).map((text) => ({ kind: 'text' as const, text }))]);
+  .flatMap((section) => [{ kind: 'heading' as const, text: section.name }, ...section.text.split(/\n+/).filter(Boolean).map((text) => ({ kind: 'text' as const, text, section: section.name }))]);
 
 export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
@@ -488,20 +492,20 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const locked = isLiveScan ? scan?.result?.access?.unlocked === false : scan?.unlocked === false;
   const lockedCounts = scan?.result?.access?.locked_counts;
   const lockedCount = isLiveScan ? lockedCounts?.recommendations || 0 : RECOMMENDATIONS.length - FREE_RECOMMENDATIONS;
-  const categories = isLiveScan ? liveScoreCategories(scan?.result?.score_breakdown) : SCORE_CATEGORIES;
+  const categories = isLiveScan ? liveScoreCategories({ ...scan?.result?.score_breakdown, dimension_breakdown: scan?.result?.dimension_breakdown ?? scan?.result?.score_breakdown?.dimension_breakdown }) : SCORE_CATEGORIES;
   const rawScore = scan?.result?.overall_coherence_score;
   const score = isLiveScan ? (typeof rawScore === 'number' && Number.isFinite(rawScore) ? Math.round(rawScore) : null) : overallScore(SCORE_CATEGORIES);
   const recs = isLiveScan ? liveRecommendations(scan) : (locked ? RECOMMENDATIONS.slice(0, FREE_RECOMMENDATIONS) : RECOMMENDATIONS);
   const allCitations = isLiveScan ? liveCitations(scan) : CITATIONS;
-  const counts = reportCounts(scan?.result, { recommendations: isLiveScan ? flow.issues : recs.length, all_clear: allClear.length, citations: allCitations.length + (isLiveScan ? lockedCounts?.citations || 0 : 0) });
+  const counts = reportCounts(scan?.result, { recommendations: isLiveScan ? flow.issues : recs.length, all_clear: (isLiveScan && locked ? lockedCounts?.all_clear : undefined) ?? allClear.length, citations: allCitations.length + (isLiveScan ? lockedCounts?.citations || 0 : 0) });
   const citations = allCitations
     .map((c, i) => ({ c, number: i + 1 }))
     .filter(({ c }) => citationFilter === null || c.accessible === citationFilter);
   const manuscriptBlocks = isLiveScan ? liveManuscriptBlocks(scan) : MANUSCRIPT_BLOCKS;
-  const openBlocks = locked ? manuscriptBlocks.slice(0, FREE_MANUSCRIPT_BLOCKS) : manuscriptBlocks;
+  const openBlocks = locked && !isLiveScan ? manuscriptBlocks.slice(0, FREE_MANUSCRIPT_BLOCKS) : manuscriptBlocks;
 
   const unlock = async () => {
-    if (!scan || unlocking.current) return;
+    if (!scan || unlocking.current || reviewUnfinished(scan.result)) return;
     unlocking.current = true;
     try {
       const updated = await unlockScan(scan.id);
@@ -515,7 +519,9 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const pricing = unlockPricing(scan?.result?.access?.unlock_cost, credits);
-  const unlockAction = pricing.buyCredits
+  const unlockAction = locked && reviewUnfinished(scan?.result)
+    ? { label: 'Review incomplete - scan again', onPress: () => navigation.navigate('Main', { screen: 'Upload' }) }
+    : pricing.buyCredits
     ? { label: 'Buy credits', onPress: () => navigation.navigate('Main', { screen: 'Credits' }) }
     : { label: pricing.label, onPress: unlock };
 
@@ -539,13 +545,13 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
     if (view !== 'manuscript' || !scrollToRec.current) return;
     const rec = scrollToRec.current;
     scrollToRec.current = null;
-    const index = MANUSCRIPT_BLOCKS.findIndex((b) => b.text.includes(rec.highlight));
+    const index = manuscriptBlocks.findIndex((b) => !!rec.highlight && b.text.includes(rec.highlight) && (!b.section || b.section.trim().toLowerCase() === rec.where.trim().toLowerCase()));
     const t = setTimeout(() => {
       const y = paperY.current + (blockY.current[index] ?? 0) - 12;
       manuscriptScroll.current?.scrollTo({ y: Math.max(0, y), animated: true });
     }, 80);
     return () => clearTimeout(t);
-  }, [view, sheetRec]);
+  }, [view, sheetRec, manuscriptBlocks]);
 
   if (scanId && (!loaded || scan?.id !== scanId || !scan?.result)) {
     return (
@@ -662,15 +668,18 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
 
             {tab === 'recs' && (
               <View style={styles.panel}>
-                {recs.map((rec) => (
-                  <RecommendationCard key={rec.id} rec={rec} onShow={() => showInManuscript(rec)} />
+                {groupRecommendations(recs).map((group) => (
+                  <View key={group[0].id}>
+                    {group.map((rec) => <RecommendationCard key={rec.id} rec={rec} onShow={() => showInManuscript(rec)} />)}
+                  </View>
                 ))}
               </View>
             )}
 
             {tab === 'clear' && (
               <View style={styles.panel}>
-                {allClear.map((l) => (
+                {locked && isLiveScan ? <Text style={styles.citeIntro}>Unlock the full report to see the sections with no issues.</Text> :
+                allClear.map((l) => (
                   <View key={`${l.from}-${l.to}`} style={styles.clearRow}>
                     <Text style={styles.clearTitle}>
                       {l.from} <Text style={styles.clearArrow}>↔</Text> {l.to}
@@ -686,6 +695,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
 
             {tab === 'citations' && (
               <View style={styles.panel}>
+                {locked && isLiveScan ? <Text style={styles.citeIntro}>{lockedCounts?.citations ?? 0} citations checked in the full report.</Text> : <>
                 <Text style={styles.citeIntro}>Tap any status card to filter the list. Tap it again to clear.</Text>
                 <View style={styles.citeStats}>
                   {[
@@ -709,6 +719,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
                   <CitationCard key={number} citation={c} number={number} />
                 ))}
                 {locked && <Text style={styles.citeMore}>+ {isLiveScan ? lockedCounts?.citations || 0 : CITATIONS.length - FREE_CITATIONS} more citations</Text>}
+                </>}
               </View>
             )}
 
@@ -743,7 +754,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
           <View style={styles.status}>
             <View style={styles.done}>
               <LineIcon name="check" size={14} color="#12703F" strokeWidth={2.4} />
-              <Text style={styles.doneText}>Analysis complete</Text>
+              <Text style={styles.doneText}>{review.provisional || review.note ? 'Analysis finished' : 'Analysis complete'}</Text>
             </View>
             {locked ? (
               <Text style={styles.overall}>
@@ -768,8 +779,8 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
           <View style={styles.paper} onLayout={(e) => (paperY.current = e.nativeEvent.layout.y)}>
             {openBlocks.map((b, i) => (
               <View key={i} onLayout={(e) => (blockY.current[i] = e.nativeEvent.layout.y)}>
-                {b.kind === 'text' && !isLiveScan ? (
-                  <Paragraph text={b.text} activeId={sheetRec?.id} onPick={setSheetRec} />
+                {b.kind === 'text' ? (
+                  <Paragraph text={b.text} section={b.section} recommendations={recs} activeId={sheetRec?.id} onPick={setSheetRec} />
                 ) : (
                   <Text style={BLOCK_STYLE(b.kind)}>{b.text}</Text>
                 )}
@@ -780,7 +791,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
               <View style={styles.lockWrap}>
                 {/* Decorative: the backend doesn't send locked text, so live reports blur the sample manuscript */}
                 <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  {MANUSCRIPT_BLOCKS.slice(FREE_MANUSCRIPT_BLOCKS).map((b, i) => (
+                  {!isLiveScan && MANUSCRIPT_BLOCKS.slice(FREE_MANUSCRIPT_BLOCKS).map((b, i) => (
                     <Text key={i} style={[BLOCK_STYLE(b.kind), styles.blurred]}>
                       {b.text}
                     </Text>

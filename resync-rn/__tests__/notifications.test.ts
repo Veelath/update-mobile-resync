@@ -43,3 +43,8 @@ it('runs the scan even when notification permission fails', async () => {
   await expect(trackScan('Thesis', async () => ({analysis_run_id: 'run-2'}))).resolves.toEqual({analysis_run_id: 'run-2'});
   expect(await loadNotifications()).toHaveLength(1);
 });
+
+it('uses neutral completion copy for incomplete reviews', async () => {
+  await trackScan('Thesis', async () => ({analysis_run_id: 'run-3', ai_synthesis: {review_status: {whole_paper_check: 'failed'}}}));
+  expect(await loadNotifications()).toMatchObject([{title: 'Scan finished', message: 'Open your report to review its status.'}]);
+});

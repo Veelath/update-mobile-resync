@@ -78,10 +78,18 @@ export async function executeScan(
   return startScanApi(req, { ...options, onStarted });
 }
 
+const displayTitle = (result: BackendScanResult) => {
+  const title = result.manuscript_title?.trim();
+  const frontMatter = /^(?:table of contents|a\s+(?:capstone|thesis|research|project|dissertation)\b|presented to\b|in partial fulfil+ment|submitted (?:to|in)\b|by\b)/i;
+  if (title && (title.match(/\p{L}/gu) ?? []).length >= 4 && !/^https?:\/\/docs\.google\.com\//i.test(title) && !/^(?:i|ii|iii|iv|v|vi|vii|viii|ix|x|xi|xii|xiii|xiv|xv|xvi|xvii|xviii|xix|xx)$/i.test(title) && !frontMatter.test(title)) return title;
+  if (/^https?:\/\/docs\.google\.com\//i.test(result.doc_url ?? '')) return 'Google Docs manuscript';
+  return result.doc_url?.split(/[\\/]/).pop()?.replace(/\.(docx|pdf|doc)$/i, '') || 'Untitled manuscript';
+};
+
 export function scanFromBackend(result: BackendScanResult): ScanItem {
   return {
     id: result.analysis_run_id,
-    title: result.manuscript_title || 'Untitled manuscript',
+    title: displayTitle(result),
     status: result.score_breakdown?.band || 'Completed',
     date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
     score: result.overall_coherence_score,

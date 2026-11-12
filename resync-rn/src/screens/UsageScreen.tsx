@@ -114,7 +114,7 @@ export const UsageScreen: React.FC = () => {
             <View style={[styles.statIcon, { backgroundColor: '#FFF3DB' }]}>
               <LineIcon name="bolt" size={18} color="#C77A0B" />
             </View>
-            <Text style={[styles.statValue, { color: '#C77A0B' }]}>1 credit</Text>
+            <Text style={[styles.statValue, { color: '#C77A0B' }]}>See report</Text>
             <Text style={styles.statLabel}>Cost per report</Text>
           </View>
         </Rise>
@@ -123,7 +123,7 @@ export const UsageScreen: React.FC = () => {
         <Rise delay={280} style={[cardStyle, styles.pad18]}>
           <Text style={styles.cardTitle}>Ready to review a manuscript?</Text>
           <Text style={styles.cardSub}>
-            Scan previews are free. Unlocking a full report uses one credit.
+            Scan previews are free. Unlocking a full report uses credits.
             {available ? ` You can unlock up to ${available} ${available === 1 ? 'report' : 'reports'}.` : ''}
           </Text>
           <View style={styles.ctaRow}>

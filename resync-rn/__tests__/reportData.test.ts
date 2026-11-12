@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { categoryPercent, liveScoreCategories, MANUSCRIPT_BLOCKS, overallScore, RECOMMENDATIONS, SCORE_CATEGORIES,
-  liveFlowSummary, reportCounts, reviewNotice, unlockPricing, citationPresentation, formatCategoryPercent, formatBand,
+  liveFlowSummary, usablePair, hasRevision, reportCounts, reviewNotice, unlockPricing, reviewUnfinished, visibleRecommendations, citationPresentation, formatCategoryPercent, formatBand, groupRecommendations,
 } from '../src/data/report';
 
 it('points every recommendation at exactly one manuscript passage', () => {
@@ -39,6 +39,10 @@ describe('liveScoreCategories', () => {
     expect(overallScore(categories)).toBe(83);
   });
 
+  it('shows a numeric detailed score even without item counts', () => {
+    expect(categoryPercent(liveScoreCategories({ dimension_breakdown: { context_alignment: { score: 91.8 } } })[0])).toBe(91.8);
+  });
+
   it('marks a check with nothing to compare as not applicable', () => {
     const [category] = liveScoreCategories({ dimension_breakdown: { evidence_consistency: { score: null, items: 0, passed: 0 } } });
     expect(categoryPercent(category)).toBeNull();
@@ -47,16 +51,17 @@ describe('liveScoreCategories', () => {
 
   it('scales the 0 to 1 averages of older scans to percentages', () => {
     const categories = liveScoreCategories({ dimensions: { claim_support: 0.3682, numeric_consistency: null } });
-    expect(categories).toHaveLength(1);
-    expect(categoryPercent(categories[0])).toBeCloseTo(36.82);
-    expect(categories[0].total).toBeUndefined();
+    expect(categories).toHaveLength(4);
+    expect(categoryPercent(categories[2])).toBe(37);
+    expect(categoryPercent(categories[3])).toBeNull();
+    expect(categories[2].total).toBeUndefined();
   });
 });
 
 describe('liveFlowSummary', () => {
   it('counts flagged or recommended pairs as issues and the rest as all clear, like the website', () => {
     const result = {
-      recommendations: [{ pair_order: 3 }],
+      recommendations: [{ pair_order: 1, recommended_revision: 'Fix' }, { pair_order: 3, recommended_revision: 'Fix' }],
       manuscript_flow: [
         { order: 1, section_a: 'introduction', section_b: 'presentation', severity: 'Critical', scores: { overall_coherence: 0.8 } },
         { order: 2, section_a: 'objectives of the study', section_b: 'methodology', severity: 'None', scores: { overall_coherence: 0.2 } },
@@ -69,7 +74,7 @@ describe('liveFlowSummary', () => {
     expect(liveFlowSummary(undefined)).toEqual({ issues: 0, allClear: [] });
   });
 
-  it('counts a pair that missed any category check as an issue', () => {
+  it('does not treat failed checks without advice as recommendations', () => {
     const result = {
       recommendations: [],
       score_breakdown: {
@@ -84,7 +89,7 @@ describe('liveFlowSummary', () => {
         { order: 3, section_a: 'related studies', section_b: 'matrix', severity: 'None', scores: { overall_coherence: 0.5 } },
       ],
     } as any;
-    expect(liveFlowSummary(result)).toEqual({ issues: 2, allClear: [{ from: 'Introduction', to: 'Methodology' }] });
+    expect(liveFlowSummary(result)).toEqual({ issues: 0, allClear: [{ from: 'Introduction', to: 'Methodology' }, { from: 'Related Literature', to: 'Related Studies' }, { from: 'Related Studies', to: 'Matrix' }] });
   });
 });
 
@@ -135,4 +140,38 @@ it('normalizes the server band without recomputing it', () => {
   expect(formatBand('gOoD')).toBe('Good');
   expect(formatBand('')).toBe('Completed');
   expect(formatBand()).toBe('Completed');
+});
+
+it('blocks unlocking an unfinished review while allowing legacy and completed reports', () => {
+  const make = (review_status: any) => ({ ai_synthesis: { review_status } } as any);
+  expect(reviewUnfinished()).toBe(false);
+  expect(reviewUnfinished(make({ status: 'partial' }))).toBe(true);
+  expect(reviewUnfinished(make({ status: 'daily_limit' }))).toBe(true);
+  expect(reviewUnfinished(make({ status: 'complete', unreviewed: 1 }))).toBe(true);
+  expect(reviewUnfinished(make({ status: 'complete', unreviewed: 0 }))).toBe(false);
+});
+
+it('applies usable section and revision rules to fallback counts', () => {
+  const pair = { order: 1, section_a: 'Intro', section_b: 'Methods' };
+  expect(usablePair(pair, [{ name: 'Intro', text: null }, { name: 'Methods', text: null }])).toBe(true);
+  expect(usablePair(pair, [{ name: 'Intro', text: '' }, { name: 'Methods', text: null }])).toBe(false);
+  expect(usablePair(pair, [{ name: 'Intro', text: '', blocks: [{}] }, { name: 'Methods', text: null }])).toBe(true);
+  expect(usablePair({ ...pair, section_b: 'Intro' })).toBe(false);
+  expect(usablePair({ ...pair, section_a: 'Chapter 1.... 2' })).toBe(false);
+  expect(hasRevision('** **')).toBe(false);
+  expect(hasRevision('Add a sentence')).toBe(true);
+});
+
+it('filters blank revisions and orders usable recommendations by severity and pair', () => {
+  const rec = (pair_order: number, recommended_revision: string) => ({ pair_order, recommended_revision });
+  const pair = (order: number, severity: string) => ({ order, severity, section_a: 'Intro', section_b: 'Methods', scores: { overall_coherence: 1 } });
+  const result = { recommendations: [rec(2, 'second'), rec(1, 'first'), rec(1, '**')], manuscript_flow: [pair(1, 'Critical'), pair(2, 'Minor')] } as any;
+  expect(visibleRecommendations(result).map((r) => r.recommended_revision)).toEqual(['first', 'second']);
+  expect(visibleRecommendations({ recommendations: [rec(2, 'legacy')] } as any)).toHaveLength(1);
+  expect(visibleRecommendations({ access: { unlocked: false }, recommendations: [rec(1, 'one'), rec(2, 'two'), rec(3, 'hidden')] } as any)).toHaveLength(2);
+});
+
+it('groups recommendations by pair without merging legacy items', () => {
+  const items = [{ id: 'a', pairOrder: 1 }, { id: 'b', pairOrder: 2 }, { id: 'c', pairOrder: 1 }, { id: 'd' }, { id: 'e' }] as any;
+  expect(groupRecommendations(items).map((group) => group.map((item) => item.id))).toEqual([['a', 'c'], ['b'], ['d'], ['e']]);
 });

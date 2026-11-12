@@ -4,7 +4,7 @@ import { fetchGoogleDoc, googleDocId, parseDocHtmlPreview, parseDocText, startAt
 const ID = '195j9eDD3ccgjQRttHhJPymLJUCOUjs-jmwTrekvdjFE';
 
 const mockFetch = (res: { status?: number; type?: string; url?: string; body?: string }) => {
-  const fn = jest.fn(async () => ({
+  const fn = jest.fn(async (_url: string) => ({
     status: res.status ?? 200,
     ok: (res.status ?? 200) < 300,
     url: res.url ?? 'https://doc-0g-docstext.googleusercontent.com/export',
@@ -15,7 +15,7 @@ const mockFetch = (res: { status?: number; type?: string; url?: string; body?: s
   return fn;
 };
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => { jest.restoreAllMocks(); });
 
 describe('googleDocId', () => {
   it('reads the id from edit, account and view links', () => {

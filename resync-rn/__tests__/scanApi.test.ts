@@ -177,3 +177,10 @@ describe('unlock', () => {
     });
   });
 });
+
+it('uses usable manuscript titles and available source fallbacks', () => {
+  expect(scanFromBackend({ ...result, manuscript_title: '  My Thesis  ' }).title).toBe('My Thesis');
+  expect(scanFromBackend({ ...result, manuscript_title: 'III', doc_url: 'https://docs.google.com/document/d/example' }).title).toBe('Google Docs manuscript');
+  expect(scanFromBackend({ ...result, manuscript_title: 'Table of contents', doc_url: 'paper.docx' }).title).toBe('paper');
+  expect(scanFromBackend({ ...result, manuscript_title: null }).title).toBe('Untitled manuscript');
+});

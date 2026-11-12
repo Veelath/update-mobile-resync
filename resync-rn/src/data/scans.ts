@@ -29,6 +29,7 @@ export interface DimensionBreakdown extends Partial<CheckCount> {
 export interface BackendScanResult {
   analysis_run_id: string;
   manuscript_title?: string | null;
+  doc_url?: string | null;
   overall_coherence_score: number;
   sections_analyzed: string[];
   ai_synthesis?: { review_status?: { status?: string; reason?: string; analysis?: string; unreviewed?: number; whole_paper_check?: 'ran' | 'partial' | 'failed' | 'skipped'; whole_paper_note?: string; whole_paper?: { chunks_total?: number; chunks_read?: number; compare?: unknown; confirm?: unknown } } };
@@ -36,8 +37,10 @@ export interface BackendScanResult {
   access?: {
     unlocked: boolean;
     unlock_cost?: number;
-    locked_counts: { sections: number; citations: number; recommendations: number };
+    first_free?: boolean;
+    locked_counts: { sections: number; citations: number; recommendations: number; all_clear?: number };
   };
+  dimension_breakdown?: Record<string, DimensionBreakdown> | null;
   score_breakdown?: {
     band?: string;
     dimensions?: Record<string, number | null>; // 0 to 1
@@ -61,7 +64,7 @@ export interface BackendScanResult {
     recommendation_priority: 'High' | 'Medium' | 'Low';
   }[];
   manuscript_flow?: { order: number; section_a: string; section_b: string; severity?: string | null; scores?: { overall_coherence?: number | null } }[];
-  manuscript_sections?: { name: string; text: string | null }[];
+  manuscript_sections?: { name: string; text: string | null; blocks?: unknown[] }[];
   credits_remaining?: number | null;
 }
 

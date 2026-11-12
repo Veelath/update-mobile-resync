@@ -1,7 +1,6 @@
 import React from 'react';
-import { Text, TextProps, StyleSheet } from 'react-native';
+import { Text, TextProps } from 'react-native';
 import { typography } from '../theme/typography';
-import { colors } from '../theme/colors';
 
 export type TxtVariant =
   | 'eyebrowMono'

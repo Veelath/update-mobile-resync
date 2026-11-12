@@ -125,7 +125,7 @@ async function finish(item: Omit<AppNotification, 'id' | 'at' | 'read'>, notify:
 }
 
 /** Wraps one scan: a progress notification while it runs, then one outcome notification and history entry. */
-export async function trackScan<T extends { analysis_run_id?: string }>(documentTitle: string, run: () => Promise<T>): Promise<T> {
+export async function trackScan<T extends { analysis_run_id?: string; ai_synthesis?: { review_status?: { status?: string; unreviewed?: number; whole_paper_check?: string } } }>(documentTitle: string, run: () => Promise<T>): Promise<T> {
   settled = false;
   const notify = (await getSession()).pushNotifications;
   // The scan must never wait on notifications: a stuck permission prompt or service start would hang it
@@ -155,7 +155,9 @@ export async function trackScan<T extends { analysis_run_id?: string }>(document
   try {
     const result = await run();
     await setupSettled();
-    await finish({ kind: 'success', title: 'Scan complete', message: 'Your coherence report is ready to review.', documentTitle, scanId: result.analysis_run_id }, notify);
+    const review = result.ai_synthesis?.review_status;
+    const incomplete = review?.status === 'partial' || review?.status === 'daily_limit' || (review?.unreviewed ?? 0) > 0 || review?.whole_paper_check === 'partial' || review?.whole_paper_check === 'failed';
+    await finish({ kind: 'success', title: incomplete ? 'Scan finished' : 'Scan complete', message: incomplete ? 'Open your report to review its status.' : 'Your coherence report is ready to review.', documentTitle, scanId: result.analysis_run_id }, notify);
     return result;
   } catch (error) {
     await setupSettled();

@@ -394,7 +394,7 @@ export const UploadScreen: React.FC = () => {
       clearActiveScan();
       void clearPendingScan();
     }
-  }, [source, file, tabNav, rootNav]);
+  }, [source, tabNav, rootNav]);
 
   useEffect(() => {
     if (phase === 'analyzing' && runningScan.current) void finishScan();
@@ -534,7 +534,7 @@ export const UploadScreen: React.FC = () => {
               </View>
               <SummaryRow label="Chapters" value={template ? 'From template' : 'Auto-detected'} />
               <SummaryRow label="Sections" value={template ? 'From template' : 'Auto-detected'} />
-              <SummaryRow label="Full report unlock" value="1 credit" />
+              <SummaryRow label="Full report unlock" value="Shown on your report" />
             </View>
 
             <Callout
@@ -749,7 +749,7 @@ export const UploadScreen: React.FC = () => {
               <View>
                 <SummaryRow label="Chapter template" value={template ? 'From template' : 'Auto-detect'} valueColor={brand.primary} />
                 <SummaryRow label="Scan preview" value="Free" valueColor="#0B9F6E" />
-                <SummaryRow label="Full report unlock" value="1 credit" />
+                <SummaryRow label="Full report unlock" value="Shown on your report" />
                 <SummaryRow label="Your credits" value={credits === null ? '–' : String(credits)} />
               </View>
             </View>

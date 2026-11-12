@@ -31,7 +31,7 @@ export const TOUR_STEPS = [
   },
   {
     title: 'Run the scan',
-    body: 'The scan and its preview are free. When it finishes, your report opens and one credit unlocks every finding.',
+    body: 'The scan and its preview are free. When it finishes, your report opens and you can unlock every finding.',
   },
 ];
 

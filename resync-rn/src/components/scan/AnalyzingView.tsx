@@ -29,8 +29,6 @@ export const CHECKS = [
 export const FILL_MS = LONG_PROCESSING_THRESHOLD_MS;
 export const MAX_PCT = 99;
 export const QUARTER = 100 / CHECKS.length;
-// A check shows its green tick for the last slice of its quarter before the next one slides in
-const DONE_AT = QUARTER - 4;
 
 const useLoop = (duration: number, { delay = 0, easing = Easing.linear } = {}) => {
   const v = useRef(new Animated.Value(0)).current;
