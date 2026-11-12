@@ -417,3 +417,16 @@ export const reportCounts = (result: BackendScanResult | undefined, fallback: { 
   all_clear: result?.display_counts?.all_clear ?? fallback.all_clear,
   citations: result?.display_counts?.citations ?? fallback.citations,
 });
+
+export const reviewNotice = (result?: BackendScanResult) => {
+  const review = result?.ai_synthesis?.review_status;
+  const unreviewed = review?.unreviewed ?? (result?.manuscript_flow ?? []).filter((p) => p.severity === null && p.scores?.overall_coherence != null).length;
+  const pair = unreviewed === 1 ? 'pair' : 'pairs';
+  const provisional = unreviewed <= 0 ? null : review?.status === 'daily_limit' || (review?.status === 'partial' && review.reason === 'rate_limited')
+    ? "Some AI reviews could not finish because the AI's temporary limit was reached. This score is provisional; try scanning again later."
+    : review?.analysis === 'incomplete'
+      ? `This score is only an estimate from the model's ratings: the AI review could not finish for ${unreviewed} section ${pair}, so it is not AI-verified. Scan again to retry.`
+      : `This score is provisional: ${unreviewed} section ${pair} could not be AI-reviewed, so ${unreviewed === 1 ? 'its check uses' : 'their checks use'} the model's rating alone. Scan again to retry.`;
+  const note = (review?.whole_paper_check === 'partial' || review?.whole_paper_check === 'failed') && review.whole_paper_note?.trim() ? review.whole_paper_note : null;
+  return { unreviewed, provisional, note };
+};

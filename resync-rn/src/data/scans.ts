@@ -31,6 +31,7 @@ export interface BackendScanResult {
   manuscript_title?: string | null;
   overall_coherence_score: number;
   sections_analyzed: string[];
+  ai_synthesis?: { review_status?: { status?: string; reason?: string; analysis?: string; unreviewed?: number; whole_paper_check?: 'ran' | 'partial' | 'failed' | 'skipped'; whole_paper_note?: string; whole_paper?: { chunks_total?: number; chunks_read?: number; compare?: unknown; confirm?: unknown } } };
   display_counts?: { recommendations?: number; all_clear?: number; citations?: number };
   access?: {
     unlocked: boolean;

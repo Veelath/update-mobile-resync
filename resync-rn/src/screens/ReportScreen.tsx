@@ -37,6 +37,7 @@ import {
   ManuscriptBlock,
   overallScore,
   reportCounts,
+  reviewNotice,
   RECOMMENDATIONS,
   ReportRecommendation,
   SAMPLE_REPORT_TITLE,
@@ -482,6 +483,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const isLiveScan = !!scan?.result;
   const flow = liveFlowSummary(scan?.result);
+  const review = reviewNotice(scan?.result);
   const allClear = isLiveScan ? flow.allClear : ALL_CLEAR_LINKS;
   const locked = isLiveScan ? scan?.result?.access?.unlocked === false : scan?.unlocked === false;
   const lockedCounts = scan?.result?.access?.locked_counts;
@@ -606,10 +608,13 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
           >
             <CategoryRing score={score} categories={categories} />
             <View style={styles.heroText}>
+              {review.unreviewed > 0 && <Text style={styles.heroSub}>Provisional</Text>}
               <Text style={styles.heroTitle}>Overall coherence score</Text>
               <Text style={styles.heroSub}>{isLiveScan ? scan?.result?.score_breakdown?.band || 'Completed' : 'Needs revision. Average of the four categories, rounded up.'}</Text>
             </View>
           </LinearGradient>
+          {review.provisional && <Text style={styles.overall}>{review.provisional}</Text>}
+          {review.note && <Text style={styles.overall}>{review.note}</Text>}
 
           <View style={styles.breakdownHead}>
             <Text style={styles.breakdownLabel}>BREAKDOWN OF YOUR TOTAL SCORE</Text>

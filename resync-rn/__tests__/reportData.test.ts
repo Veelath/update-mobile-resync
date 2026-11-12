@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { categoryPercent, liveScoreCategories, MANUSCRIPT_BLOCKS, overallScore, RECOMMENDATIONS, SCORE_CATEGORIES,
-  liveFlowSummary, reportCounts,
+  liveFlowSummary, reportCounts, reviewNotice,
 } from '../src/data/report';
 
 it('points every recommendation at exactly one manuscript passage', () => {
@@ -93,4 +93,17 @@ it('uses full server display counts, including zero, and falls back per missing 
   expect(reportCounts(undefined, fallback)).toEqual(fallback);
   expect(reportCounts({ display_counts: { recommendations: 0, citations: 9 } } as any, fallback))
     .toEqual({ recommendations: 0, all_clear: 3, citations: 9 });
+});
+
+it('shows provisional and whole-paper notes only when supported by review status', () => {
+  const result = { manuscript_flow: [{ severity: null, scores: { overall_coherence: 1 } }], ai_synthesis: { review_status: { unreviewed: 0, whole_paper_check: 'partial', whole_paper_note: '  Server note  ' } } } as any;
+  expect(reviewNotice(result)).toEqual({ unreviewed: 0, provisional: null, note: '  Server note  ' });
+  result.ai_synthesis.review_status = { unreviewed: 2, whole_paper_check: 'failed', whole_paper_note: 'Failed note' };
+  expect(reviewNotice(result)).toMatchObject({ unreviewed: 2, note: 'Failed note' });
+  expect(reviewNotice(result).provisional).toContain('2 section pairs');
+  result.ai_synthesis.review_status = { whole_paper_check: 'ran', whole_paper_note: 'hidden' };
+  expect(reviewNotice(result)).toMatchObject({ unreviewed: 1, note: null });
+  result.ai_synthesis.review_status = { whole_paper_check: 'partial', whole_paper_note: '   ' };
+  expect(reviewNotice(result).note).toBeNull();
+  expect(reviewNotice().note).toBeNull();
 });
