@@ -28,6 +28,7 @@ import {
   categoryGroups,
   citationPresentation,
   formatCategoryPercent,
+  formatBand,
   categoryPercent,
   CheckGroup,
   liveFlowSummary,
@@ -608,7 +609,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={styles.heroText}>
               {review.unreviewed > 0 && <Text style={styles.heroSub}>Provisional</Text>}
               <Text style={styles.heroTitle}>Overall coherence score</Text>
-              <Text style={styles.heroSub}>{isLiveScan ? scan?.result?.score_breakdown?.band || 'Completed' : 'Needs revision. Average of the four categories, rounded up.'}</Text>
+              <Text style={styles.heroSub}>{isLiveScan ? formatBand(scan?.result?.score_breakdown?.band) : 'Needs revision. Average of the four categories, rounded up.'}</Text>
             </View>
           </LinearGradient>
           {review.provisional && <Text style={styles.overall}>{review.provisional}</Text>}
@@ -750,7 +751,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
               </Text>
             ) : isLiveScan ? (
               <Text style={styles.overall}>
-                Overall assessment <Text style={styles.overallBold}>{scan?.result?.score_breakdown?.band || 'Completed'}</Text>. {scan?.result?.display_counts?.recommendations ?? recs.length} findings across {scan?.result?.sections_analyzed.length || 0} sections.
+                Overall assessment <Text style={styles.overallBold}>{formatBand(scan?.result?.score_breakdown?.band)}</Text>. {scan?.result?.display_counts?.recommendations ?? recs.length} findings across {scan?.result?.sections_analyzed.length || 0} sections.
               </Text>
             ) : (
               <Text style={styles.overall}>

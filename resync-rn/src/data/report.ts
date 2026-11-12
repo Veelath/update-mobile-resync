@@ -443,3 +443,5 @@ export const citationPresentation = (citation: NonNullable<BackendScanResult['ci
 };
 
 export const formatCategoryPercent = (value: number) => String(Number(value.toFixed(2)));
+
+export const formatBand = (band?: string) => band ? band.toLowerCase().replace(/^./, (letter) => letter.toUpperCase()) : 'Completed';

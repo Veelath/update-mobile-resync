@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { categoryPercent, liveScoreCategories, MANUSCRIPT_BLOCKS, overallScore, RECOMMENDATIONS, SCORE_CATEGORIES,
-  liveFlowSummary, reportCounts, reviewNotice, unlockPricing, citationPresentation, formatCategoryPercent,
+  liveFlowSummary, reportCounts, reviewNotice, unlockPricing, citationPresentation, formatCategoryPercent, formatBand,
 } from '../src/data/report';
 
 it('points every recommendation at exactly one manuscript passage', () => {
@@ -128,4 +128,11 @@ it('maps server citation status to public and private groups, preserving legacy 
 
 it('formats category scores to two decimals without trailing zeros', () => {
   expect([91.8, 91.234, 100, 0].map(formatCategoryPercent)).toEqual(['91.8', '91.23', '100', '0']);
+});
+
+it('normalizes the server band without recomputing it', () => {
+  expect(formatBand('NEEDS REVISION')).toBe('Needs revision');
+  expect(formatBand('gOoD')).toBe('Good');
+  expect(formatBand('')).toBe('Completed');
+  expect(formatBand()).toBe('Completed');
 });
