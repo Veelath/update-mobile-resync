@@ -46,6 +46,7 @@ export interface BackendScanResult {
   citations?: {
     citation_raw_reference_text: string;
     citation_is_accessible: boolean;
+    display_status?: 'accessible' | 'inaccessible' | 'no_link';
     citation_primary_link?: string | null;
   }[];
   recommendations?: {

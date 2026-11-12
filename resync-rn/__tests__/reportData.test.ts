@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { categoryPercent, liveScoreCategories, MANUSCRIPT_BLOCKS, overallScore, RECOMMENDATIONS, SCORE_CATEGORIES,
-  liveFlowSummary, reportCounts, reviewNotice, unlockPricing,
+  liveFlowSummary, reportCounts, reviewNotice, unlockPricing, citationPresentation,
 } from '../src/data/report';
 
 it('points every recommendation at exactly one manuscript passage', () => {
@@ -114,4 +114,14 @@ it('uses the server unlock cost and handles zero, insufficient and unknown balan
   expect(unlockPricing(2, null).buyCredits).toBe(false);
   expect(unlockPricing(undefined, 0).buyCredits).toBe(true);
   expect(unlockPricing(1, 1).label).toBe('Unlock full report · 1 credit');
+});
+
+it('maps server citation status to public and private groups, preserving legacy fallback', () => {
+  const base = { citation_raw_reference_text: 'reference', citation_is_accessible: true };
+  const statuses = ['accessible', 'inaccessible', 'no_link'] as const;
+  const mapped = statuses.map((display_status) => citationPresentation({ ...base, display_status }));
+  expect(mapped.map((c) => c.accessible)).toEqual([true, false, false]);
+  expect(mapped[2].status).toBe('no_link');
+  expect(citationPresentation(base).accessible).toBe(true);
+  expect(citationPresentation({ ...base, citation_is_accessible: false }).status).toBe('inaccessible');
 });

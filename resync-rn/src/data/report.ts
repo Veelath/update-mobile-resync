@@ -329,6 +329,7 @@ export const ALL_CLEAR_LINKS = [
 ];
 
 export interface Citation {
+  status?: 'accessible' | 'inaccessible' | 'no_link';
   text: string;
   url?: string;
   accessible: boolean;
@@ -434,4 +435,9 @@ export const reviewNotice = (result?: BackendScanResult) => {
 export const unlockPricing = (cost: number | undefined, credits: number | null) => {
   const price = cost ?? 1;
   return { buyCredits: credits !== null && credits < price, label: `Unlock full report · ${price} ${price === 1 ? 'credit' : 'credits'}` };
+};
+
+export const citationPresentation = (citation: NonNullable<BackendScanResult['citations']>[number]): Citation => {
+  const status = citation.display_status ?? (citation.citation_is_accessible ? 'accessible' : 'inaccessible');
+  return { text: citation.citation_raw_reference_text, status, accessible: status === 'accessible', url: citation.citation_primary_link || undefined };
 };

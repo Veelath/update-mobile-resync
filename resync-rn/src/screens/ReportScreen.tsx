@@ -26,6 +26,7 @@ import { PressableScale } from '../components/PressableScale';
 import {
   ALL_CLEAR_LINKS,
   categoryGroups,
+  citationPresentation,
   categoryPercent,
   CheckGroup,
   liveFlowSummary,
@@ -400,7 +401,7 @@ const CitationCard: React.FC<{ citation: Citation; number: number }> = ({ citati
       </Text>
     </View>
     <Text style={[styles.citationPill, !c.accessible && styles.citationPillPrivate]}>
-      {c.accessible ? 'Accessible (Public)' : 'Inaccessible (Private)'}
+      {c.status === 'no_link' ? 'No link to check' : c.accessible ? 'Accessible (Public)' : 'Inaccessible (Private)'}
     </Text>
   </View>
 );
@@ -438,11 +439,7 @@ const liveRecommendations = (scan: ScanItem | null): ReportRecommendation[] => (
   highlight: recommendation.original_sentence || '',
 }));
 
-const liveCitations = (scan: ScanItem | null): Citation[] => (scan?.result?.citations || []).map((citation) => ({
-  text: citation.citation_raw_reference_text,
-  accessible: citation.citation_is_accessible,
-  url: citation.citation_primary_link || undefined,
-}));
+const liveCitations = (scan: ScanItem | null): Citation[] => (scan?.result?.citations || []).map(citationPresentation);
 
 const liveManuscriptBlocks = (scan: ScanItem | null): ManuscriptBlock[] => (scan?.result?.manuscript_sections || [])
   .filter((section): section is { name: string; text: string } => typeof section.text === 'string')
@@ -704,7 +701,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
                   ))}
                 </View>
                 <Text style={styles.citeLegend}>
-                  Accessible (Public) = anyone can open the source · Inaccessible (Private) = private, or needs permission or a login.
+                  Accessible (Public) = anyone can open the source · Inaccessible (Private) = private, needs permission or a login, or has no link to check.
                 </Text>
                 {citations.map(({ c, number }) => (
                   <CitationCard key={number} citation={c} number={number} />
