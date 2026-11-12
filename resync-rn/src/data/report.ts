@@ -441,3 +441,5 @@ export const citationPresentation = (citation: NonNullable<BackendScanResult['ci
   const status = citation.display_status ?? (citation.citation_is_accessible ? 'accessible' : 'inaccessible');
   return { text: citation.citation_raw_reference_text, status, accessible: status === 'accessible', url: citation.citation_primary_link || undefined };
 };
+
+export const formatCategoryPercent = (value: number) => String(Number(value.toFixed(2)));

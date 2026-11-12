@@ -27,6 +27,7 @@ import {
   ALL_CLEAR_LINKS,
   categoryGroups,
   citationPresentation,
+  formatCategoryPercent,
   categoryPercent,
   CheckGroup,
   liveFlowSummary,
@@ -121,7 +122,7 @@ const CategoryCard: React.FC<{ category: ScoreCategory; open: boolean; onPress: 
         <Text style={styles.catNa}>Not applicable</Text>
       ) : (
         <View style={styles.catScoreRow}>
-          <Text style={styles.catScore}>{pct.toFixed(2)}</Text>
+          <Text style={styles.catScore}>{formatCategoryPercent(pct)}</Text>
           <Text style={styles.catUnit}>%</Text>
         </View>
       )}
