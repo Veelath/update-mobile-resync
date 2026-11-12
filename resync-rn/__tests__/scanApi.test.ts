@@ -60,6 +60,31 @@ describe('credits', () => {
 });
 
 describe('scan polling', () => {
+  it('checks immediately, then waits five seconds between status requests', async () => {
+    jest.useFakeTimers();
+    try {
+      const request = jest.spyOn(apiClient, 'request')
+        .mockResolvedValueOnce({ data: { status: 'processing', analysis_run_id: 'scan-1' } } as any)
+        .mockResolvedValueOnce({ data: { status: 'completed', analysis_run_id: 'scan-1', result } } as any);
+      const polling = pollScan('scan-1');
+      await jest.advanceTimersByTimeAsync(0);
+      expect(request).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(4999);
+      expect(request).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(1);
+      await expect(polling).resolves.toEqual(result);
+      expect(request).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('uses a queued status message even without queue fields', () => {
+    expect(scanProgressFromStatus({ status: 'processing', status_message: 'Waiting in queue' }))
+      .toEqual({ state: 'processing', message: 'Waiting in queue' });
+    expect(scanProgressFromStatus({ status: 'queued' }).message).toBe('Getting ready to analyze your manuscript');
+  });
+
   it('finishes when the backend reports completed', async () => {
     jest.spyOn(apiClient, 'request')
       .mockResolvedValueOnce({ data: { status: 'processing', analysis_run_id: 'scan-1' } } as any)

@@ -68,11 +68,12 @@ export function resumeScan(id: string, options?: { onStatus?: (progress: ScanPro
 
 export async function executeScan(
   req: ScanRunRequest,
-  options?: { onStatus?: (progress: ScanProgress) => void },
+  options?: { onStatus?: (progress: ScanProgress) => void; onStarted?: () => void },
   meta: { title: string; isGoogleDoc: boolean } = { title: 'Manuscript', isGoogleDoc: false },
 ): Promise<BackendScanResult> {
   const onStarted = (id: string) => {
     AsyncStorage.setItem(PENDING_SCAN_KEY, JSON.stringify({ id, ...meta })).catch(() => {});
+    options?.onStarted?.();
   };
   return startScanApi(req, { ...options, onStarted });
 }

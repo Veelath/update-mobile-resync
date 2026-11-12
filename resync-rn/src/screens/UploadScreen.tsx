@@ -425,7 +425,7 @@ export const UploadScreen: React.FC = () => {
   const beginScan = () => {
     const title = source === 'file' ? file?.name : 'Google Docs manuscript';
     setScanFailure(null);
-    const initial: ScanProgress = { state: 'processing', message: 'Analyzing your manuscript' };
+    const initial: ScanProgress = { state: 'sending', message: 'Sending your manuscript' };
     setScanProgress(initial);
     startActiveScan(title || 'Manuscript', initial);
     const onStatus = (progress: ScanProgress) => {
@@ -434,7 +434,7 @@ export const UploadScreen: React.FC = () => {
     };
     runningScan.current = trackScan(title || 'Manuscript', () => executeScan(source === 'file'
       ? { file: file ? { uri: file.uri, name: file.name, type: file.type } : undefined, manuscript_title: title }
-      : { document_url: gdocsUrl, manuscript_title: title }, { onStatus }, { title: title || 'Manuscript', isGoogleDoc: source === 'gdocs' }));
+      : { document_url: gdocsUrl, manuscript_title: title }, { onStatus, onStarted: () => onStatus({ state: 'processing', message: 'Analyzing your manuscript' }) }, { title: title || 'Manuscript', isGoogleDoc: source === 'gdocs' }));
     goTo('analyzing');
   };
 

@@ -66,7 +66,7 @@ const notify = (message: string) => {
 const creditsLabel = (n: number | null) => (n === null ? 'Checking your credits…' : `You have ${n} ${n === 1 ? 'credit' : 'credits'}`);
 
 /** Score ring split into one arc per category, each filled to that category's score. */
-const CategoryRing: React.FC<{ score: number; categories: ScoreCategory[] }> = ({ score, categories }) => (
+const CategoryRing: React.FC<{ score: number | null; categories: ScoreCategory[] }> = ({ score, categories }) => (
   <View style={styles.ring}>
     <Svg width={108} height={108} viewBox="0 0 100 100">
       {categories.map((c, i) => {
@@ -93,8 +93,8 @@ const CategoryRing: React.FC<{ score: number; categories: ScoreCategory[] }> = (
       })}
     </Svg>
     <View style={styles.ringCenter}>
-      <Text style={styles.ringScore}>{score}</Text>
-      <Text style={styles.ringMax}>/100</Text>
+      <Text style={[styles.ringScore, score === null && { fontSize: 12 }]}>{score === null ? 'Unavailable' : score}</Text>
+      {score !== null && <Text style={styles.ringMax}>/100</Text>}
     </View>
   </View>
 );
@@ -486,7 +486,8 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const lockedCounts = scan?.result?.access?.locked_counts;
   const lockedCount = isLiveScan ? lockedCounts?.recommendations || 0 : RECOMMENDATIONS.length - FREE_RECOMMENDATIONS;
   const categories = isLiveScan ? liveScoreCategories(scan?.result?.score_breakdown) : SCORE_CATEGORIES;
-  const score = isLiveScan ? scan?.result?.overall_coherence_score || 0 : overallScore(SCORE_CATEGORIES);
+  const rawScore = scan?.result?.overall_coherence_score;
+  const score = isLiveScan ? (typeof rawScore === 'number' && Number.isFinite(rawScore) ? Math.round(rawScore) : null) : overallScore(SCORE_CATEGORIES);
   const recs = isLiveScan ? liveRecommendations(scan) : (locked ? RECOMMENDATIONS.slice(0, FREE_RECOMMENDATIONS) : RECOMMENDATIONS);
   const allCitations = isLiveScan ? liveCitations(scan) : CITATIONS;
   const citations = allCitations
@@ -542,6 +543,18 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
     }, 80);
     return () => clearTimeout(t);
   }, [view, sheetRec]);
+
+  if (scanId && (!loaded || scan?.id !== scanId || !scan?.result)) {
+    return (
+      <View style={[styles.page, { paddingTop: insets.top + 24, paddingHorizontal: 24 }]}>
+        <Pressable onPress={() => navigation.navigate('Main', { screen: 'Home' })} accessibilityRole="button">
+          <Text style={styles.headerSmall}>Home</Text>
+        </Pressable>
+        <Text style={styles.headerTitle}>{loaded && (!scan || scan.id === scanId) ? 'Report unavailable' : 'Loading report?'}</Text>
+        {loaded && (!scan || scan.id === scanId) && <Text style={styles.overall}>This scan has no saved result on this device.</Text>}
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.page, { paddingTop: insets.top }]}>

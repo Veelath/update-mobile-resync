@@ -74,15 +74,18 @@ const MAX_POLL_FAILURES = 6;
 export const LONG_PROCESSING_THRESHOLD_MS = 2 * 60 * 1000;
 
 export type ScanProgress = {
-  state: 'processing' | 'taking-longer';
+  state: 'sending' | 'processing' | 'taking-longer';
   message: string;
 };
 
 export const scanProgressFromStatus = (
-  response: Pick<ScanStatusResponse, 'status' | 'elapsed_seconds'>,
+  response: Pick<ScanStatusResponse, 'status' | 'elapsed_seconds' | 'status_message'>,
   clientElapsedMs = 0,
 ): ScanProgress => {
-  // Scans run side by side, so a scan the backend still lists as queued is shown as analyzing
+  if (typeof response.status_message === 'string' && response.status_message.trim()) {
+    return { state: 'processing', message: response.status_message.trim() };
+  }
+  if (response.status === 'queued') return { state: 'processing', message: 'Getting ready to analyze your manuscript' };
   if ((response.elapsed_seconds ?? 0) * 1000 >= LONG_PROCESSING_THRESHOLD_MS || clientElapsedMs >= LONG_PROCESSING_THRESHOLD_MS) {
     return { state: 'taking-longer', message: 'This is taking longer than usual. Your scan is still running.' };
   }
@@ -152,8 +155,10 @@ export async function pollScan(
   const deadline = startedAt + (options.timeoutMs ?? POLL_SAFETY_TIMEOUT_MS);
   const intervalMs = options.intervalMs ?? POLL_INTERVAL_MS;
   let failures = 0;
+  let first = true;
   while (Date.now() <= deadline) {
-    if (intervalMs) await pause(intervalMs);
+    if (!first && intervalMs) await pause(intervalMs);
+    first = false;
     try {
       const response = await authenticatedRequest<ScanStatusResponse>({ method: 'GET', url: `api/scans/${analysisRunId}` });
       if (response.data.status === 'completed' && response.data.result) return response.data.result;

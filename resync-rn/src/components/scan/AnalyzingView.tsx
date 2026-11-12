@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View, Text, ScrollView, StyleSheet, Animated, Easing, Image, StatusBar } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import * as SvgModule from 'react-native-svg';
@@ -57,80 +57,12 @@ const Spinner: React.FC = () => {
   );
 };
 
-/** One check row; slides up into place, and out again when the next check takes over. */
-const CheckRow: React.FC<{ index: number; done: boolean; leaving: boolean }> = ({ index, done, leaving }) => {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(v, {
-      toValue: leaving ? 2 : 1,
-      duration: 320,
-      easing: Easing.bezier(0.2, 0.7, 0.2, 1),
-      useNativeDriver: true,
-    }).start();
-  }, [leaving, v]);
-
-  const check = CHECKS[index];
-  return (
-    <Animated.View
-      style={[
-        styles.row,
-        done && styles.rowDone,
-        {
-          opacity: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 0] }),
-          transform: [{ translateY: v.interpolate({ inputRange: [0, 1, 2], outputRange: [16, 0, -16] }) }],
-        },
-      ]}
-    >
-      <View style={styles.flex1}>
-        <Text style={[styles.rowTitle, done && styles.rowTitleDone]}>{check.title}</Text>
-        <Text style={styles.rowSub}>{check.sub}</Text>
-      </View>
-      {done ? (
-        <View style={styles.tick}>
-          <LineIcon name="check" size={17} color="#FFFFFF" strokeWidth={2.4} />
-        </View>
-      ) : (
-        <Spinner />
-      )}
-    </Animated.View>
-  );
-};
-
 export const AnalyzingView: React.FC<{ progress: ScanProgress; onBackground: () => void }> = ({ progress: scanProgress, onBackground }) => {
   const insets = useSafeAreaInsets();
 
   const pulseA = useLoop(2800, { easing: Easing.out(Easing.ease) });
   const pulseB = useLoop(2800, { delay: 1400, easing: Easing.out(Easing.ease) });
   const orbit = useLoop(38000);
-  const shine = useLoop(1800, { easing: Easing.inOut(Easing.ease) });
-  const progress = useRef(new Animated.Value(0)).current;
-  const [pct, setPct] = useState(0);
-  const [prevPhase, setPrevPhase] = useState<number | null>(null);
-
-  useEffect(() => {
-    const id = progress.addListener(({ value }) => setPct(Math.floor(value)));
-    Animated.timing(progress, { toValue: MAX_PCT, duration: FILL_MS, easing: Easing.linear, useNativeDriver: false }).start();
-    return () => {
-      progress.removeListener(id);
-      progress.stopAnimation();
-    };
-  }, [progress]);
-
-  const phase = Math.min(CHECKS.length - 1, Math.floor(pct / QUARTER));
-  // The last check only completes when the report does, which takes this screen away
-  const done = phase < CHECKS.length - 1 && pct - phase * QUARTER >= DONE_AT;
-
-  // Keep the previous row on screen briefly so it can slide out
-  const lastPhase = useRef(phase);
-  useEffect(() => {
-    if (phase !== lastPhase.current) {
-      setPrevPhase(lastPhase.current);
-      lastPhase.current = phase;
-      const t = setTimeout(() => setPrevPhase(null), 340);
-      return () => clearTimeout(t);
-    }
-  }, [phase]);
-
   const pulseStyle = (v: Animated.Value) => ({
     opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }),
     transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1.22] }) }],
@@ -183,45 +115,13 @@ export const AnalyzingView: React.FC<{ progress: ScanProgress; onBackground: () 
         </Rise>
 
         <Rise delay={250} style={styles.center}>
-          <Text style={styles.title}>Analyzing your manuscript</Text>
-          <Text style={styles.sub}>
-            {scanProgress.state === 'processing' ? `Running ${CHECKS.length} checks as a holistic manuscript analysis` : scanProgress.message}
-          </Text>
+          <Text style={styles.title}>{scanProgress.state === 'sending' ? 'Sending your manuscript' : 'Analyzing your manuscript'}</Text>
         </Rise>
 
         <Rise delay={400} style={styles.card}>
-          <View style={styles.statusRow}>
-            <View style={styles.statusLeft}>
-              <View style={styles.statusDot} />
-              <Text style={styles.statusText}>{CHECKS[phase].status}</Text>
-            </View>
-            <Text style={styles.pct}>{pct}%</Text>
-          </View>
-
-          <View style={styles.track}>
-            <Animated.View
-              style={[styles.fill, { width: progress.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }) }]}
-            >
-              <LinearGradient colors={['#4A44E0', brand.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
-              <Animated.View
-                style={[
-                  styles.shine,
-                  { transform: [{ translateX: shine.interpolate({ inputRange: [0, 1], outputRange: [-120, 340] }) }] },
-                ]}
-              >
-                <LinearGradient
-                  colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.55)', 'rgba(255,255,255,0)']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={StyleSheet.absoluteFill}
-                />
-              </Animated.View>
-            </Animated.View>
-          </View>
-
-          <View style={styles.rowSlot}>
-            {prevPhase !== null && <CheckRow key={`out-${prevPhase}`} index={prevPhase} done leaving />}
-            <CheckRow key={phase} index={phase} done={done} leaving={false} />
+          <View style={styles.statusRow} accessibilityRole="progressbar" accessibilityLabel={scanProgress.message}>
+            <Text style={styles.statusText}>{scanProgress.message}</Text>
+            <Spinner />
           </View>
         </Rise>
 
