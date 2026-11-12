@@ -430,3 +430,8 @@ export const reviewNotice = (result?: BackendScanResult) => {
   const note = (review?.whole_paper_check === 'partial' || review?.whole_paper_check === 'failed') && review.whole_paper_note?.trim() ? review.whole_paper_note : null;
   return { unreviewed, provisional, note };
 };
+
+export const unlockPricing = (cost: number | undefined, credits: number | null) => {
+  const price = cost ?? 1;
+  return { buyCredits: credits !== null && credits < price, label: `Unlock full report · ${price} ${price === 1 ? 'credit' : 'credits'}` };
+};

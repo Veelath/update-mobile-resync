@@ -38,6 +38,7 @@ import {
   overallScore,
   reportCounts,
   reviewNotice,
+  unlockPricing,
   RECOMMENDATIONS,
   ReportRecommendation,
   SAMPLE_REPORT_TITLE,
@@ -514,11 +515,10 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
-  // While the balance is unknown the button still offers the unlock; the backend refuses it without credits
-  const unlockAction =
-    credits === 0
-      ? { label: 'Buy credits', onPress: () => navigation.navigate('Main', { screen: 'Credits' }) }
-      : { label: 'Unlock full report · 1 credit', onPress: unlock };
+  const pricing = unlockPricing(scan?.result?.access?.unlock_cost, credits);
+  const unlockAction = pricing.buyCredits
+    ? { label: 'Buy credits', onPress: () => navigation.navigate('Main', { screen: 'Credits' }) }
+    : { label: pricing.label, onPress: unlock };
 
   // Bring the tapped row to the top so the whole popover clears the unlock bar
   const toggleCategory = (index: number) => {

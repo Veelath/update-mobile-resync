@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { categoryPercent, liveScoreCategories, MANUSCRIPT_BLOCKS, overallScore, RECOMMENDATIONS, SCORE_CATEGORIES,
-  liveFlowSummary, reportCounts, reviewNotice,
+  liveFlowSummary, reportCounts, reviewNotice, unlockPricing,
 } from '../src/data/report';
 
 it('points every recommendation at exactly one manuscript passage', () => {
@@ -106,4 +106,12 @@ it('shows provisional and whole-paper notes only when supported by review status
   result.ai_synthesis.review_status = { whole_paper_check: 'partial', whole_paper_note: '   ' };
   expect(reviewNotice(result).note).toBeNull();
   expect(reviewNotice().note).toBeNull();
+});
+
+it('uses the server unlock cost and handles zero, insufficient and unknown balances', () => {
+  expect(unlockPricing(2, 1).buyCredits).toBe(true);
+  expect(unlockPricing(0, 0)).toEqual({ buyCredits: false, label: 'Unlock full report · 0 credits' });
+  expect(unlockPricing(2, null).buyCredits).toBe(false);
+  expect(unlockPricing(undefined, 0).buyCredits).toBe(true);
+  expect(unlockPricing(1, 1).label).toBe('Unlock full report · 1 credit');
 });

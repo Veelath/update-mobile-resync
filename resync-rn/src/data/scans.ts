@@ -35,7 +35,7 @@ export interface BackendScanResult {
   display_counts?: { recommendations?: number; all_clear?: number; citations?: number };
   access?: {
     unlocked: boolean;
-    unlock_cost: number;
+    unlock_cost?: number;
     locked_counts: { sections: number; citations: number; recommendations: number };
   };
   score_breakdown?: {
