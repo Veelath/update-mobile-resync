@@ -31,6 +31,7 @@ export interface BackendScanResult {
   manuscript_title?: string | null;
   overall_coherence_score: number;
   sections_analyzed: string[];
+  display_counts?: { recommendations?: number; all_clear?: number; citations?: number };
   access?: {
     unlocked: boolean;
     unlock_cost: number;

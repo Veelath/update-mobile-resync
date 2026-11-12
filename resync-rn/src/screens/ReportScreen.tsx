@@ -36,6 +36,7 @@ import {
   MANUSCRIPT_BLOCKS,
   ManuscriptBlock,
   overallScore,
+  reportCounts,
   RECOMMENDATIONS,
   ReportRecommendation,
   SAMPLE_REPORT_TITLE,
@@ -490,6 +491,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const score = isLiveScan ? (typeof rawScore === 'number' && Number.isFinite(rawScore) ? Math.round(rawScore) : null) : overallScore(SCORE_CATEGORIES);
   const recs = isLiveScan ? liveRecommendations(scan) : (locked ? RECOMMENDATIONS.slice(0, FREE_RECOMMENDATIONS) : RECOMMENDATIONS);
   const allCitations = isLiveScan ? liveCitations(scan) : CITATIONS;
+  const counts = reportCounts(scan?.result, { recommendations: isLiveScan ? flow.issues : recs.length, all_clear: allClear.length, citations: allCitations.length + (isLiveScan ? lockedCounts?.citations || 0 : 0) });
   const citations = allCitations
     .map((c, i) => ({ c, number: i + 1 }))
     .filter(({ c }) => citationFilter === null || c.accessible === citationFilter);
@@ -641,9 +643,9 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={styles.tabs}>
               {(
                 [
-                  { key: 'recs', label: 'Recommendations', count: isLiveScan ? flow.issues : recs.length },
-                  { key: 'clear', label: 'All clear', count: allClear.length },
-                  { key: 'citations', label: 'Citations', count: allCitations.length + (isLiveScan ? lockedCounts?.citations || 0 : 0) },
+                  { key: 'recs', label: 'Recommendations', count: counts.recommendations },
+                  { key: 'clear', label: 'All clear', count: counts.all_clear },
+                  { key: 'citations', label: 'Citations', count: counts.citations },
                 ] as const
               ).map((o) => (
                 <Pressable key={o.key} onPress={() => setTab(o.key)} style={[styles.tab, tab === o.key && styles.toggleOn]}>
@@ -745,7 +747,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
               </Text>
             ) : isLiveScan ? (
               <Text style={styles.overall}>
-                Overall assessment <Text style={styles.overallBold}>{scan?.result?.score_breakdown?.band || 'Completed'}</Text>. {recs.length} findings across {scan?.result?.sections_analyzed.length || 0} sections.
+                Overall assessment <Text style={styles.overallBold}>{scan?.result?.score_breakdown?.band || 'Completed'}</Text>. {scan?.result?.display_counts?.recommendations ?? recs.length} findings across {scan?.result?.sections_analyzed.length || 0} sections.
               </Text>
             ) : (
               <Text style={styles.overall}>

@@ -411,3 +411,9 @@ export const PAPER_SECTIONS = [
   { title: 'Conclusion', words: 388 },
   { title: 'Recommendation', words: 301 },
 ];
+
+export const reportCounts = (result: BackendScanResult | undefined, fallback: { recommendations: number; all_clear: number; citations: number }) => ({
+  recommendations: result?.display_counts?.recommendations ?? fallback.recommendations,
+  all_clear: result?.display_counts?.all_clear ?? fallback.all_clear,
+  citations: result?.display_counts?.citations ?? fallback.citations,
+});

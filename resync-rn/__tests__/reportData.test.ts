@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { categoryPercent, liveScoreCategories, MANUSCRIPT_BLOCKS, overallScore, RECOMMENDATIONS, SCORE_CATEGORIES,
-  liveFlowSummary,
+  liveFlowSummary, reportCounts,
 } from '../src/data/report';
 
 it('points every recommendation at exactly one manuscript passage', () => {
@@ -86,4 +86,11 @@ describe('liveFlowSummary', () => {
     } as any;
     expect(liveFlowSummary(result)).toEqual({ issues: 2, allClear: [{ from: 'Introduction', to: 'Methodology' }] });
   });
+});
+
+it('uses full server display counts, including zero, and falls back per missing field', () => {
+  const fallback = { recommendations: 2, all_clear: 3, citations: 4 };
+  expect(reportCounts(undefined, fallback)).toEqual(fallback);
+  expect(reportCounts({ display_counts: { recommendations: 0, citations: 9 } } as any, fallback))
+    .toEqual({ recommendations: 0, all_clear: 3, citations: 9 });
 });
