@@ -230,11 +230,11 @@ export const UploadScreen: React.FC = () => {
     setScanFailure(null);
   };
 
-  const goTo = (next: Phase) => {
-    if (next === 'confirm') setOutlineLoading(true);
+  const goTo = useCallback((next: Phase) => {
+    if (next === 'confirm' && phase !== 'confirm') setOutlineLoading(true);
     setPhase(next);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-  };
+  }, [phase]);
 
   const goBack = useCallback(() => {
     if (tourStep !== null) setTourStep(null);
@@ -246,7 +246,7 @@ export const UploadScreen: React.FC = () => {
     }
     // Analyzing can't be cancelled midway
     return true;
-  }, [phase, tourStep, tabNav]);
+  }, [phase, tourStep, tabNav, goTo]);
 
   useFocusEffect(
     useCallback(() => {
@@ -332,7 +332,10 @@ export const UploadScreen: React.FC = () => {
   const uploadValid = source === 'file' ? !!file : gdocsStatus === 'ok';
 
   useEffect(() => {
-    if (phase !== 'confirm' || !uploadValid || (source === 'file' && !file)) return;
+    if (phase !== 'confirm' || !uploadValid || (source === 'file' && !file)) {
+      setOutlineLoading(false);
+      return;
+    }
     let cancelled = false;
     setOutline(null);
     setOutlineLoading(true);
@@ -425,7 +428,7 @@ export const UploadScreen: React.FC = () => {
       clearActiveScan();
       void clearPendingScan();
     }
-  }, [source, tabNav, rootNav]);
+  }, [source, tabNav, rootNav, goTo]);
 
   useEffect(() => {
     if (phase === 'analyzing' && runningScan.current) void finishScan();

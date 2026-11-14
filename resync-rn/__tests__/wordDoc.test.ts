@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { strToU8, zipSync } from 'fflate';
-import { base64ToBytes, parseDocx, readWordFile } from '../src/services/wordDoc';
+import { base64ToBytes, parseDocx, parseTemplateToc, readWordFile } from '../src/services/wordDoc';
 
 const para = (text: string) => `<w:p w:rsidR="1"><w:pPr><w:tabs><w:tab w:val="left"/></w:tabs></w:pPr><w:r><w:t xml:space="preserve">${text}</w:t></w:r></w:p>`;
 const docx = (body: string) => zipSync({ 'word/document.xml': strToU8(`<w:document><w:body>${body}</w:body></w:document>`), 'word/media/a.png': new Uint8Array(8) });
@@ -55,5 +55,23 @@ describe('base64ToBytes', () => {
 describe('readWordFile', () => {
   it('does not try to read old .doc files', async () => {
     expect(await readWordFile({ name: 'paper.doc', uri: 'content://x' })).toBeNull();
+  });
+});
+
+describe('template headings', () => {
+  const styled = (style: string, text: string) => `<w:p><w:pPr><w:pStyle w:val="${style}"/></w:pPr><w:r><w:t>${text}</w:t></w:r></w:p>`;
+  const template = (extra: string) => zipSync({
+    'word/styles.xml': strToU8('<w:styles><w:style w:type="paragraph" w:styleId="custom1"><w:name w:val="heading 1"/></w:style><w:style w:type="paragraph" w:styleId="custom2"><w:name w:val="Heading 2"/></w:style><w:style w:type="paragraph" w:styleId="custom3"><w:name w:val="heading 3"/></w:style></w:styles>'),
+    'word/document.xml': strToU8(`<w:document><w:body>${[
+      styled('custom2', 'Ignored before chapter'), styled('custom1', 'First chapter'),
+      styled('custom2', '1. Background of the Study'), styled('custom3', 'Chapter overview'),
+      para('CHAPTER 1'), styled('custom2', '&quot;Methods,&quot;'),
+      para('1. Introduction'), styled('custom3', 'Results'), extra,
+    ].join('')}</w:body></w:document>`),
+  });
+
+  it('uses style names, keeps numbered and Chapter headings, and appends References once', () => {
+    expect(parseTemplateToc(template(''))).toEqual(['1. Background of the Study', 'Chapter overview', 'Methods', 'Results', 'References']);
+    expect(parseTemplateToc(template(styled('custom2', 'References')))).toEqual(['1. Background of the Study', 'Chapter overview', 'Methods', 'Results', 'References']);
   });
 });

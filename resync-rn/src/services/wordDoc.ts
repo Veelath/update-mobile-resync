@@ -176,24 +176,41 @@ export const readWordFile = async (file: { name: string; uri: string }): Promise
   }
 };
 
+export const parseTemplateToc = (bytes: Uint8Array): string[] => {
+  const files = unzipSync(bytes, { filter: (f) => f.name === DOCUMENT_XML || f.name === 'word/styles.xml' });
+  if (!files[DOCUMENT_XML]) throw new Error('Not a Word document.');
+  const paragraphs = strFromU8(files[DOCUMENT_XML], true).split('</w:p>');
+  const styles: Record<string, string> = {};
+  if (files['word/styles.xml']) {
+    const xml = strFromU8(files['word/styles.xml'], true);
+    for (const match of xml.matchAll(/<w:style\b[^>]*>[\s\S]*?<\/w:style>/g)) {
+      const id = /<w:style\b[^>]*\bw:styleId=["']([^"']+)/.exec(match[0])?.[1];
+      const name = /<w:name\b[^>]*\bw:val=["']([^"']+)/.exec(match[0])?.[1];
+      if (id && name) styles[decodeXml(id)] = decodeXml(strFromU8(strToU8(name, true)));
+    }
+  }
+  const headings: string[] = [];
+  let chapter = false;
+  for (const paragraph of paragraphs) {
+    const text = paragraphText(spaced(paragraph)).trim();
+    const id = /<w:pStyle\b[^>]*\bw:val=["']([^"']+)/.exec(paragraph)?.[1];
+    const style = id ? styles[decodeXml(id)] ?? '' : '';
+    const heading = /^heading ([123])$/i.exec(style)?.[1];
+    if (!text) continue;
+    if (heading === '1' || (!heading && (/^chapter/i.test(text) || /^\d+\.\s/.test(text)))) chapter = true;
+    else if (chapter && (heading === '2' || heading === '3')) {
+      const clean = text.replace(/^["'\s]+|["',\s]+$/g, '').trim();
+      if (clean) headings.push(clean);
+    }
+  }
+  if (headings.length && !headings.some((heading) => /^references|bibliography/i.test(heading))) headings.push('References');
+  return headings;
+};
+
 export const readTemplateToc = async (file: { name: string; uri: string }): Promise<string[]> => {
   if (!/\.docx$/i.test(file.name)) return [];
   try {
-    const paragraphs = readParagraphs(base64ToBytes(await readBase64(file.uri)));
-    const headings: string[] = [];
-    let chapter = false;
-    for (const paragraph of paragraphs) {
-      const text = paragraphText(spaced(paragraph)).trim();
-      const style = /<w:pStyle\b[^>]*w:val=["']([^"']+)/i.exec(paragraph)?.[1] ?? '';
-      if (!text) continue;
-      if (/^heading\s*1$/i.test(style) || /^chapter/i.test(text) || /^\d+\.\s/.test(text)) chapter = true;
-      else if (chapter && /^heading\s*[23]$/i.test(style)) {
-        const heading = text.replace(/^["'\s]+|["',\s]+$/g, '').trim();
-        if (heading) headings.push(heading);
-      }
-    }
-    if (headings.length && !headings.some((heading) => /^references|bibliography/i.test(heading))) headings.push('References');
-    return headings;
+    return parseTemplateToc(base64ToBytes(await readBase64(file.uri)));
   } catch {
     return [];
   }
