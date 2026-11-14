@@ -175,3 +175,26 @@ export const readWordFile = async (file: { name: string; uri: string }): Promise
     return null;
   }
 };
+
+export const readTemplateToc = async (file: { name: string; uri: string }): Promise<string[]> => {
+  if (!/\.docx$/i.test(file.name)) return [];
+  try {
+    const paragraphs = readParagraphs(base64ToBytes(await readBase64(file.uri)));
+    const headings: string[] = [];
+    let chapter = false;
+    for (const paragraph of paragraphs) {
+      const text = paragraphText(spaced(paragraph)).trim();
+      const style = /<w:pStyle\b[^>]*w:val=["']([^"']+)/i.exec(paragraph)?.[1] ?? '';
+      if (!text) continue;
+      if (/^heading\s*1$/i.test(style) || /^chapter/i.test(text) || /^\d+\.\s/.test(text)) chapter = true;
+      else if (chapter && /^heading\s*[23]$/i.test(style)) {
+        const heading = text.replace(/^["'\s]+|["',\s]+$/g, '').trim();
+        if (heading) headings.push(heading);
+      }
+    }
+    if (headings.length && !headings.some((heading) => /^references|bibliography/i.test(heading))) headings.push('References');
+    return headings;
+  } catch {
+    return [];
+  }
+};

@@ -28,11 +28,11 @@ import { getSession, saveSession, UserSession } from '../services/session';
 import { useCreditBalance } from '../services/credits';
 import { clearPendingScan, executeScan, getPendingScan, resumeScan, saveNewScan, scanFromBackend } from '../services/scanRepository';
 import { MANUSCRIPT_BLOCKS, ManuscriptBlock, PAPER_SECTIONS, TITLE_PAGE } from '../data/report';
-import { ApiError, ScanProgress, scanFailureFromError } from '../services/api';
+import { ApiError, ScanProgress, getManuscriptOutline, scanFailureFromError } from '../services/api';
 import { GoogleDoc, GoogleDocResult, fetchGoogleDoc } from '../services/googleDocs';
 import { clearActiveScan, startActiveScan, updateActiveScan } from '../services/activeScan';
 import { trackScan } from '../services/notifications';
-import { readWordFile } from '../services/wordDoc';
+import { readTemplateToc, readWordFile } from '../services/wordDoc';
 import { AppHeader, initialsOf } from '../components/AppHeader';
 import { LineIcon, LineIconName } from '../components/LineIcon';
 import { PressableScale } from '../components/PressableScale';
@@ -155,6 +155,10 @@ export const UploadScreen: React.FC = () => {
   const [credits] = useCreditBalance();
   const [phase, setPhase] = useState<Phase>('template');
   const [template, setTemplate] = useState<PickedFile | null>(null);
+  const [templateToc, setTemplateToc] = useState<string[]>([]);
+  const [templateError, setTemplateError] = useState('');
+  const [outline, setOutline] = useState<{ looks_like_paper?: boolean; paper_problem?: string | null } | null>(null);
+  const [outlineLoading, setOutlineLoading] = useState(false);
   const [source, setSource] = useState<Source>('file');
   const [file, setFile] = useState<PickedFile | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -211,6 +215,8 @@ export const UploadScreen: React.FC = () => {
   const resetFlow = () => {
     setPhase('template');
     setTemplate(null);
+    setTemplateToc([]);
+    setTemplateError('');
     setSource('file');
     setFile(null);
     setFileError(null);
@@ -225,6 +231,7 @@ export const UploadScreen: React.FC = () => {
   };
 
   const goTo = (next: Phase) => {
+    if (next === 'confirm') setOutlineLoading(true);
     setPhase(next);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
@@ -273,7 +280,18 @@ export const UploadScreen: React.FC = () => {
   const attachTemplate = async () => {
     const res = await pickWordFile();
     if (res === 'too-big') Alert.alert('Template too large', `Choose a file under ${MAX_MB} MB.`);
-    else if (res) setTemplate(res);
+    else if (res) {
+      const headings = await readTemplateToc(res);
+      if (!headings.length) {
+        setTemplate(null);
+        setTemplateToc([]);
+        setTemplateError('No headings found in this template. Choose another template or continue without one.');
+        return;
+      }
+      setTemplateError('');
+      setTemplate(res);
+      setTemplateToc(headings);
+    }
   };
 
   // --- Upload ---
@@ -313,6 +331,18 @@ export const UploadScreen: React.FC = () => {
 
   const uploadValid = source === 'file' ? !!file : gdocsStatus === 'ok';
 
+  useEffect(() => {
+    if (phase !== 'confirm' || !uploadValid || (source === 'file' && !file)) return;
+    let cancelled = false;
+    setOutline(null);
+    setOutlineLoading(true);
+    const input = source === 'file' && file ? { file: { uri: file.uri, name: file.name, type: file.type } } : { docUrl: gdocsUrl };
+    getManuscriptOutline(input).then((result) => { if (!cancelled) setOutline(result); })
+      .catch(() => {}).finally(() => { if (!cancelled) setOutlineLoading(false); });
+    return () => { cancelled = true; };
+  }, [phase, source, file, gdocsUrl, uploadValid]);
+  const notAPaper = outline?.looks_like_paper === false && !templateToc.length;
+
   // --- Confirm / run ---
   const touringConfirm = tourStep !== null && phase === 'confirm' && !uploadValid;
   const doc = touringConfirm
@@ -338,6 +368,7 @@ export const UploadScreen: React.FC = () => {
     const result = await checkGdocsLink(next);
     if (check !== linkCheck.current) return;
     if (result.status === 'ok') {
+      setOutlineLoading(true);
       setGdocsDoc(result.doc);
       setGdocsUrl(next);
     } else setLinkDraftStatus(result.status);
@@ -433,8 +464,8 @@ export const UploadScreen: React.FC = () => {
       updateActiveScan(progress);
     };
     runningScan.current = trackScan(title || 'Manuscript', () => executeScan(source === 'file'
-      ? { file: file ? { uri: file.uri, name: file.name, type: file.type } : undefined, manuscript_title: title }
-      : { document_url: gdocsUrl, manuscript_title: title }, { onStatus, onStarted: () => onStatus({ state: 'processing', message: 'Analyzing your manuscript' }) }, { title: title || 'Manuscript', isGoogleDoc: source === 'gdocs' }));
+      ? { file: file ? { uri: file.uri, name: file.name, type: file.type } : undefined, manuscript_title: title, template_toc: templateToc }
+      : { document_url: gdocsUrl, manuscript_title: title, template_toc: templateToc }, { onStatus, onStarted: () => onStatus({ state: 'processing', message: 'Analyzing your manuscript' }) }, { title: title || 'Manuscript', isGoogleDoc: source === 'gdocs' }));
     goTo('analyzing');
   };
 
@@ -514,7 +545,7 @@ export const UploadScreen: React.FC = () => {
                     </Text>
                     <Text style={styles.attachedMeta}>{formatMb(template.sizeMb)} · Template</Text>
                   </View>
-                  <Pressable onPress={() => setTemplate(null)} hitSlop={10} style={styles.removeBtn} accessibilityLabel="Remove template">
+                  <Pressable onPress={() => { setTemplate(null); setTemplateToc([]); }} hitSlop={10} style={styles.removeBtn} accessibilityLabel="Remove template">
                     <LineIcon name="close" size={16} color={brand.sub} />
                   </Pressable>
                 </View>
@@ -526,6 +557,8 @@ export const UploadScreen: React.FC = () => {
                 </DropZone>
               )}
             </View>
+
+            {!!templateError && <Text accessibilityRole="alert" style={styles.error}>{templateError}</Text>}
 
             <View style={[cardStyle, styles.summary]}>
               <View style={styles.summaryHead}>
@@ -633,6 +666,7 @@ export const UploadScreen: React.FC = () => {
 
         {phase === 'confirm' && (
           <StepFade key="confirm">
+            {notAPaper && <Text accessibilityRole="alert" style={styles.error}>{outline?.paper_problem || 'This document does not look like a research paper.'}</Text>}
             <View style={styles.segmented}>
               {(
                 [
@@ -766,6 +800,8 @@ export const UploadScreen: React.FC = () => {
               label="Skip, use detected headings"
               onPress={() => {
                 setTemplate(null);
+                setTemplateToc([]);
+                setTemplateError('');
                 goTo('upload');
               }}
             />
@@ -777,7 +813,7 @@ export const UploadScreen: React.FC = () => {
         {phase === 'confirm' && (
           <>
             <View ref={targets.runButton} collapsable={false}>
-              <PrimaryButton label="Yes, run coherence scan" onPress={beginScan} />
+              <PrimaryButton label={outlineLoading ? 'Checking document' : 'Yes, run coherence scan'} disabled={outlineLoading || notAPaper || !uploadValid} onPress={beginScan} />
             </View>
             <GhostButton label="Choose a different document" onPress={() => goTo('upload')} />
           </>

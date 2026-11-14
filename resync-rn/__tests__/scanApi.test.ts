@@ -21,6 +21,8 @@ import {
   pollScan,
   scanFailureFromError,
   scanProgressFromStatus,
+  startScanApi,
+  getManuscriptOutline,
   unlockScanApi,
 } from '../src/services/api';
 import { scanFromBackend } from '../src/services/scanRepository';
@@ -41,6 +43,30 @@ beforeEach(() => {
   jest.mocked(supabase.auth.getSession).mockResolvedValue({
     data: { session: { access_token: 'token', user: { id: 'user-1' } } }, error: null,
   } as any);
+});
+
+describe('document and template requests', () => {
+  it('checks a document using multipart form data', async () => {
+    const request = jest.spyOn(apiClient, 'request').mockResolvedValue({ data: { looks_like_paper: false, paper_problem: 'Not a paper' } } as any);
+    await expect(getManuscriptOutline({ docUrl: 'https://docs.google.com/document/d/example' })).resolves.toMatchObject({ looks_like_paper: false });
+    expect((request.mock.calls[0][0].data as any).get('doc_url')).toBe('https://docs.google.com/document/d/example');
+  });
+
+  it.each([true, false])('sends the template for file=%s and omits it without headings', async (file) => {
+    const request = jest.spyOn(apiClient, 'request').mockImplementation(async (config: any) => config.method === 'POST'
+      ? { data: { status: 'queued', analysis_run_id: 'scan-1' } } as any
+      : { data: { status: 'completed', result } } as any);
+    const source = file ? { file: { uri: 'file://paper', name: 'paper.docx', type: 'application/docx' } } : { document_url: 'https://docs.google.com/document/d/example' };
+    await startScanApi({ ...source, template_toc: ['Methods', 'References'] }, { intervalMs: 0 });
+    const data = request.mock.calls[0][0].data as any;
+    if (file) expect(data.get('template_toc')).toBe('["Methods","References"]');
+    else expect(data.template_toc).toEqual(['Methods', 'References']);
+    request.mockClear();
+    await startScanApi(source, { intervalMs: 0 });
+    const without = request.mock.calls[0][0].data as any;
+    if (file) expect(without.get('template_toc')).toBeNull();
+    else expect(without).not.toHaveProperty('template_toc');
+  });
 });
 
 describe('credits', () => {

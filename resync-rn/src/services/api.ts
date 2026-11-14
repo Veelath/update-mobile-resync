@@ -30,6 +30,17 @@ export interface ScanRunRequest {
   document_url?: string;
   manuscript_title?: string;
   file?: { uri: string; name: string; type: string };
+  template_toc?: string[];
+}
+
+export async function getManuscriptOutline(source: { file: NonNullable<ScanRunRequest['file']> } | { docUrl: string }) {
+  const form = new FormData();
+  if ('file' in source) form.append('file', source.file as any);
+  else form.append('doc_url', source.docUrl);
+  const response = await authenticatedRequest<{ looks_like_paper?: boolean; paper_problem?: string | null }>({
+    method: 'POST', url: 'api/manuscripts/outline', data: form, headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data;
 }
 
 export class ApiError extends Error {
@@ -195,6 +206,7 @@ export async function startScanApi(
       form.append('file', req.file as any);
       form.append('user_id', userId);
       if (req.manuscript_title) form.append('manuscript_title', req.manuscript_title);
+      if (req.template_toc?.length) form.append('template_toc', JSON.stringify(req.template_toc));
       response = await authenticatedRequest<ScanJobResponse>({
         method: 'POST', url: 'api/scans/upload', data: form, headers: { 'Content-Type': 'multipart/form-data' },
       });
@@ -202,7 +214,7 @@ export async function startScanApi(
       if (!req.document_url || !validateGoogleDocsUrl(req.document_url)) throw new ApiError(422, 'Invalid Google Docs URL');
       response = await authenticatedRequest<ScanJobResponse>({
         method: 'POST', url: 'api/scans/start',
-        data: { user_id: userId, doc_url: req.document_url, manuscript_title: req.manuscript_title },
+        data: { user_id: userId, doc_url: req.document_url, manuscript_title: req.manuscript_title, ...(req.template_toc?.length ? { template_toc: req.template_toc } : {}) },
       });
     }
     if (!response.data.analysis_run_id) throw new ApiError(undefined, 'Backend accepted the scan but returned no analysis_run_id.');
