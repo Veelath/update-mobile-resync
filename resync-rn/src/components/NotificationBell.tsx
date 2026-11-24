@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts } from '../theme/colors';
 import { brand } from '../theme/brand';
 import { LineIcon } from './LineIcon';
+import { NoticeHost } from './NoticeHost';
 import {
   AppNotification,
   loadNotifications,
@@ -67,6 +68,7 @@ export const NotificationBell: React.FC = () => {
             ))}
           </ScrollView>
         </View>
+        <NoticeHost modal />
       </Modal>
     </>
   );

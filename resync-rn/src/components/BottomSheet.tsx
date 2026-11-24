@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
+import { NoticeHost } from './NoticeHost';
 
 export interface BottomSheetProps {
   visible: boolean;
@@ -109,6 +110,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
       onRequestClose={onClose}
     >
       {sheet}
+      <NoticeHost modal />
     </Modal>
   );
 };

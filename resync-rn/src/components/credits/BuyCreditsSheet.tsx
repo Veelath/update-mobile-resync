@@ -7,6 +7,7 @@ import { LineIcon } from '../LineIcon';
 import { PressableScale } from '../PressableScale';
 import { PaymentMethod, PurchaseProof, purchaseCreditsApi } from '../../services/api';
 import { readBase64 } from '../../services/wordDoc';
+import { NoticeHost } from '../NoticeHost';
 
 const PACKAGES = [
   { name: 'Quick Scan', credits: 1, desc: 'One manuscript, one check', price: '₱25', unit: '₱25.00 / credit' },
@@ -273,6 +274,7 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, userName, onClose, o
           </ScrollView>
         </View>
       </View>
+      <NoticeHost modal />
     </Modal>
   );
 };

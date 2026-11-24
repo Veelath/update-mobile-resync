@@ -5,6 +5,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { RootNavigator } from './navigation/RootNavigator';
 import { navigationRef as navigation } from './navigation/navigationRef';
 import { completeAuthRedirect } from './services/api';
+import { NoticeHost } from './components/NoticeHost';
 
 export default function App() {
   useEffect(() => {
@@ -32,6 +33,7 @@ export default function App() {
       <NavigationContainer ref={navigation}>
         <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
         <RootNavigator />
+        <NoticeHost />
       </NavigationContainer>
     </SafeAreaProvider>
   );

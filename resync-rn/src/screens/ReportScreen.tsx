@@ -55,6 +55,8 @@ import { ScanItem } from '../data/scans';
 import { getAllScans, unlockScan } from '../services/scanRepository';
 import { useCreditBalance } from '../services/credits';
 import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgress';
+import { NoticeHost } from '../components/NoticeHost';
+import { notify as showNotice } from '../services/notify';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Report'>;
 type ReportView = 'report' | 'manuscript';
@@ -243,6 +245,7 @@ const CategoryDetail: React.FC<{ category: ScoreCategory; groups: CheckGroup[]; 
           </ScrollView>
         </Pressable>
       </Pressable>
+      <NoticeHost modal />
     </Modal>
   );
 };
@@ -381,7 +384,7 @@ const RecommendationCard: React.FC<{ rec: ReportRecommendation; onShow: () => vo
       <PressableScale
         onPress={() => {
           Clipboard.setString(rec.sentences);
-          notify('Copied');
+          showNotice({ kind: 'success', title: 'Copied', message: 'Copied!' });
         }}
         style={styles.recCopy}
       >
