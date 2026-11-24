@@ -13,7 +13,7 @@ export const NoticeHost: React.FC<{ modal?: boolean }> = ({ modal = false }) => 
 
   useEffect(() => subscribeNotice((next) => {
     setNotice(next);
-    if (next) setShown(next);
+    if (next) { setShown(next); }
   }), []);
 
   useEffect(() => {
@@ -21,11 +21,11 @@ export const NoticeHost: React.FC<{ modal?: boolean }> = ({ modal = false }) => 
       Animated.timing(opacity, { toValue: notice ? 1 : 0, duration: 180, useNativeDriver: true }),
       Animated.timing(slide, { toValue: notice ? 0 : -12, duration: 180, useNativeDriver: true }),
     ]).start(() => {
-      if (!notice) setShown(null);
+      if (!notice) { setShown(null); }
     });
   }, [notice, opacity, slide]);
 
-  if (!shown) return null;
+  if (!shown) { return null; }
 
   const color = shown.kind === 'error' ? brand.danger : shown.kind === 'info' ? '#3B82F6' : '#22C55E';
   const symbol = shown.kind === 'error' ? '×' : shown.kind === 'info' ? 'i' : '✓';

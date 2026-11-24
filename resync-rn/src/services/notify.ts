@@ -20,7 +20,7 @@ export function subscribeNotice(listener: NoticeListener): () => void {
 }
 
 export function notify(notice: Notice): void {
-  if (timer) clearTimeout(timer);
+  if (timer) { clearTimeout(timer); }
   current = notice;
   listeners.forEach((listener) => listener(current));
   timer = setTimeout(() => {
@@ -31,9 +31,9 @@ export function notify(notice: Notice): void {
 }
 
 export function dismissNotice(): void {
-  if (timer) clearTimeout(timer);
+  if (timer) { clearTimeout(timer); }
   timer = null;
-  if (!current) return;
+  if (!current) { return; }
   current = null;
   listeners.forEach((listener) => listener(null));
 }
