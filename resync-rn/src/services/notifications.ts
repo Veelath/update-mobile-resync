@@ -121,13 +121,13 @@ async function createChannels() {
 
 let settled = false;
 
-async function finish(item: Omit<AppNotification, 'id' | 'at' | 'read'>, notify: boolean) {
+async function finish(item: Omit<AppNotification, 'id' | 'at' | 'read'>, notify: boolean, read = false) {
   if (settled) return;
   settled = true;
   finishService?.();
   finishService = null;
   await notifee.stopForegroundService().catch(() => {});
-  await addNotification(item).catch(() => {});
+  await addNotification(item, read).catch(() => {});
   if (notify) {
     await notifee.displayNotification({
       title: item.title,
@@ -139,9 +139,11 @@ async function finish(item: Omit<AppNotification, 'id' | 'at' | 'read'>, notify:
 }
 
 /** Wraps one scan: a progress notification while it runs, then one outcome notification and history entry. */
-export async function trackScan<T extends { analysis_run_id?: string; ai_synthesis?: { review_status?: { status?: string; unreviewed?: number; whole_paper_check?: string } } }>(documentTitle: string, run: () => Promise<T>): Promise<T> {
+export async function trackScan<T extends { analysis_run_id?: string; rescan_unchanged?: boolean; ai_synthesis?: { review_status?: { status?: string; unreviewed?: number; whole_paper_check?: string } } }>(documentTitle: string, run: () => Promise<T>): Promise<T> {
   settled = false;
-  const notify = (await getSession()).pushNotifications;
+  const session = await getSession();
+  const notify = session.pushNotifications;
+  const alertsEnabled = session.emailAlerts;
   // The scan must never wait on notifications: a stuck permission prompt or service start would hang it
   const setup = (async () => {
     try {
@@ -171,11 +173,20 @@ export async function trackScan<T extends { analysis_run_id?: string; ai_synthes
     await setupSettled();
     const review = result.ai_synthesis?.review_status;
     const incomplete = review?.status === 'partial' || review?.status === 'daily_limit' || (review?.unreviewed ?? 0) > 0 || review?.whole_paper_check === 'partial' || review?.whole_paper_check === 'failed';
-    await finish({ kind: 'success', title: incomplete ? 'Scan finished' : 'Scan complete', message: incomplete ? 'Open your report to review its status.' : 'Your coherence report is ready to review.', documentTitle, scanId: result.analysis_run_id }, notify);
+    const scanOf = documentTitle ? `Your scan of "${documentTitle}"` : 'Your manuscript scan';
+    const unchanged = result.rescan_unchanged === true;
+    await finish({
+      kind: 'success',
+      title: unchanged ? 'No changes detected' : incomplete ? 'Scan finished' : 'Scan complete',
+      message: unchanged ? 'Your manuscript is the same as your last scan, so the report is unchanged.' : incomplete ? 'Open your report to review its status.' : `${scanOf} is successful. Your report is ready.`,
+      documentTitle,
+      scanId: result.analysis_run_id,
+    }, notify, !alertsEnabled);
     return result;
   } catch (error) {
     await setupSettled();
-    await finish({ kind: 'error', title: 'Scan did not finish', message: error instanceof Error ? error.message : String(error), documentTitle }, notify);
+    const message = error instanceof Error && error.message ? error.message : 'Something went wrong. Please try again.';
+    await finish({ kind: 'error', title: 'Scan failed', message, documentTitle }, notify, !alertsEnabled);
     throw error;
   }
 }

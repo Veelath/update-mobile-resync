@@ -28,14 +28,14 @@ it('records one success with the scan id and stops the service', async () => {
   const result = await trackScan('Thesis', async () => ({analysis_run_id: 'run-1'}));
   expect(result.analysis_run_id).toBe('run-1');
   const [item] = await loadNotifications();
-  expect(item).toMatchObject({kind: 'success', title: 'Scan complete', message: 'Your coherence report is ready to review.', scanId: 'run-1'});
+  expect(item).toMatchObject({kind: 'success', title: 'Scan complete', message: 'Your scan of "Thesis" is successful. Your report is ready.', scanId: 'run-1'});
   expect(notifee.stopForegroundService).toHaveBeenCalledTimes(1);
   expect(notifee.displayNotification).toHaveBeenLastCalledWith(expect.objectContaining({title: 'Scan complete', data: {scanId: 'run-1'}}));
 });
 
 it('records a failure and still rethrows it', async () => {
   await expect(trackScan('Thesis', async () => {throw new Error('Backend down');})).rejects.toThrow('Backend down');
-  expect(await loadNotifications()).toMatchObject([{kind: 'error', title: 'Scan did not finish', message: 'Backend down'}]);
+  expect(await loadNotifications()).toMatchObject([{kind: 'error', title: 'Scan failed', message: 'Backend down'}]);
 });
 
 it('runs the scan even when notification permission fails', async () => {

@@ -16,7 +16,7 @@ jest.mock('@react-native-documents/picker', () => ({
   pick: jest.fn(async () => [{ uri: 'file://paper', name: 'paper.docx', type: 'application/docx', size: 100 }]),
 }));
 jest.mock('../src/services/api', () => ({ getManuscriptOutline: jest.fn() }));
-jest.mock('../src/services/wordDoc', () => ({ readWordFile: jest.fn(async () => null), readTemplateToc: jest.fn() }));
+jest.mock('../src/services/wordDoc', () => ({ readWordFile: jest.fn(async () => ({ blocks: [], sections: [{ title: 'Methods', words: 10 }], words: 10 })), readTemplateToc: jest.fn() }));
 jest.mock('../src/services/session', () => ({ getSession: jest.fn(async () => ({ hasSeenScanTour: true })), saveSession: jest.fn() }));
 jest.mock('../src/services/credits', () => ({ useCreditBalance: () => [0] }));
 jest.mock('../src/services/scanRepository', () => ({ getPendingScan: jest.fn(async () => null) }));

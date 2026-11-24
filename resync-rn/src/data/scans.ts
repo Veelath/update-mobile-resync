@@ -66,6 +66,7 @@ export interface BackendScanResult {
   manuscript_flow?: { order: number; section_a: string; section_b: string; severity?: string | null; scores?: { overall_coherence?: number | null } }[];
   manuscript_sections?: { name: string; text: string | null; blocks?: unknown[] }[];
   credits_remaining?: number | null;
+  rescan_unchanged?: boolean;
 }
 
 export const INITIAL_SCANS: ScanItem[] = [

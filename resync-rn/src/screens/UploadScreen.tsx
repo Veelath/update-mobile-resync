@@ -7,7 +7,6 @@ import {
   StyleSheet,
   Pressable,
   StatusBar,
-  Alert,
   Animated,
   Easing,
   BackHandler,
@@ -28,7 +27,7 @@ import { getSession, saveSession, UserSession } from '../services/session';
 import { useCreditBalance } from '../services/credits';
 import { clearPendingScan, executeScan, getPendingScan, resumeScan, saveNewScan, scanFromBackend } from '../services/scanRepository';
 import { MANUSCRIPT_BLOCKS, ManuscriptBlock, PAPER_SECTIONS, TITLE_PAGE } from '../data/report';
-import { ApiError, ScanProgress, getManuscriptOutline, scanFailureFromError } from '../services/api';
+import { ApiError, ScanProgress, getManuscriptOutline } from '../services/api';
 import { GoogleDoc, GoogleDocResult, fetchGoogleDoc } from '../services/googleDocs';
 import { clearActiveScan, startActiveScan, updateActiveScan } from '../services/activeScan';
 import { trackScan } from '../services/notifications';
@@ -38,17 +37,20 @@ import { LineIcon, LineIconName } from '../components/LineIcon';
 import { PressableScale } from '../components/PressableScale';
 import { AnalyzingView } from '../components/scan/AnalyzingView';
 import { ScanTour, TourRect, TOUR_STEPS } from '../components/scan/ScanTour';
+import { ProblemDialog } from '../components/ProblemDialog';
+import { notify } from '../services/notify';
 
-type Phase = 'template' | 'upload' | 'confirm' | 'analyzing' | 'scan-error';
+type Phase = 'template' | 'upload' | 'confirm' | 'analyzing';
 type Source = 'file' | 'gdocs';
 type PickedFile = { name: string; sizeMb: number; uri: string; type: string };
 type GdocsStatus = 'idle' | 'checking' | GoogleDocResult['status'];
-type ScanFailure = { type: 'interrupted' | 'busy'; message: string };
+type Problem = { title: string; message: string; actionLabel?: string; onAction?: () => void };
 
 const MAX_MB = 25;
 const WORD_TYPES = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/msword',
+  'application/docx',
 ];
 const WORD_COUNT = PAPER_SECTIONS.reduce((sum, s) => sum + s.words, 0).toLocaleString('en-US');
 // Shown on the confirm step while the tour walks through it without a real document
@@ -56,7 +58,7 @@ const DEMO_DOC = { name: 'Resync_Capstone_Manuscript_v3.docx', meta: `Word file 
 // Which flow step sits behind each tour step
 const TOUR_PHASE: Phase[] = ['template', 'template', 'upload', 'confirm', 'confirm'];
 
-const pickWordFile = async (): Promise<PickedFile | 'too-big' | null> => {
+const pickWordFile = async (): Promise<PickedFile | 'too-big' | 'unsupported' | null> => {
   try {
     const picker = require('@react-native-documents/picker');
     const res = await picker.pick({ mode: 'open', type: [picker.types.docx, picker.types.doc, ...WORD_TYPES] });
@@ -65,6 +67,7 @@ const pickWordFile = async (): Promise<PickedFile | 'too-big' | null> => {
     const sizeMb = (file.size || 0) / (1024 * 1024);
     if (sizeMb > MAX_MB) return 'too-big';
     if (!file.uri) return null;
+    if (/\.\w+$/.test(file.name || '') && !/\.docx?$/i.test(file.name || '')) return 'unsupported';
     return { name: file.name || 'manuscript.docx', sizeMb, uri: file.uri, type: file.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
   } catch (e: any) {
     if (e?.code === 'DOCUMENT_PICKER_CANCELED' || e?.code === 'OPERATION_CANCELED') return null;
@@ -84,6 +87,13 @@ const checkGdocsLink = (text: string): Promise<GoogleDocResult> =>
   text.includes('demo') ? Promise.resolve({ status: 'ok', doc: SAMPLE_DOC }) : fetchGoogleDoc(text);
 
 const formatMb = (mb: number) => `${(mb > 0 ? mb : 0.1).toFixed(1)} MB`;
+
+const gdocsProblemMessage = (status: Exclude<GdocsStatus, 'idle' | 'checking' | 'ok'>) => ({
+  invalid: 'Please provide a valid Google Docs link.',
+  private: 'This document is private. Set sharing to “Anyone with the link can view”.',
+  missing: 'We couldn’t find a document at that link.',
+  unreachable: 'Couldn’t reach Google Docs. Check your connection and try again.',
+}[status]);
 
 /** Fades and nudges a step's content in whenever the step changes. */
 const StepFade: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -175,7 +185,7 @@ export const UploadScreen: React.FC = () => {
   const [linkDraft, setLinkDraft] = useState('');
   const [linkDraftStatus, setLinkDraftStatus] = useState<GdocsStatus>('idle');
   const [scanProgress, setScanProgress] = useState<ScanProgress>({ state: 'processing', message: 'Analyzing your manuscript' });
-  const [scanFailure, setScanFailure] = useState<ScanFailure | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
   // Set while the user is elsewhere in the app, so a finished scan offers the report instead of taking over the screen
   const backgrounded = useRef(false);
   const runningScan = useRef<ReturnType<typeof executeScan> | null>(null);
@@ -227,7 +237,7 @@ export const UploadScreen: React.FC = () => {
     setGdocsStatus('idle');
     setGdocsDoc(null);
     linkCheck.current++;
-    setScanFailure(null);
+    setProblem(null);
   };
 
   const goTo = useCallback((next: Phase) => {
@@ -279,13 +289,14 @@ export const UploadScreen: React.FC = () => {
   // --- Template ---
   const attachTemplate = async () => {
     const res = await pickWordFile();
-    if (res === 'too-big') Alert.alert('Template too large', `Choose a file under ${MAX_MB} MB.`);
+    if (res === 'too-big') setProblem({ title: 'Template too large', message: `This file is larger than ${MAX_MB} MB. Please upload a smaller Word document.` });
+    else if (res === 'unsupported') setProblem({ title: 'We could not read this document', message: 'Only Word .docx files are accepted.' });
     else if (res) {
       const headings = await readTemplateToc(res);
       if (!headings.length) {
         setTemplate(null);
         setTemplateToc([]);
-        setTemplateError('No headings found in this template. Choose another template or continue without one.');
+        setProblem({ title: 'We could not read this document', message: 'No headings found in this template. Choose another template or continue without one.' });
         return;
       }
       setTemplateError('');
@@ -297,7 +308,8 @@ export const UploadScreen: React.FC = () => {
   // --- Upload ---
   const chooseFile = async () => {
     const res = await pickWordFile();
-    if (res === 'too-big') setFileError(`That file is over the ${MAX_MB} MB limit.`);
+    if (res === 'too-big') setProblem({ title: 'File too large', message: `This file is larger than ${MAX_MB} MB. Please upload a smaller Word document.` });
+    else if (res === 'unsupported') setProblem({ title: 'We could not read this document', message: 'Only Word .docx files or a Google Docs link are accepted.' });
     else if (res) {
       setFileError(null);
       setFile(res);
@@ -306,6 +318,12 @@ export const UploadScreen: React.FC = () => {
       const read = ++fileRead.current;
       const parsed = await readWordFile(res);
       if (read !== fileRead.current) return;
+      if (!parsed && /\.docx$/i.test(res.name)) {
+        setFile(null);
+        setFileReading(false);
+        setProblem({ title: 'We could not read this document', message: 'We could not read this document. Please choose another file.' });
+        return;
+      }
       setFileDoc(parsed);
       setFileReading(false);
     }
@@ -326,6 +344,7 @@ export const UploadScreen: React.FC = () => {
       if (check !== linkCheck.current) return;
       setGdocsStatus(result.status);
       if (result.status === 'ok') setGdocsDoc(result.doc);
+      else setProblem({ title: result.status === 'invalid' ? 'Check your Google Docs link' : 'We could not read this document', message: gdocsProblemMessage(result.status) });
     }, 900);
   };
 
@@ -340,10 +359,17 @@ export const UploadScreen: React.FC = () => {
     setOutline(null);
     setOutlineLoading(true);
     const input = source === 'file' && file ? { file: { uri: file.uri, name: file.name, type: file.type } } : { docUrl: gdocsUrl };
-    getManuscriptOutline(input).then((result) => { if (!cancelled) setOutline(result); })
-      .catch(() => {}).finally(() => { if (!cancelled) setOutlineLoading(false); });
+    getManuscriptOutline(input).then((result) => {
+        if (cancelled) return;
+        setOutline(result);
+        if (result.looks_like_paper === false && !templateToc.length) {
+          setProblem({ title: 'This does not look like a research paper', message: result.paper_problem || 'This document does not look like a research paper.' });
+        }
+      })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setOutlineLoading(false); });
     return () => { cancelled = true; };
-  }, [phase, source, file, gdocsUrl, uploadValid]);
+  }, [phase, source, file, gdocsUrl, uploadValid, templateToc.length]);
   const notAPaper = outline?.looks_like_paper === false && !templateToc.length;
 
   // --- Confirm / run ---
@@ -357,6 +383,18 @@ export const UploadScreen: React.FC = () => {
   const preview = touringConfirm ? SAMPLE_DOC : doc.source === 'gdocs' ? gdocsDoc ?? SAMPLE_DOC : fileDoc ?? EMPTY_DOC;
 
   const linkDirty = !!linkDraft.trim() && linkDraft.trim() !== gdocsUrl.trim();
+
+  const continueToConfirm = () => {
+    if (source === 'file' && !file) {
+      setProblem({ title: 'Choose a file first', message: 'Please select a manuscript file to upload.', actionLabel: 'Choose a file', onAction: () => { setProblem(null); void chooseFile(); } });
+      return;
+    }
+    if (source === 'gdocs' && (!gdocsUrl.trim() || gdocsStatus !== 'ok')) {
+      setProblem({ title: 'Check your Google Docs link', message: 'Please provide a valid Google Docs link.' });
+      return;
+    }
+    goTo('confirm');
+  };
 
   useEffect(() => {
     if (phase !== 'confirm') return;
@@ -374,7 +412,10 @@ export const UploadScreen: React.FC = () => {
       setOutlineLoading(true);
       setGdocsDoc(result.doc);
       setGdocsUrl(next);
-    } else setLinkDraftStatus(result.status);
+    } else {
+      setLinkDraftStatus(result.status);
+      setProblem({ title: result.status === 'invalid' ? 'Check your Google Docs link' : 'We could not read this document', message: gdocsProblemMessage(result.status) });
+    }
   };
 
   const continueInBackground = () => {
@@ -388,41 +429,29 @@ export const UploadScreen: React.FC = () => {
       if (!result) return;
       const newScan = scanFromBackend(result);
       await saveNewScan({ ...newScan, isGoogleDoc: source === 'gdocs' });
+      if ((await getSession()).emailAlerts !== false) {
+        notify(result.rescan_unchanged
+          ? { kind: 'success', title: 'No changes detected', message: 'Your manuscript is the same as your last scan, so the report is unchanged.', durationMs: 8000 }
+          : { kind: 'success', title: 'Scan complete', message: `Your scan of "${newScan.title}" is successful. Your report is ready.`, durationMs: 8000 });
+      }
       resetFlow();
       if (backgrounded.current) {
-        Alert.alert('Your report is ready', newScan.title, [
-          { text: 'Later', style: 'cancel' },
-          { text: 'View report', onPress: () => rootNav.push('Report', { scanId: newScan.id }) },
-        ]);
         return;
       }
       tabNav.navigate('Home');
       rootNav.push('Report', { scanId: newScan.id });
     } catch (error) {
       const apiError = error instanceof ApiError ? error : null;
-      const failure = scanFailureFromError(error);
-      const message = apiError?.status === 402
-        ? 'No credits are available for this scan.'
-        : apiError?.status === 503
-          ? 'Other scans are running. Try again in a minute.'
-          : apiError?.status === 422
-            ? apiError.message
-            : apiError?.message || 'Unable to complete the scan. Please try again.';
-      if (failure) {
-        const failureMessage = failure === 'busy' ? 'Other scans are running. Try again in a minute.' : message;
-        setScanFailure({ type: failure, message: failureMessage });
-        goTo('scan-error');
-        // The error screen sits on the Scan tab, out of sight of a scan sent to the background
-        if (backgrounded.current) {
-          Alert.alert(failure === 'interrupted' ? 'Scan interrupted' : 'Scan service busy', failureMessage, [
-            { text: 'Later', style: 'cancel' },
-            { text: 'Open scan', onPress: () => tabNav.navigate('Upload') },
-          ]);
-        }
-        return;
+      const message = apiError?.message || (error instanceof Error ? error.message : '') || 'Something went wrong. Please try again.';
+      if (apiError?.status === 402) {
+        setProblem({ title: 'Not enough credits', message: 'No credits are available for this scan.' });
+      } else if (apiError?.status === 429 || apiError?.status === 413 || apiError?.status === 503) {
+        setProblem({ title: 'Scan could not start', message });
+      } else {
+        notify({ kind: 'error', title: 'Scan failed', message });
       }
       goTo('confirm');
-      Alert.alert('Scan not completed', message);
+      backgrounded.current = false;
     } finally {
       runningScan.current = null;
       clearActiveScan();
@@ -457,8 +486,11 @@ export const UploadScreen: React.FC = () => {
   }, []);
 
   const beginScan = () => {
+    if (runningScan.current) {
+      notify({ kind: 'info', title: 'Scan already running', message: 'A scan is already running. Wait for it to finish, or open View progress, before starting another.' });
+      return;
+    }
     const title = source === 'file' ? file?.name : 'Google Docs manuscript';
-    setScanFailure(null);
     const initial: ScanProgress = { state: 'sending', message: 'Sending your manuscript' };
     setScanProgress(initial);
     startActiveScan(title || 'Manuscript', initial);
@@ -474,18 +506,6 @@ export const UploadScreen: React.FC = () => {
 
   if (phase === 'analyzing') {
     return <AnalyzingView progress={scanProgress} onBackground={continueInBackground} />;
-  }
-
-  if (phase === 'scan-error' && scanFailure) {
-    return (
-      <View style={styles.scanErrorPage}>
-        <Text style={styles.scanErrorTitle}>{scanFailure.type === 'interrupted' ? 'Scan interrupted' : 'Scan service busy'}</Text>
-        <Text style={styles.scanErrorText}>{scanFailure.message}</Text>
-        <PressableScale onPress={beginScan} style={styles.scanErrorButton}>
-          <Text style={styles.scanErrorButtonText}>{scanFailure.type === 'interrupted' ? 'Start again' : 'Try again'}</Text>
-        </PressableScale>
-      </View>
-    );
   }
 
   const stepIndex = phase === 'template' ? 0 : phase === 'upload' ? 1 : 2;
@@ -548,7 +568,7 @@ export const UploadScreen: React.FC = () => {
                     </Text>
                     <Text style={styles.attachedMeta}>{formatMb(template.sizeMb)} · Template</Text>
                   </View>
-                  <Pressable onPress={() => { setTemplate(null); setTemplateToc([]); }} hitSlop={10} style={styles.removeBtn} accessibilityLabel="Remove template">
+                  <Pressable onPress={() => { setTemplate(null); setTemplateToc([]); notify({ kind: 'success', title: 'Template removed', message: 'Template and its sections removed.', durationMs: 2000 }); }} hitSlop={10} style={styles.removeBtn} accessibilityLabel="Remove template">
                     <LineIcon name="close" size={16} color={brand.sub} />
                   </Pressable>
                 </View>
@@ -811,7 +831,7 @@ export const UploadScreen: React.FC = () => {
           </>
         )}
         {phase === 'upload' && (
-          <PrimaryButton label="Continue" disabled={!uploadValid} onPress={() => goTo('confirm')} />
+          <PrimaryButton label="Continue" onPress={continueToConfirm} />
         )}
         {phase === 'confirm' && (
           <>
@@ -832,6 +852,14 @@ export const UploadScreen: React.FC = () => {
           onClose={endTour}
         />
       )}
+      <ProblemDialog
+        visible={!!problem}
+        title={problem?.title ?? ''}
+        message={problem?.message ?? ''}
+        actionLabel={problem?.actionLabel}
+        onAction={problem?.onAction}
+        onClose={() => setProblem(null)}
+      />
     </KeyboardAvoidingView>
   );
 };
@@ -1199,38 +1227,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans[600],
     fontSize: 12.5,
     color: brand.danger,
-  },
-  scanErrorPage: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-    gap: 16,
-    backgroundColor: brand.page,
-  },
-  scanErrorTitle: {
-    fontFamily: fonts.sans[800],
-    fontSize: 28,
-    color: brand.ink,
-    textAlign: 'center',
-  },
-  scanErrorText: {
-    fontFamily: fonts.sans[400],
-    fontSize: 16,
-    lineHeight: 24,
-    color: brand.sub,
-    textAlign: 'center',
-  },
-  scanErrorButton: {
-    height: 52,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: brand.primary,
-  },
-  scanErrorButtonText: {
-    fontFamily: fonts.sans[800],
-    fontSize: 15,
-    color: '#FFFFFF',
   },
 
   // Confirm
