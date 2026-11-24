@@ -30,13 +30,13 @@ export async function saveNewScan(newScan: ScanItem): Promise<ScanItem[]> {
   return updated;
 }
 
-export async function unlockScan(id: string): Promise<ScanItem> {
+export async function unlockScan(id: string): Promise<{ scan: ScanItem; charged: boolean }> {
   const { result, unlock } = await unlockScanApi(id);
   const current = await getAllScans();
   const updatedScan = scanFromBackend(result);
   const updated = current.map((s) => (s.id === id ? { ...s, ...updatedScan, creditsRemaining: unlock.credits_remaining } : s));
   await AsyncStorage.setItem(SCANS_STORAGE_KEY, JSON.stringify(updated));
-  return updated.find((s) => s.id === id)!;
+  return { scan: updated.find((s) => s.id === id)!, charged: unlock.charged };
 }
 
 export { loginApi as loginUser, registerApi as registerUser } from './api';

@@ -5,9 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   Pressable,
-  ToastAndroid,
   Platform,
-  Alert,
   StatusBar,
   Clipboard,
   Modal,
@@ -57,6 +55,7 @@ import { useCreditBalance } from '../services/credits';
 import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgress';
 import { NoticeHost } from '../components/NoticeHost';
 import { notify as showNotice } from '../services/notify';
+import { copyFailedNotice, unlockFailedNotice, unlockSuccessNotice } from '../services/noticeMessages';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Report'>;
 type ReportView = 'report' | 'manuscript';
@@ -68,11 +67,6 @@ const RING_RADIUS = 42;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 const RING_SEGMENT = 21.5; // share of the ring each category owns, leaving small gaps between them
 const GRID_TOP = 10;
-
-const notify = (message: string) => {
-  if (Platform.OS === 'android') ToastAndroid.show(message, ToastAndroid.SHORT);
-  else Alert.alert('Notice', message);
-};
 
 const creditsLabel = (n: number | null) => (n === null ? 'Checking your credits…' : `You have ${n} ${n === 1 ? 'credit' : 'credits'}`);
 
@@ -383,8 +377,12 @@ const RecommendationCard: React.FC<{ rec: ReportRecommendation; onShow: () => vo
     <View style={styles.recActions}>
       <PressableScale
         onPress={() => {
-          Clipboard.setString(rec.sentences);
-          showNotice({ kind: 'success', title: 'Copied', message: 'Copied!' });
+          try {
+            Clipboard.setString(rec.sentences);
+            showNotice({ kind: 'success', title: 'Copied', message: 'Copied!' });
+          } catch {
+            showNotice(copyFailedNotice());
+          }
         }}
         style={styles.recCopy}
       >
@@ -511,11 +509,12 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
     if (!scan || unlocking.current || reviewUnfinished(scan.result)) return;
     unlocking.current = true;
     try {
-      const updated = await unlockScan(scan.id);
+      const { scan: updated, charged } = await unlockScan(scan.id);
       setScan(updated);
       if (updated.creditsRemaining !== undefined && updated.creditsRemaining !== null) setCredits(updated.creditsRemaining);
+      showNotice(unlockSuccessNotice(charged, updated.creditsRemaining));
     } catch (error: any) {
-      notify(error?.status === 402 ? 'Not enough credits' : error?.message || 'Unable to unlock this report.');
+      showNotice(unlockFailedNotice(error?.message));
     } finally {
       unlocking.current = false;
     }
@@ -582,7 +581,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
             {scan?.title ?? SAMPLE_REPORT_TITLE}
           </Text>
         </View>
-        <Pressable onPress={() => notify('PDF export coming soon')} style={styles.headerBtn} accessibilityLabel="Export PDF">
+        <Pressable onPress={() => showNotice({ kind: 'info', title: 'PDF download', message: 'PDF export is coming soon.' })} style={styles.headerBtn} accessibilityLabel="Export PDF">
           <LineIcon name="exportDown" size={20} color={brand.primary} />
         </Pressable>
       </View>

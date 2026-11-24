@@ -32,7 +32,7 @@ interface Props {
   visible: boolean;
   userName: string;
   onClose: () => void;
-  onPurchased: (balance: number, added: number) => void;
+  onPurchased: (balance: number, added: number, amount: number) => void;
 }
 
 /** Two-step purchase from the Credits mockup: pick a package, then a payment method. */
@@ -68,7 +68,11 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, userName, onClose, o
       const [file] = await picker.pick({ mode: 'open', type: [picker.types.images, picker.types.pdf] });
       if (!file?.uri) return;
       if ((file.size || 0) > MAX_PROOF_BYTES) {
-        setError('That file is over the 2 MB limit.');
+        setError('That file is larger than 2 MB. Please choose a smaller one.');
+        return;
+      }
+      if (!['image/png', 'image/jpeg', 'image/webp', 'application/pdf'].includes(file.type || '')) {
+        setError('Upload a PNG, JPEG, WebP or PDF file.');
         return;
       }
       setError(null);
@@ -80,6 +84,10 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, userName, onClose, o
 
   const submit = async () => {
     if (busy) return;
+    if (methodIndex < 0 || methodIndex >= METHODS.length) {
+      setError('Choose how you paid.');
+      return;
+    }
     const ref = reference.trim();
     if (!isCard && proofFile && !/^[A-Za-z0-9 -]{4,40}$/.test(ref)) {
       setError('Add the reference number from your receipt, at least 4 letters or numbers.');
@@ -99,9 +107,12 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, userName, onClose, o
         };
       }
       const result = await purchaseCreditsApi(pack.credits, method.id, proof);
-      onPurchased(result.balance, result.credit_amount);
+      onPurchased(result.balance, result.credit_amount, result.amount);
     } catch (err: any) {
-      setError(err?.message || 'Unable to add credits. Please try again.');
+      const fallback = isCard
+        ? 'Your purchase could not be completed. No credits were added. Please try again.'
+        : 'We could not save your proof of payment. Try again.';
+      setError(err?.message || fallback);
     } finally {
       setBusy(false);
     }

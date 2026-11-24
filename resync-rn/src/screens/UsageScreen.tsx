@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, StatusBar, Alert } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, StatusBar } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -15,6 +15,8 @@ import { PressableScale } from '../components/PressableScale';
 import { Rise } from '../components/Rise';
 import { BuyCreditsSheet } from '../components/credits/BuyCreditsSheet';
 import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgress';
+import { addPaymentNotification, paymentToastNotice } from '../services/notifications';
+import { notify } from '../services/notify';
 
 const formatWhen = (iso: string) =>
   new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -44,11 +46,14 @@ export const UsageScreen: React.FC = () => {
   const usedPct = total ? Math.min(100, ((used ?? 0) / total) * 100) : 0;
   const purchases = (history ?? []).filter((e) => e.delta > 0);
 
-  const onPurchased = (balance: number, added: number) => {
+  const onPurchased = (balance: number, added: number, amount: number) => {
     setBuying(false);
     setAvailable(balance);
     loadHistory();
-    Alert.alert('Credits added', `${added} ${added === 1 ? 'credit was' : 'credits were'} added. You now have ${balance}.`);
+    const alertsEnabled = session?.emailAlerts !== false;
+    void addPaymentNotification(amount, added, alertsEnabled).catch(() => {});
+    const toast = paymentToastNotice(amount, added, alertsEnabled);
+    if (toast) notify(toast);
   };
 
   return (

@@ -27,6 +27,7 @@ import { Rise } from '../components/Rise';
 import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgress';
 import { changePassword } from '../services/api';
 import { notify } from '../services/notify';
+import { settingsSaveFailedNotice, settingsSavedNotice } from '../services/noticeMessages';
 
 /** Pill switch from the mockup; the knob slides rather than jumping. */
 const Toggle: React.FC<{ value: boolean; onChange: (v: boolean) => void }> = ({ value, onChange }) => {
@@ -114,8 +115,15 @@ export const SettingsScreen: React.FC = () => {
   );
 
   const handleEmailToggle = async (val: boolean) => {
+    const previous = emailAlerts;
     setEmailAlerts(val);
-    await saveSession({ emailAlerts: val });
+    try {
+      await saveSession({ emailAlerts: val });
+      notify(settingsSavedNotice());
+    } catch {
+      setEmailAlerts(previous);
+      notify(settingsSaveFailedNotice());
+    }
   };
 
   const handleUpdatePassword = async () => {

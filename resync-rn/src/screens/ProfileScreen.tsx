@@ -17,6 +17,8 @@ import { PressableScale } from '../components/PressableScale';
 import { Rise } from '../components/Rise';
 import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgress';
 import { NoticeHost } from '../components/NoticeHost';
+import { notify } from '../services/notify';
+import { profileSaveFailedNotice, profileSavedNotice } from '../services/noticeMessages';
 
 const Svg = SvgModule.Svg || (SvgModule as any).default || SvgModule;
 const { Defs, LinearGradient: SvgLinearGradient, Stop, Rect, Path, Ellipse, Circle } = SvgModule;
@@ -149,9 +151,14 @@ export const ProfileScreen: React.FC = () => {
     const updates = Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, (v ?? '').trim()]));
     // Never blank out the display name
     if (updates.userName === '') delete updates.userName;
-    await saveSession(updates);
-    setSession(await getSession());
-    setEditing(false);
+    try {
+      await saveSession(updates);
+      setSession(await getSession());
+      setEditing(false);
+      notify(profileSavedNotice());
+    } catch {
+      notify(profileSaveFailedNotice());
+    }
   };
 
   const handleLogout = () => {
@@ -167,7 +174,7 @@ export const ProfileScreen: React.FC = () => {
     ]);
   };
 
-  const showDevices = () => Alert.alert('Signed-in devices', 'You are signed in on this device. Managing other devices is coming soon.');
+  const showDevices = () => notify({ kind: 'info', title: 'Signed-in devices', message: 'You are signed in on this device. Managing other devices is coming soon.' });
 
   const name = session?.userName ?? '';
   const filled = session ? COMPLETENESS.filter((f) => String(session[f.key] ?? '').trim()) : [];
