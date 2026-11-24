@@ -3,6 +3,7 @@ import notifee, { AndroidForegroundServiceType, AndroidImportance, Event, EventT
 import { supabase } from './supabase';
 import { getSession } from './session';
 import { navigationRef } from '../navigation/navigationRef';
+import type { Notice } from './notify';
 
 export type AppNotification = {
   id: string;
@@ -42,9 +43,22 @@ async function save(items: AppNotification[]): Promise<AppNotification[]> {
   return next;
 }
 
-export async function addNotification(item: Omit<AppNotification, 'id' | 'at' | 'read'>): Promise<AppNotification[]> {
-  const entry: AppNotification = { ...item, id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, at: Date.now(), read: false };
+export async function addNotification(item: Omit<AppNotification, 'id' | 'at' | 'read'>, read = false): Promise<AppNotification[]> {
+  const entry: AppNotification = { ...item, id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, at: Date.now(), read };
   return save([entry, ...(await loadNotifications())]);
+}
+
+export const paymentNotice = (amount: number, credits: number) => ({
+  title: 'Payment received',
+  message: `₱${amount.toLocaleString('en-PH')} paid. ${credits} scan credit${credits === 1 ? '' : 's'} added to your balance.`,
+});
+
+export const paymentToastNotice = (amount: number, credits: number, alertsEnabled: boolean): Notice | null =>
+  alertsEnabled ? { kind: 'success', ...paymentNotice(amount, credits), durationMs: 8000 } : null;
+
+export async function addPaymentNotification(amount: number, credits: number, alertsEnabled: boolean): Promise<void> {
+  const notice = paymentNotice(amount, credits);
+  await addNotification({ kind: 'success', ...notice }, !alertsEnabled);
 }
 
 export async function markNotificationsRead(): Promise<AppNotification[]> {

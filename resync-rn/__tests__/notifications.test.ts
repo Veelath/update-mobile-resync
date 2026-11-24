@@ -1,7 +1,7 @@
 import {jest, it, expect, beforeEach} from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import notifee from '@notifee/react-native';
-import {addNotification, loadNotifications, markNotificationsRead, trackScan} from '../src/services/notifications';
+import {addNotification, addPaymentNotification, loadNotifications, markNotificationsRead, paymentNotice, paymentToastNotice, trackScan} from '../src/services/notifications';
 
 let mockUserId = 'user-a';
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
@@ -47,4 +47,14 @@ it('runs the scan even when notification permission fails', async () => {
 it('uses neutral completion copy for incomplete reviews', async () => {
   await trackScan('Thesis', async () => ({analysis_run_id: 'run-3', ai_synthesis: {review_status: {whole_paper_check: 'failed'}}}));
   expect(await loadNotifications()).toMatchObject([{title: 'Scan finished', message: 'Open your report to review its status.'}]);
+});
+
+it('formats payment notices and marks the bell entry read when alerts are off', async () => {
+  expect(paymentNotice(450, 1)).toEqual({ title: 'Payment received', message: '₱450 paid. 1 scan credit added to your balance.' });
+  expect(paymentToastNotice(450, 1, true)).toEqual({ kind: 'success', title: 'Payment received', message: '₱450 paid. 1 scan credit added to your balance.', durationMs: 8000 });
+  expect(paymentToastNotice(450, 1, false)).toBeNull();
+  await addPaymentNotification(450, 1, false);
+  expect(await loadNotifications()).toMatchObject([{ title: 'Payment received', message: '₱450 paid. 1 scan credit added to your balance.', read: true }]);
+  await addPaymentNotification(1000, 50, true);
+  expect((await loadNotifications())[0]).toMatchObject({ title: 'Payment received', message: '₱1,000 paid. 50 scan credits added to your balance.', read: false });
 });
