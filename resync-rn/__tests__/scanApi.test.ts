@@ -27,6 +27,7 @@ import {
 } from '../src/services/api';
 import { scanFromBackend } from '../src/services/scanRepository';
 import { supabase } from '../src/services/supabase';
+import { registerSessionEndedCleanup, registerSessionEndedHandler, resetSessionEnded } from '../src/services/sessionEvents';
 
 const result = {
   analysis_run_id: 'scan-1',
@@ -40,9 +41,36 @@ const result = {
 
 beforeEach(() => {
   jest.restoreAllMocks();
+  resetSessionEnded();
   jest.mocked(supabase.auth.getSession).mockResolvedValue({
     data: { session: { access_token: 'token', user: { id: 'user-1' } } }, error: null,
   } as any);
+});
+
+describe('session status errors', () => {
+  it('passes a private-document 403 detail through without ending or clearing the session', async () => {
+    const ended = jest.fn();
+    const clearSession = jest.fn<() => void>();
+    const unsubscribe = registerSessionEndedHandler(ended);
+    registerSessionEndedCleanup(clearSession);
+    jest.spyOn(apiClient, 'request').mockRejectedValue(new ApiError(403, 'Unable to open the document. Make sure sharing is set to Anyone with the link can view'));
+
+    await expect(startScanApi({ document_url: 'https://docs.google.com/document/d/private' })).rejects.toThrow('Unable to open the document. Make sure sharing is set to Anyone with the link can view');
+    expect(ended).not.toHaveBeenCalled();
+    expect(clearSession).not.toHaveBeenCalled();
+    unsubscribe();
+  });
+
+  it('ends the session once for a 401', async () => {
+    const ended = jest.fn();
+    const unsubscribe = registerSessionEndedHandler(ended);
+    jest.spyOn(apiClient, 'request').mockRejectedValue(new ApiError(401, 'Invalid or expired session.'));
+
+    await expect(startScanApi({ document_url: 'https://docs.google.com/document/d/private' })).rejects.toThrow('Invalid or expired session.');
+    await expect(startScanApi({ document_url: 'https://docs.google.com/document/d/private' })).rejects.toThrow('Invalid or expired session.');
+    expect(ended).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
 });
 
 describe('document and template requests', () => {

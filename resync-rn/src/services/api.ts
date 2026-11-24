@@ -175,7 +175,7 @@ const errorMessage = (detail: unknown, fallback: string) => {
 
 const asApiError = (error: unknown): ApiError => {
   if (error instanceof ApiError) {
-    if (error.status === 401 || error.status === 403) { reportSessionEnded(); }
+    if (error.status === 401) { reportSessionEnded(); }
     return error;
   }
   let apiError: ApiError;
@@ -184,7 +184,7 @@ const asApiError = (error: unknown): ApiError => {
   } else {
     apiError = new ApiError(undefined, error instanceof Error ? error.message : 'Unable to reach the backend.');
   }
-  if (apiError.status === 401 || apiError.status === 403) { reportSessionEnded(); }
+  if (apiError.status === 401) { reportSessionEnded(); }
   return apiError;
 };
 
@@ -251,7 +251,7 @@ export async function pollScan(
       const apiError = asApiError(error);
       if (apiError.status === 402 || apiError.status === 422 || apiError.status === 503) throw apiError;
       if (error instanceof ApiError && error.status === undefined) throw error;
-      if (apiError.status === 401 || apiError.status === 403) throw new ApiError(apiError.status, 'Your session expired. Please sign in again.');
+      if (apiError.status === 401) throw new ApiError(apiError.status, 'Your session expired. Please sign in again.');
       if (apiError.status === 404) throw new ApiError(404, 'We could not find this scan. Please start it again.');
       if (++failures >= MAX_POLL_FAILURES) throw new ApiError(apiError.status, 'We could not check on your scan. Check your connection and try again.');
     }
