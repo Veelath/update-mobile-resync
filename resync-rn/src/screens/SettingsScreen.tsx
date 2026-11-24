@@ -25,6 +25,8 @@ import { PressableScale } from '../components/PressableScale';
 import { PasswordRules, meetsPasswordRules } from '../components/PasswordRules';
 import { Rise } from '../components/Rise';
 import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgress';
+import { changePassword } from '../services/api';
+import { notify } from '../services/notify';
 
 /** Pill switch from the mockup; the knob slides rather than jumping. */
 const Toggle: React.FC<{ value: boolean; onChange: (v: boolean) => void }> = ({ value, onChange }) => {
@@ -116,7 +118,7 @@ export const SettingsScreen: React.FC = () => {
     await saveSession({ emailAlerts: val });
   };
 
-  const handleUpdatePassword = () => {
+  const handleUpdatePassword = async () => {
     const next: typeof errors = {};
     if (!currentPw) next.current = 'Enter your current password';
     if (!meetsPasswordRules(newPw)) next.next = 'New password does not meet all the requirements';
@@ -125,9 +127,19 @@ export const SettingsScreen: React.FC = () => {
     if (Object.keys(next).length) return;
 
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setCurrentPw('');
-    setNewPw('');
-    Alert.alert('Password updated', 'Your password has been changed.');
+    try {
+      const result = await changePassword(session?.userEmail ?? '', currentPw, newPw);
+      if (result === 'wrong-current') {
+        setErrors({ current: 'Your current password is incorrect.' });
+        return;
+      }
+      if (result === 'updated') {
+        setCurrentPw('');
+        setNewPw('');
+      }
+    } catch {
+      notify({ kind: 'error', title: 'Password update failed', message: 'We could not reach the server. Check your connection and try again.' });
+    }
   };
 
   const handleLogout = () => {

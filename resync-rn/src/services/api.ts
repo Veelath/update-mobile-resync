@@ -6,6 +6,7 @@ import { Linking } from 'react-native';
 import { config } from '../config';
 import { AUTH_REDIRECT_URL, supabase } from './supabase';
 import { saveSession } from './session';
+import { notify } from './notify';
 
 export const apiClient = axios.create({
   baseURL: config.API_BASE_URL,
@@ -14,6 +15,53 @@ export const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+export const RESET_PASSWORD_REDIRECT_URL = 'https://resync-web-m.onrender.com/reset-password';
+
+export async function resetPasswordForEmail(email: string): Promise<void> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: RESET_PASSWORD_REDIRECT_URL });
+  if (error) {
+    notify({ kind: 'error', title: 'Reset password', message: 'Unable to process request. Please try again later.' });
+    throw error;
+  }
+  notify({ kind: 'info', title: 'Reset password', message: 'If an account exists for that email, a reset link has been sent.' });
+}
+
+export type PasswordChangeResult = 'updated' | 'wrong-current' | 'expired' | 'failed' | 'google-unavailable';
+
+export async function changePassword(email: string, currentPassword: string, newPassword: string): Promise<PasswordChangeResult> {
+  const { data, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !data.session) {
+    notify({ kind: 'error', title: 'Password update failed', message: 'Your session has expired. Please sign in again.' });
+    return 'expired';
+  }
+  const providers = data.session.user.app_metadata?.providers as string[] | undefined;
+  if (providers?.length && !providers.includes('email')) {
+    notify({ kind: 'error', title: 'Password update unavailable', message: 'Password change is not available for Google sign-in.' });
+    return 'google-unavailable';
+  }
+  const userEmail = data.session.user.email || email;
+  if (!userEmail) {
+    notify({ kind: 'error', title: 'Password update failed', message: 'Your session has expired. Please sign in again.' });
+    return 'expired';
+  }
+  const { error: verificationError } = await supabase.auth.signInWithPassword({ email: userEmail, password: currentPassword });
+  if (verificationError) { return 'wrong-current'; }
+  const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+  if (updateError) {
+    const status = (updateError as { status?: number }).status;
+    notify({
+      kind: 'error',
+      title: 'Password update failed',
+      message: status === 401 || /session|token|jwt/i.test(updateError.message)
+        ? 'Your session has expired. Please sign in again.'
+        : 'We could not update your password. Please try again.',
+    });
+    return status === 401 || /session|token|jwt/i.test(updateError.message) ? 'expired' : 'failed';
+  }
+  notify({ kind: 'success', title: 'Password updated', message: 'Your new password is saved.' });
+  return 'updated';
+}
 
 export async function authenticatedRequest<T>(request: AxiosRequestConfig) {
   const { data, error } = await supabase.auth.getSession();

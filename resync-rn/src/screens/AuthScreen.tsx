@@ -21,7 +21,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../navigation/types';
 import { fonts } from '../theme/colors';
 import { loginUser, registerUser } from '../services/scanRepository';
-import { loginWithGoogle } from '../services/api';
+import { loginWithGoogle, resetPasswordForEmail } from '../services/api';
+import { emailError } from '../services/validation';
 import { BrandBackdrop } from '../components/BrandBackdrop';
 import { IssueTag, useBobClock } from '../components/IssueTag';
 import { LineIcon, LineIconName } from '../components/LineIcon';
@@ -130,6 +131,7 @@ export const AuthScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const isLogin = mode === 'login';
 
@@ -158,6 +160,23 @@ export const AuthScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const goToApp = () => navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+
+  const handleForgotPassword = async () => {
+    if (resetting) return;
+    const problem = emailError(email);
+    if (problem) {
+      setErrors((current) => ({ ...current, email: problem }));
+      return;
+    }
+    setResetting(true);
+    try {
+      await resetPasswordForEmail(email);
+    } catch {
+      // The shared API helper has already shown the safe, non-enumerating notice.
+    } finally {
+      setResetting(false);
+    }
+  };
 
   const handleSubmit = async () => {
     if (loading || !validate()) return;
@@ -306,10 +325,11 @@ export const AuthScreen: React.FC<Props> = ({ navigation, route }) => {
                     <Text style={styles.chkText}>Remember me</Text>
                   </CheckBox>
                   <Pressable
-                    onPress={() => Alert.alert('Reset Password', 'Password reset instructions sent')}
+                    onPress={handleForgotPassword}
+                    disabled={resetting}
                     hitSlop={8}
                   >
-                    <Text style={styles.link}>Forgot password?</Text>
+                    <Text style={[styles.link, resetting && styles.disabledLink]}>{resetting ? 'Sending reset link…' : 'Forgot password?'}</Text>
                   </Pressable>
                 </View>
               </Rise>
@@ -626,6 +646,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans[700],
     fontSize: 13.5,
     color: C.brand,
+  },
+  disabledLink: {
+    opacity: 0.55,
   },
   inlineLink: {
     color: C.brand,
