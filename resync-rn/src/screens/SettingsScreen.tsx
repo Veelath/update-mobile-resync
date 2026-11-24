@@ -18,7 +18,7 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from '../navigation/types';
 import { fonts } from '../theme/colors';
 import { brand, cardStyle } from '../theme/brand';
-import { clearSession, getSession, saveSession, UserSession } from '../services/session';
+import { getSession, saveSession, signOutWithNotice, UserSession } from '../services/session';
 import { AppHeader, initialsOf } from '../components/AppHeader';
 import { LineIcon, LineIconName } from '../components/LineIcon';
 import { PressableScale } from '../components/PressableScale';
@@ -149,12 +149,7 @@ export const SettingsScreen: React.FC = () => {
         text: 'Log Out',
         style: 'destructive',
         onPress: async () => {
-          try {
-            await clearSession();
-            tabNav.getParent()?.reset({ index: 0, routes: [{ name: 'Auth', params: { mode: 'login' } }] });
-          } catch (err: any) {
-            Alert.alert('Sign-out Error', err.message || 'Unable to sign out. Please try again.');
-          }
+          await signOutWithNotice(() => tabNav.getParent()?.reset({ index: 0, routes: [{ name: 'Auth', params: { mode: 'login' } }] }));
         },
       },
     ]);

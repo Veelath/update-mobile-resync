@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
+import { notify } from './notify';
+import { registerSessionEndedCleanup, reportSessionEnded, resetSessionEnded } from './sessionEvents';
 
 export interface UserSession {
   authToken: string | null;
@@ -109,7 +111,10 @@ export async function getSession(): Promise<UserSession> {
     }
 
     const { data, error } = await supabase.auth.getSession();
-    if (error) throw error;
+    if (error) {
+      reportSessionEnded();
+      throw error;
+    }
     const authSession = data.session;
 
     return {
@@ -170,6 +175,21 @@ export async function clearSession(): Promise<void> {
     AsyncStorage.removeItem(KEYS.AUTH_TOKEN),
     AsyncStorage.removeItem(KEYS.IS_LOGGED_IN),
   ]);
+}
+
+registerSessionEndedCleanup(() => clearSession().catch(() => {}));
+
+export async function signOutWithNotice(onSuccess?: () => void): Promise<boolean> {
+  try {
+    await clearSession();
+    resetSessionEnded();
+    onSuccess?.();
+    notify({ kind: 'success', title: 'Signed out successfully', message: 'See you next time.' });
+    return true;
+  } catch {
+    notify({ kind: 'error', title: "Couldn't sign you out", message: 'Please try again.' });
+    return false;
+  }
 }
 
 export async function incrementScansCount(): Promise<number> {

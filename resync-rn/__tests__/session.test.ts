@@ -1,7 +1,8 @@
 import { beforeEach, expect, it, jest } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { clearSession, getSession } from '../src/services/session';
+import { clearSession, getSession, signOutWithNotice } from '../src/services/session';
 import { supabase } from '../src/services/supabase';
+import { dismissNotice, subscribeNotice } from '../src/services/notify';
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('../src/services/supabase', () => ({
@@ -14,6 +15,7 @@ beforeEach(async () => {
   jest.clearAllMocks();
   await AsyncStorage.clear();
   auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+  dismissNotice();
 });
 
 it('ignores legacy mock tokens and logged-in flags without a Supabase session', async () => {
@@ -43,4 +45,17 @@ it('reports a sign-out failure before discarding the local auth cache', async ()
   await AsyncStorage.setItem('auth_token', 'old-token');
   await expect(clearSession()).rejects.toThrow('Unable to sign out');
   expect(await AsyncStorage.getItem('auth_token')).toBe('old-token');
+});
+
+it('shows shared success and failure notices for sign-out', async () => {
+  const notices: unknown[] = [];
+  const unsubscribe = subscribeNotice((notice) => { if (notice) { notices.push(notice); } });
+  auth.signOut.mockResolvedValue({ error: null });
+  await expect(signOutWithNotice()).resolves.toBe(true);
+  expect(notices).toContainEqual({ kind: 'success', title: 'Signed out successfully', message: 'See you next time.' });
+  auth.signOut.mockResolvedValue({ error: new Error('offline') as any });
+  await expect(signOutWithNotice()).resolves.toBe(false);
+  expect(notices).toContainEqual({ kind: 'error', title: "Couldn't sign you out", message: 'Please try again.' });
+  unsubscribe();
+  dismissNotice();
 });

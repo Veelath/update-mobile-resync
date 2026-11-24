@@ -8,7 +8,6 @@ import {
   StyleSheet,
   Pressable,
   StatusBar,
-  Alert,
   Image,
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -22,7 +21,9 @@ import { RootStackParamList } from '../navigation/types';
 import { fonts } from '../theme/colors';
 import { loginUser, registerUser } from '../services/scanRepository';
 import { loginWithGoogle, resetPasswordForEmail } from '../services/api';
+import { notify } from '../services/notify';
 import { emailError } from '../services/validation';
+import { signupConfirmationNotice } from '../services/authNotice';
 import { BrandBackdrop } from '../components/BrandBackdrop';
 import { IssueTag, useBobClock } from '../components/IssueTag';
 import { LineIcon, LineIconName } from '../components/LineIcon';
@@ -182,20 +183,22 @@ export const AuthScreen: React.FC<Props> = ({ navigation, route }) => {
     if (loading || !validate()) return;
     setLoading(true);
     try {
+      let response;
       if (isLogin) {
-        await loginUser({ email, password });
+        response = await loginUser({ email, password });
       } else {
         const name = [firstName, middleName, lastName].map((s) => s.trim()).filter(Boolean).join(' ');
-        const res = await registerUser({ name, email, school: '', password });
-        if (!res) {
-          Alert.alert('Check your email', 'Confirm your email address, then return here to sign in.');
+        response = await registerUser({ name, email, school: '', password });
+        if (!response) {
+          notify(signupConfirmationNotice(email));
           setMode('login');
           return;
         }
       }
       goToApp();
+      if (response.notice) notify(response.notice);
     } catch (err: any) {
-      Alert.alert('Authentication Error', err.message || 'Something went wrong');
+      notify({ kind: 'error', title: 'Authentication failed', message: err.message || 'Something went wrong' });
     } finally {
       setLoading(false);
     }
@@ -207,7 +210,7 @@ export const AuthScreen: React.FC<Props> = ({ navigation, route }) => {
     try {
       await loginWithGoogle();
     } catch (err: any) {
-      Alert.alert('Authentication Error', err.message || 'Unable to sign in with Google.');
+      notify({ kind: 'error', title: "Google sign-in didn't work", message: 'Please try again.' });
     } finally {
       setLoading(false);
     }
