@@ -7,6 +7,8 @@ import { config } from '../config';
 import { AUTH_REDIRECT_URL, supabase } from './supabase';
 import { saveSession } from './session';
 import { notify } from './notify';
+import { authNotice } from './authNotice';
+import { reportSessionEnded, resetSessionEnded } from './sessionEvents';
 
 export const apiClient = axios.create({
   baseURL: config.API_BASE_URL,
@@ -46,7 +48,14 @@ export async function changePassword(email: string, currentPassword: string, new
     return 'expired';
   }
   const { error: verificationError } = await supabase.auth.signInWithPassword({ email: userEmail, password: currentPassword });
-  if (verificationError) { return 'wrong-current'; }
+  if (verificationError) {
+    const invalidCredentials = (verificationError as { status?: number; code?: string }).status === 400
+      || (verificationError as { code?: string }).code === 'invalid_credentials'
+      || verificationError.message === 'Invalid login credentials';
+    if (invalidCredentials) { return 'wrong-current'; }
+    notify({ kind: 'error', title: "Couldn't update your password", message: 'We could not reach the server. Check your connection and try again.' });
+    return 'failed';
+  }
   const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
   if (updateError) {
     const status = (updateError as { status?: number }).status;
@@ -165,11 +174,18 @@ const errorMessage = (detail: unknown, fallback: string) => {
 };
 
 const asApiError = (error: unknown): ApiError => {
-  if (error instanceof ApiError) return error;
-  if (axios.isAxiosError(error)) {
-    return new ApiError(error.response?.status, errorMessage(error.response?.data?.detail, error.message));
+  if (error instanceof ApiError) {
+    if (error.status === 401 || error.status === 403) { reportSessionEnded(); }
+    return error;
   }
-  return new ApiError(undefined, error instanceof Error ? error.message : 'Unable to reach the backend.');
+  let apiError: ApiError;
+  if (axios.isAxiosError(error)) {
+    apiError = new ApiError(error.response?.status, errorMessage(error.response?.data?.detail, error.message));
+  } else {
+    apiError = new ApiError(undefined, error instanceof Error ? error.message : 'Unable to reach the backend.');
+  }
+  if (apiError.status === 401 || apiError.status === 403) { reportSessionEnded(); }
+  return apiError;
 };
 
 export interface AuthLoginRequest {
@@ -189,6 +205,7 @@ export interface AuthResponse {
   email: string;
   name: string;
   school?: string;
+  notice?: ReturnType<typeof authNotice>;
 }
 
 export function validateGoogleDocsUrl(url: string): boolean {
@@ -337,7 +354,7 @@ export async function loginApi(req: AuthLoginRequest): Promise<AuthResponse> {
   });
   if (error) throw new Error(error.message);
   if (!data.session) throw new Error('Sign-in did not return a session. Please try again.');
-  return saveAuthSession(data.session);
+  return saveAuthSession(data.session, 'signin');
 }
 
 export async function registerApi(req: AuthRegisterRequest): Promise<AuthResponse | null> {
@@ -352,17 +369,19 @@ export async function registerApi(req: AuthRegisterRequest): Promise<AuthRespons
   if (data.user?.identities?.length === 0) {
     throw new Error('This email is already registered. Try signing in instead.');
   }
-  return data.session ? saveAuthSession(data.session) : null;
+  return data.session ? saveAuthSession(data.session, 'signup') : null;
 }
 
-async function saveAuthSession(session: Session): Promise<AuthResponse> {
+async function saveAuthSession(session: Session, action: 'signup' | 'signin'): Promise<AuthResponse> {
   const { user } = session;
   const response: AuthResponse = {
     token: session.access_token,
     email: user.email || '',
     name: user.user_metadata.full_name || user.user_metadata.name || user.email?.split('@')[0] || '',
     school: user.user_metadata.school || '',
+    notice: authNotice(user, action),
   };
+  resetSessionEnded();
   await saveSession({
     authToken: response.token,
     userEmail: response.email,
@@ -411,6 +430,11 @@ export async function completeAuthRedirect(url: string): Promise<boolean> {
   const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
   if (exchangeError) throw new Error(exchangeError.message);
   if (!data.session) throw new Error('Google sign-in did not return a session. Please try again.');
-  await saveAuthSession(data.session);
+  await saveAuthSession(data.session, 'signin');
   return true;
+}
+
+export async function authNoticeForCurrentSession() {
+  const { data } = await supabase.auth.getSession();
+  return authNotice(data.session?.user ?? null, 'signin');
 }

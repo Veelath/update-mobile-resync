@@ -59,6 +59,17 @@ describe('password flows', () => {
     expect(auth.updateUser).not.toHaveBeenCalled();
   });
 
+  it('shows a server notice instead of blaming the password when verification fails for another reason', async () => {
+    auth.getSession.mockResolvedValue(emailSession);
+    auth.signInWithPassword.mockResolvedValue({ data: { session: null }, error: new Error('Network request failed') } as any);
+    const notices: unknown[] = [];
+    const unsubscribe = subscribeNotice((notice) => { if (notice) { notices.push(notice); } });
+    await expect(changePassword('', 'Current1!', 'NewPassword1!')).resolves.toBe('failed');
+    expect(auth.updateUser).not.toHaveBeenCalled();
+    expect(notices).toContainEqual({ kind: 'error', title: "Couldn't update your password", message: 'We could not reach the server. Check your connection and try again.' });
+    unsubscribe();
+  });
+
   it('updates the password once and shows the success notice', async () => {
     auth.getSession.mockResolvedValue(emailSession);
     auth.signInWithPassword.mockResolvedValue({ data: { session: emailSession.data.session }, error: null } as any);
