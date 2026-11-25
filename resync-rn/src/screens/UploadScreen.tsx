@@ -363,7 +363,8 @@ export const UploadScreen: React.FC = () => {
         if (cancelled) return;
         setOutline(result);
         if (result.looks_like_paper === false && !templateToc.length) {
-          setProblem({ title: 'This does not look like a research paper', message: result.paper_problem || 'This document does not look like a research paper.' });
+          const why = result.paper_problem || 'This document does not look like a research paper.';
+          setProblem({ title: /looks like a scan/i.test(why) ? 'This looks like a scanned document' : /two-column/i.test(why) ? 'Two columns are not supported' : 'This does not look like a research paper', message: why });
         }
       })
       .catch(() => {})
