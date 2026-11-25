@@ -56,6 +56,7 @@ import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgres
 import { NoticeHost } from '../components/NoticeHost';
 import { notify as showNotice } from '../services/notify';
 import { copyFailedNotice, unlockFailedNotice, unlockSuccessNotice } from '../services/noticeMessages';
+import { quotesTable, sectionHasTable, tableTexts } from '../services/tableContent';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Report'>;
 type ReportView = 'report' | 'manuscript';
@@ -431,7 +432,7 @@ const Paragraph: React.FC<{ text: string; section?: string; recommendations: Rep
 const BLOCK_STYLE = (kind: ManuscriptBlock['kind']) =>
   kind === 'chapter' ? styles.paperChapter : kind === 'heading' ? styles.paperHeading : styles.paperText;
 
-const liveRecommendations = (scan: ScanItem | null): ReportRecommendation[] => visibleRecommendations(scan?.result).map((recommendation) => ({
+const liveRecommendations = (scan: ScanItem | null): ReportRecommendation[] => visibleRecommendations(scan?.result).filter((recommendation) => !quotesTable(recommendation.original_sentence, tableTexts(scan?.result?.manuscript_sections ?? []))).map((recommendation) => ({
   id: recommendation.recommendation_id,
   pairOrder: recommendation.pair_order,
   tag: `${recommendation.recommendation_priority} priority`,
@@ -449,6 +450,7 @@ const liveRecommendations = (scan: ScanItem | null): ReportRecommendation[] => v
 const liveCitations = (scan: ScanItem | null): Citation[] => (scan?.result?.citations || []).map(citationPresentation);
 
 const liveManuscriptBlocks = (scan: ScanItem | null): ManuscriptBlock[] => (scan?.result?.manuscript_sections || [])
+  .filter((section) => !sectionHasTable(section))
   .filter((section): section is { name: string; text: string } => typeof section.text === 'string')
   .flatMap((section) => [{ kind: 'heading' as const, text: section.name }, ...section.text.split(/\n+/).filter(Boolean).map((text) => ({ kind: 'text' as const, text, section: section.name }))]);
 

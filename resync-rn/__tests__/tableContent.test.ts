@@ -1,0 +1,27 @@
+import { describe, expect, it } from '@jest/globals';
+import { quotesTable, sectionHasTable, tableTexts } from '../src/services/tableContent';
+
+const withTable = {
+  text: 'Intro text.\nName | Score\nAnna Cruz | 90 percent',
+  blocks: [{ type: 'paragraph', text: 'Intro text.' }, { type: 'table', rows: [['Name', 'Score'], ['Anna Cruz', '90 percent']] }],
+};
+const plain = { text: 'Only prose here.', blocks: [{ type: 'paragraph', text: 'Only prose here.' }] };
+
+describe('table content', () => {
+  it('detects a section with a table block and not plain prose', () => {
+    expect(sectionHasTable(withTable)).toBe(true);
+    expect(sectionHasTable(plain)).toBe(false);
+  });
+
+  it('falls back to pipe rows for sections saved without blocks', () => {
+    expect(sectionHasTable({ text: 'a | b\nc | d\nsome prose' })).toBe(true);
+    expect(sectionHasTable({ text: 'one | two' })).toBe(false);
+  });
+
+  it('recognises a finding that quotes a table row and ignores prose', () => {
+    const cells = tableTexts([withTable, plain]);
+    expect(quotesTable('Anna Cruz 90 percent', cells)).toBe(true);
+    expect(quotesTable('Only prose here.', cells)).toBe(false);
+    expect(quotesTable('', cells)).toBe(false);
+  });
+});
