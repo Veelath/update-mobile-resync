@@ -23,7 +23,7 @@ beforeEach(() => {
 
 describe('P4 notice messages', () => {
   it('covers profile save success and failure notices', () => {
-    expect(profileSavedNotice()).toEqual({ kind: 'success', title: 'Profile saved', message: 'Saved on this device.' });
+    expect(profileSavedNotice()).toEqual({ kind: 'success', title: 'Profile saved', message: 'Saved to your account.' });
     expect(profileSaveFailedNotice()).toEqual({ kind: 'error', title: "Couldn't save your profile", message: 'We could not save your profile. Please try again.' });
   });
 

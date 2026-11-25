@@ -1,6 +1,6 @@
 import type { Notice } from './notify';
 
-export const profileSavedNotice = (): Notice => ({ kind: 'success', title: 'Profile saved', message: 'Saved on this device.' });
+export const profileSavedNotice = (): Notice => ({ kind: 'success', title: 'Profile saved', message: 'Saved to your account.' });
 export const profileSaveFailedNotice = (): Notice => ({ kind: 'error', title: "Couldn't save your profile", message: 'We could not save your profile. Please try again.' });
 export const settingsSavedNotice = (): Notice => ({ kind: 'success', title: 'Notification settings saved' });
 export const settingsSaveFailedNotice = (): Notice => ({ kind: 'error', title: "Couldn't save your settings", message: 'Please try again.' });

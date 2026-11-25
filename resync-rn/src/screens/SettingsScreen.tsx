@@ -18,7 +18,8 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from '../navigation/types';
 import { fonts } from '../theme/colors';
 import { brand, cardStyle } from '../theme/brand';
-import { getSession, saveSession, signOutWithNotice, UserSession } from '../services/session';
+import { getSession, saveAccountMetadata, saveSession, signOutWithNotice, UserSession } from '../services/session';
+import { profileToMetadata } from '../services/profileMeta';
 import { AppHeader, initialsOf } from '../components/AppHeader';
 import { LineIcon, LineIconName } from '../components/LineIcon';
 import { PressableScale } from '../components/PressableScale';
@@ -118,6 +119,7 @@ export const SettingsScreen: React.FC = () => {
     const previous = emailAlerts;
     setEmailAlerts(val);
     try {
+      await saveAccountMetadata(profileToMetadata({ emailAlerts: val }));
       await saveSession({ emailAlerts: val });
       notify(settingsSavedNotice());
     } catch {

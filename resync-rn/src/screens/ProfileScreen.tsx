@@ -8,7 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MainTabParamList } from '../navigation/types';
 import { fonts } from '../theme/colors';
 import { brand, cardStyle } from '../theme/brand';
-import { getSession, saveSession, signOutWithNotice, UserSession } from '../services/session';
+import { getSession, saveAccountMetadata, saveSession, signOutWithNotice, UserSession } from '../services/session';
+import { profileToMetadata } from '../services/profileMeta';
 import { useCreditBalance } from '../services/credits';
 import { getAllScans } from '../services/scanRepository';
 import { AppHeader, initialsOf } from '../components/AppHeader';
@@ -152,6 +153,7 @@ export const ProfileScreen: React.FC = () => {
     // Never blank out the display name
     if (updates.userName === '') delete updates.userName;
     try {
+      await saveAccountMetadata(profileToMetadata(updates));
       await saveSession(updates);
       setSession(await getSession());
       setEditing(false);

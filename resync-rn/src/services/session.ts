@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 import { notify } from './notify';
+import { profileFromMetadata } from './profileMeta';
 import { registerSessionEndedCleanup, reportSessionEnded, resetSessionEnded } from './sessionEvents';
 
 export interface UserSession {
@@ -117,7 +118,7 @@ export async function getSession(): Promise<UserSession> {
     }
     const authSession = data.session;
 
-    return {
+    const local: UserSession = {
       authToken: authSession?.access_token ?? null,
       userEmail: authSession?.user.email || userEmail || DEFAULT_SESSION.userEmail,
       userName: userName || DEFAULT_SESSION.userName,
@@ -138,6 +139,8 @@ export async function getSession(): Promise<UserSession> {
       memberSince,
       hasSeenScanTour: hasSeenScanTour === 'true',
     };
+    // What the account holds wins over this device's copy, so the profile and alerts follow the person to a new phone.
+    return { ...local, ...profileFromMetadata(authSession?.user.user_metadata) };
   } catch {
     return DEFAULT_SESSION;
   }
@@ -166,6 +169,12 @@ export async function saveSession(updates: Partial<UserSession>): Promise<void> 
   if (updates.hasSeenScanTour !== undefined) promises.push(AsyncStorage.setItem(KEYS.HAS_SEEN_SCAN_TOUR, updates.hasSeenScanTour ? 'true' : 'false'));
 
   await Promise.all(promises);
+}
+
+/** Saves profile details or the alerts switch to the Supabase account (works for password and Google accounts alike). */
+export async function saveAccountMetadata(data: Record<string, unknown>): Promise<void> {
+  const { error } = await supabase.auth.updateUser({ data });
+  if (error) throw error;
 }
 
 export async function clearSession(): Promise<void> {
