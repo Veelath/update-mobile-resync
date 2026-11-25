@@ -56,7 +56,7 @@ import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgres
 import { NoticeHost } from '../components/NoticeHost';
 import { notify as showNotice } from '../services/notify';
 import { copyFailedNotice, unlockFailedNotice, unlockSuccessNotice } from '../services/noticeMessages';
-import { quotesTable, sectionHasTable, tableTexts } from '../services/tableContent';
+import { sectionHasTable } from '../services/tableContent';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Report'>;
 type ReportView = 'report' | 'manuscript';
@@ -432,7 +432,7 @@ const Paragraph: React.FC<{ text: string; section?: string; recommendations: Rep
 const BLOCK_STYLE = (kind: ManuscriptBlock['kind']) =>
   kind === 'chapter' ? styles.paperChapter : kind === 'heading' ? styles.paperHeading : styles.paperText;
 
-const liveRecommendations = (scan: ScanItem | null): ReportRecommendation[] => visibleRecommendations(scan?.result).filter((recommendation) => !quotesTable(recommendation.original_sentence, tableTexts(scan?.result?.manuscript_sections ?? []))).map((recommendation) => ({
+const liveRecommendations = (scan: ScanItem | null): ReportRecommendation[] => visibleRecommendations(scan?.result).map((recommendation) => ({
   id: recommendation.recommendation_id,
   pairOrder: recommendation.pair_order,
   tag: `${recommendation.recommendation_priority} priority`,

@@ -1,4 +1,5 @@
 import type { BackendScanResult, CheckCount } from './scans';
+import { quotesTable, tableTexts } from '../services/tableContent';
 
 export interface Finding {
   id: string;
@@ -470,7 +471,9 @@ export const reviewUnfinished = (result?: BackendScanResult) => {
 };
 
 export const visibleRecommendations = (result?: BackendScanResult) => {
-  const recommendations = (result?.recommendations ?? []).filter((r) => hasRevision(r.recommended_revision ?? '')).slice(0, result?.access?.unlocked === false ? 2 : undefined);
+  // Findings that quote a table are left out before the free report's first two are taken, as on the website.
+  const tableCells = tableTexts(result?.manuscript_sections ?? []);
+  const recommendations = (result?.recommendations ?? []).filter((r) => hasRevision(r.recommended_revision ?? '') && !quotesTable(r.original_sentence, tableCells)).slice(0, result?.access?.unlocked === false ? 2 : undefined);
   const pairs = result?.manuscript_flow;
   if (!pairs?.length || !recommendations.some((r) => r.pair_order != null)) return recommendations;
   const usable = new Map(pairs.filter((p) => usablePair(p, result?.manuscript_sections) && p.scores?.overall_coherence != null && p.severity !== null).map((p) => [p.order, p]));

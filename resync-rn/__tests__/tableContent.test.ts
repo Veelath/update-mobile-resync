@@ -25,3 +25,20 @@ describe('table content', () => {
     expect(quotesTable('', cells)).toBe(false);
   });
 });
+
+describe('locked report findings', () => {
+  it('leaves out a table-quoting finding before taking the free first two', () => {
+    const { visibleRecommendations } = require('../src/data/report');
+    const result = {
+      access: { unlocked: false },
+      manuscript_sections: [{ name: 'Methods', text: '', blocks: [{ type: 'table', rows: [['Fourth year students', '25 respondents']] }] }],
+      recommendations: [
+        { original_sentence: 'Fourth year students 25 respondents', recommended_revision: 'Fix the table.' },
+        { original_sentence: 'The study used a survey.', recommended_revision: 'Name the survey.' },
+        { original_sentence: 'The results were positive.', recommended_revision: 'Give the numbers.' },
+      ],
+    };
+    expect(visibleRecommendations(result).map((r: { original_sentence: string }) => r.original_sentence))
+      .toEqual(['The study used a survey.', 'The results were positive.']);
+  });
+});
