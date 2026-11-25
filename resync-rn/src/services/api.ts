@@ -1,5 +1,6 @@
 import axios, { AxiosRequestConfig } from 'axios';
 import type { BackendScanResult } from '../data/scans';
+import { reviewUnfinished } from '../data/report';
 import type { Session } from '@supabase/supabase-js';
 import { sha256 } from '@noble/hashes/sha256';
 import { Linking } from 'react-native';
@@ -223,6 +224,8 @@ async function sessionUserId(): Promise<string> {
 
 const pause = (milliseconds: number) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
+export const PROVISIONAL_SCAN_MESSAGE = 'The AI review could not finish, so the score would only be provisional. Please scan again in a little while.';
+
 export async function pollScan(
   analysisRunId: string,
   options: { intervalMs?: number; timeoutMs?: number; onStatus?: (progress: ScanProgress) => void } = {},
@@ -237,7 +240,11 @@ export async function pollScan(
     first = false;
     try {
       const response = await authenticatedRequest<ScanStatusResponse>({ method: 'GET', url: `api/scans/${analysisRunId}` });
-      if (response.data.status === 'completed' && response.data.result) return response.data.result;
+      if (response.data.status === 'completed' && response.data.result) {
+        // A score the AI review did not finish is provisional: fail the scan so the person returns to the confirm step to retry
+        if (reviewUnfinished(response.data.result)) throw new ApiError(undefined, PROVISIONAL_SCAN_MESSAGE);
+        return response.data.result;
+      }
       if (response.data.status === 'failed') {
         throw new ApiError(
           undefined,

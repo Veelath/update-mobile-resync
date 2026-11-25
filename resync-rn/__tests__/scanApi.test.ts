@@ -18,6 +18,7 @@ import {
   ApiError,
   getCreditBalanceApi,
   LONG_PROCESSING_THRESHOLD_MS,
+  PROVISIONAL_SCAN_MESSAGE,
   pollScan,
   scanFailureFromError,
   scanProgressFromStatus,
@@ -153,6 +154,22 @@ describe('scan polling', () => {
     } as any);
 
     await expect(pollScan('scan-1', { intervalMs: 0 })).rejects.toThrow('Not a research paper.');
+  });
+
+  it('treats a provisional completed result as a failed scan, on the resume path and a fresh scan', async () => {
+    const provisional = { ...result, ai_synthesis: { review_status: { status: 'partial', unreviewed: 2 } } };
+    jest.spyOn(apiClient, 'request').mockResolvedValue({ data: { status: 'completed', analysis_run_id: 'scan-1', result: provisional } } as any);
+    await expect(pollScan('scan-1', { intervalMs: 0 })).rejects.toThrow(PROVISIONAL_SCAN_MESSAGE);
+
+    jest.spyOn(apiClient, 'request').mockImplementation(async (config: any) => config.method === 'POST'
+      ? { data: { status: 'queued', analysis_run_id: 'scan-1' } } as any
+      : { data: { status: 'completed', analysis_run_id: 'scan-1', result: provisional } } as any);
+    await expect(startScanApi({ document_url: 'https://docs.google.com/document/d/example' }, { intervalMs: 0 })).rejects.toThrow(PROVISIONAL_SCAN_MESSAGE);
+  });
+
+  it('still opens a result saved before review status existed', async () => {
+    jest.spyOn(apiClient, 'request').mockResolvedValue({ data: { status: 'completed', analysis_run_id: 'scan-1', result } } as any);
+    await expect(pollScan('scan-1', { intervalMs: 0 })).resolves.toEqual(result);
   });
 
   it('shows a queued scan as analyzing, since scans run side by side', () => {
