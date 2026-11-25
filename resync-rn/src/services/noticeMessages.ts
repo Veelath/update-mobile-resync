@@ -11,7 +11,7 @@ export const unlockSuccessNotice = (charged: boolean, creditsRemaining?: number 
     ? 'No credit was used.'
     : creditsRemaining == null
       ? '1 credit used.'
-      : `1 credit used. You have ${creditsRemaining} credits left.`,
+      : `1 credit used. You have ${creditsRemaining} ${creditsRemaining === 1 ? 'credit' : 'credits'} left.`,
 });
 export const unlockFailedNotice = (message?: string): Notice => ({ kind: 'error', title: 'Unlock failed', message: message || 'Unlock failed. Try again.' });
 export const copyFailedNotice = (): Notice => ({ kind: 'error', title: "Couldn't copy", message: 'Select the sentence and copy it yourself.' });

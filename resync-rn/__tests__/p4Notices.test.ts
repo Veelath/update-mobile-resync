@@ -44,6 +44,12 @@ describe('P4 notice messages', () => {
     unsubscribe();
   });
 
+  it('uses singular credit wording for one credit and plural otherwise', () => {
+    expect(unlockSuccessNotice(true, 0).message).toBe('1 credit used. You have 0 credits left.');
+    expect(unlockSuccessNotice(true, 1).message).toBe('1 credit used. You have 1 credit left.');
+    expect(unlockSuccessNotice(true, 2).message).toBe('1 credit used. You have 2 credits left.');
+  });
+
   it('uses the requested unlock and copy failure wording', () => {
     expect(unlockSuccessNotice(false, 0).message).toBe('No credit was used.');
     expect(unlockSuccessNotice(true, 7).message).toBe('1 credit used. You have 7 credits left.');
