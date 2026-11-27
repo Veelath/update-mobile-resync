@@ -23,7 +23,7 @@ export interface DimensionBreakdown extends Partial<CheckCount> {
   score?: number | null; // 0 to 100
   flow?: CheckCount;
   cross?: CheckCount;
-  failures?: { order: number }[]; // the section pairs that missed this check
+  failures?: { order: number; credit?: number }[]; // the section pairs that missed this check; credit under 1 means it lost points
 }
 
 export interface BackendScanResult {
@@ -63,7 +63,7 @@ export interface BackendScanResult {
     recommended_revision: string;
     recommendation_priority: 'High' | 'Medium' | 'Low';
   }[];
-  manuscript_flow?: { order: number; section_a: string; section_b: string; severity?: string | null; scores?: { overall_coherence?: number | null } }[];
+  manuscript_flow?: { order: number; section_a: string; section_b: string; severity?: string | null; scores?: { overall_coherence?: number | null }; explanation?: { link_summary?: string | null; highlighted_inconsistencies?: { what?: string | null }[] } | null }[];
   manuscript_sections?: { name: string; text: string | null; blocks?: unknown[] }[];
   credits_remaining?: number | null;
   rescan_unchanged?: boolean;

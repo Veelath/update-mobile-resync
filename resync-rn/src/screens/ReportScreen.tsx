@@ -31,6 +31,8 @@ import {
   categoryPercent,
   EMPTY_REPORT_TEXT,
   isEmptyReport,
+  smallIssues,
+  SmallIssue,
   CheckGroup,
   liveFlowSummary,
   liveScoreCategories,
@@ -400,6 +402,23 @@ const RecommendationCard: React.FC<{ rec: ReportRecommendation; onShow: () => vo
   </View>
 );
 
+/** Pairs that cost points with no advice: the checks they failed and the AI's one-line reason. */
+const SmallIssueList: React.FC<{ title: string; items: SmallIssue[] }> = ({ title, items }) => (
+  <View style={styles.smallIssues}>
+    <Text style={styles.smallIssuesTitle}>{title}</Text>
+    {items.map((item) => (
+      <View key={item.pairOrder} style={styles.clearRow}>
+        <Text style={styles.clearTitle}>
+          {item.sectionA} <Text style={styles.clearArrow}>↔</Text> {item.sectionB}
+        </Text>
+        <Text style={styles.smallIssueCategories}>{item.categories.join(', ')}</Text>
+        {item.reason ? <Text style={styles.clearNoteText}>{item.reason}</Text> : null}
+      </View>
+    ))}
+    <Text style={styles.citeIntro}>No change is required; this only lowered the score.</Text>
+  </View>
+);
+
 const CitationCard: React.FC<{ citation: Citation; number: number }> = ({ citation: c, number }) => (
   <View style={[styles.citation, !c.accessible && styles.citationPrivate]}>
     <View style={styles.citationBody}>
@@ -492,6 +511,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const flow = liveFlowSummary(scan?.result);
   const review = reviewNotice(scan?.result);
   const allClear = isLiveScan ? flow.allClear : ALL_CLEAR_LINKS;
+  const small = isLiveScan ? smallIssues(scan?.result) : [];
   const locked = isLiveScan ? scan?.result?.access?.unlocked === false : scan?.unlocked === false;
   const lockedCounts = scan?.result?.access?.locked_counts;
   const lockedCount = isLiveScan ? lockedCounts?.recommendations || 0 : RECOMMENDATIONS.length - FREE_RECOMMENDATIONS;
@@ -679,6 +699,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
                     {group.map((rec) => <RecommendationCard key={rec.id} rec={rec} onShow={() => showInManuscript(rec)} />)}
                   </View>
                 ))}
+                {recs.length === 0 && small.length > 0 && <SmallIssueList title="No recommendations. The weakest connections that cost points:" items={small.slice(0, 3)} />}
               </View>
             )}
 
@@ -696,6 +717,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
                     </View>
                   </View>
                 ))}
+                {!(locked && isLiveScan) && small.length > 0 && <SmallIssueList title="Small issues that cost points" items={small} />}
               </View>
             )}
 
@@ -1591,6 +1613,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
+  smallIssues: { marginTop: 16, gap: 8 },
+  smallIssuesTitle: { fontSize: 14, fontWeight: '700', color: '#0B0F3D' },
+  smallIssueCategories: { fontSize: 13, color: '#4B5275' },
   // Plain note shown instead of the unlock bar when a locked report has nothing to unlock
   emptyNote: {
     paddingHorizontal: 20,

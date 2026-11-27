@@ -491,6 +491,44 @@ export const visibleRecommendations = (result?: BackendScanResult) => {
   });
 };
 
+const POINT_CATEGORIES: Record<string, string> = {
+  context_alignment: 'Context Alignment',
+  operational_alignment: 'Operational Alignment',
+  evidence_consistency: 'Evidence Consistency',
+  logical_support: 'Logical Support',
+};
+
+export interface SmallIssue {
+  pairOrder: number;
+  sectionA: string;
+  sectionB: string;
+  categories: string[];
+  rating: number;
+  reason: string | null;
+}
+
+/** Pairs that cost points but have no advice, weakest first. Each names the checks it failed and the AI's one-line reason. Same rule as the website's clearPairs. */
+export const smallIssues = (result?: BackendScanResult, limit = Infinity): SmallIssue[] => {
+  const breakdown = result?.dimension_breakdown ?? result?.score_breakdown?.dimension_breakdown;
+  if (!breakdown) return [];
+  const advice = new Set((result?.recommendations ?? []).filter((r) => hasRevision(r.recommended_revision ?? '')).map((r) => r.pair_order));
+  return (result?.manuscript_flow ?? [])
+    .filter((pair) => usablePair(pair, result?.manuscript_sections) && pair.scores?.overall_coherence != null && !advice.has(pair.order))
+    .flatMap((pair): SmallIssue[] => {
+      const categories = Object.entries(POINT_CATEGORIES)
+        .filter(([key]) => breakdown[key]?.failures?.some((failure) => failure.order === pair.order && (failure.credit == null || failure.credit < 1)))
+        .map(([, label]) => label);
+      if (!categories.length) return [];
+      const explanation = pair.explanation;
+      const reason = firstSentence(explanation?.link_summary) || firstSentence(explanation?.highlighted_inconsistencies?.find((item) => item.what)?.what);
+      return [{ pairOrder: pair.order, sectionA: titleCase(pair.section_a), sectionB: titleCase(pair.section_b), categories, rating: pair.scores?.overall_coherence ?? 1, reason }];
+    })
+    .sort((a, b) => a.rating - b.rating)
+    .slice(0, limit);
+};
+
+const firstSentence = (text?: string | null) => (text ? text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/)[0] : '') || null;
+
 export const groupRecommendations = (items: ReportRecommendation[]) => {
   const groups: ReportRecommendation[][] = [];
   for (const item of items) {

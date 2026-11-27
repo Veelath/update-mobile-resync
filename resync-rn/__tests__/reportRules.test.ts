@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { isEmptyReport } from '../src/data/report';
+import { EMPTY_REPORT_TEXT, isEmptyReport, smallIssues } from '../src/data/report';
 import type { BackendScanResult } from '../src/data/scans';
 
 const locked = (overrides: Partial<NonNullable<BackendScanResult['access']>> = {}, extra: Partial<BackendScanResult> = {}): BackendScanResult => ({
@@ -13,6 +13,10 @@ const locked = (overrides: Partial<NonNullable<BackendScanResult['access']>> = {
 describe('isEmptyReport', () => {
   it('is true for a locked report with nothing shown and nothing held back', () => {
     expect(isEmptyReport(locked(), 0)).toBe(true);
+  });
+
+  it('shows the fixed wording for an empty report', () => {
+    expect(EMPTY_REPORT_TEXT).toBe('This report has no recommendations to unlock, so there is nothing to pay for. Your score and the breakdown on this page are the full result.');
   });
 
   it('is false when any recommendation is shown', () => {
@@ -34,5 +38,54 @@ describe('isEmptyReport', () => {
 
   it('is false with no result', () => {
     expect(isEmptyReport(undefined, 0)).toBe(false);
+  });
+});
+
+describe('smallIssues', () => {
+  const pair = (order: number, a: string, b: string, coherence: number, explanation?: { link_summary?: string | null; highlighted_inconsistencies?: { what?: string | null }[] }) => ({
+    order,
+    section_a: a,
+    section_b: b,
+    severity: 'Minor',
+    scores: { overall_coherence: coherence },
+    explanation,
+  });
+  const result = {
+    ...locked(),
+    manuscript_flow: [
+      pair(1, 'introduction', 'rationale', 0.7, { link_summary: 'The rationale jumps topics. More detail.' }),
+      pair(2, 'methods', 'findings', 0.5, { highlighted_inconsistencies: [{ what: 'Findings use a different sample. Extra.' }] }),
+      pair(3, 'scope', 'conclusion', 0.9),
+      pair(4, 'objectives', 'review', 0.6),
+      pair(5, 'abstract', 'methods', 0.8),
+    ],
+    recommendations: [{ recommendation_id: 'x', section_a: 'objectives', section_b: 'review', pair_order: 4, recommended_revision: 'Fix it.', recommendation_priority: 'High' as const }],
+    dimension_breakdown: {
+      context_alignment: { failures: [{ order: 1 }, { order: 5 }] },
+      operational_alignment: { failures: [{ order: 2, credit: 0.5 }, { order: 4 }] },
+      logical_support: { failures: [{ order: 2 }, { order: 3, credit: 1 }] },
+    },
+  } as BackendScanResult;
+
+  it('lists weakest first, with the checks each failed and the AI reason', () => {
+    expect(smallIssues(result)).toEqual([
+      { pairOrder: 2, sectionA: 'Methods', sectionB: 'Findings', categories: ['Operational Alignment', 'Logical Support'], rating: 0.5, reason: 'Findings use a different sample.' },
+      { pairOrder: 1, sectionA: 'Introduction', sectionB: 'Rationale', categories: ['Context Alignment'], rating: 0.7, reason: 'The rationale jumps topics.' },
+      { pairOrder: 5, sectionA: 'Abstract', sectionB: 'Methods', categories: ['Context Alignment'], rating: 0.8, reason: null },
+    ]);
+  });
+
+  it('leaves out pairs with advice and pairs whose failures lost no points', () => {
+    const orders = smallIssues(result).map((item) => item.pairOrder);
+    expect(orders).not.toContain(3);
+    expect(orders).not.toContain(4);
+  });
+
+  it('limits the list when asked, for the three weakest under an empty Recommendations tab', () => {
+    expect(smallIssues(result, 2).map((item) => item.pairOrder)).toEqual([2, 1]);
+  });
+
+  it('is empty without a breakdown', () => {
+    expect(smallIssues({ ...result, dimension_breakdown: null, score_breakdown: undefined })).toEqual([]);
   });
 });
