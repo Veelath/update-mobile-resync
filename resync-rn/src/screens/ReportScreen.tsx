@@ -29,6 +29,8 @@ import {
   formatBand,
   groupRecommendations,
   categoryPercent,
+  EMPTY_REPORT_TEXT,
+  isEmptyReport,
   CheckGroup,
   liveFlowSummary,
   liveScoreCategories,
@@ -497,6 +499,8 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const rawScore = scan?.result?.overall_coherence_score;
   const score = isLiveScan ? (typeof rawScore === 'number' && Number.isFinite(rawScore) ? Math.round(rawScore) : null) : overallScore(SCORE_CATEGORIES);
   const recs = isLiveScan ? liveRecommendations(scan) : (locked ? RECOMMENDATIONS.slice(0, FREE_RECOMMENDATIONS) : RECOMMENDATIONS);
+  // Nothing to unlock: the report shows its text instead of an Unlock button
+  const emptyReport = isLiveScan && isEmptyReport(scan?.result, recs.length);
   const allCitations = isLiveScan ? liveCitations(scan) : CITATIONS;
   const counts = reportCounts(scan?.result, { recommendations: isLiveScan ? flow.issues : recs.length, all_clear: (isLiveScan && locked ? lockedCounts?.all_clear : undefined) ?? allClear.length, citations: allCitations.length + (isLiveScan ? lockedCounts?.citations || 0 : 0) });
   const citations = allCitations
@@ -506,7 +510,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const openBlocks = locked && !isLiveScan ? manuscriptBlocks.slice(0, FREE_MANUSCRIPT_BLOCKS) : manuscriptBlocks;
 
   const unlock = async () => {
-    if (!scan || unlocking.current || reviewUnfinished(scan.result)) return;
+    if (!scan || unlocking.current || emptyReport || reviewUnfinished(scan.result)) return;
     unlocking.current = true;
     try {
       const { scan: updated, charged } = await unlockScan(scan.id);
@@ -737,7 +741,13 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
         </ScrollView>
       )}
 
-      {loaded && view === 'report' && locked && (
+      {loaded && view === 'report' && locked && emptyReport && (
+        <View style={[styles.emptyNote, { paddingBottom: 16 + insets.bottom }]}>
+          <Text style={styles.citeIntro}>{EMPTY_REPORT_TEXT}</Text>
+        </View>
+      )}
+
+      {loaded && view === 'report' && locked && !emptyReport && (
         <LinearGradient colors={['#F1F0FF', '#E8E7FF']} style={[styles.unlockBar, { paddingBottom: 20 + insets.bottom }]}>
           <Text style={styles.unlockTitle}>{lockedCount} more recommendations in the full report</Text>
           <PressableScale onPress={unlockAction.onPress} style={styles.unlockBtn}>
@@ -799,14 +809,20 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
                     </Text>
                   ))}
                 </View>
-                <View style={styles.lockCard}>
-                  <LineIcon name="lock" size={22} color={brand.primary} />
-                  <Text style={styles.lockTitle}>Unlock the full report to read every section and see all {lockedCount} more recommendations</Text>
-                  <PressableScale onPress={unlockAction.onPress} style={styles.lockBtn}>
-                    <Text style={styles.lockBtnText}>{unlockAction.label}</Text>
-                  </PressableScale>
-                  <Text style={styles.lockHint}>{creditsLabel(credits)}</Text>
-                </View>
+                {emptyReport ? (
+                  <View style={styles.emptyNote}>
+                    <Text style={styles.citeIntro}>{EMPTY_REPORT_TEXT}</Text>
+                  </View>
+                ) : (
+                  <View style={styles.lockCard}>
+                    <LineIcon name="lock" size={22} color={brand.primary} />
+                    <Text style={styles.lockTitle}>Unlock the full report to read every section and see all {lockedCount} more recommendations</Text>
+                    <PressableScale onPress={unlockAction.onPress} style={styles.lockBtn}>
+                      <Text style={styles.lockBtnText}>{unlockAction.label}</Text>
+                    </PressableScale>
+                    <Text style={styles.lockHint}>{creditsLabel(credits)}</Text>
+                  </View>
+                )}
               </View>
             )}
           </View>
@@ -1575,6 +1591,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
+  // Plain note shown instead of the unlock bar when a locked report has nothing to unlock
+  emptyNote: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+  },
   // Unlock bar
   unlockBar: {
     gap: 9,

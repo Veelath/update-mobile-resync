@@ -470,6 +470,12 @@ export const reviewUnfinished = (result?: BackendScanResult) => {
   return !!review && (review.status === 'partial' || review.status === 'daily_limit' || reviewNotice(result).unreviewed > 0);
 };
 
+export const EMPTY_REPORT_TEXT = 'This report has no recommendations to unlock, so there is nothing to pay for. Your score and the breakdown on this page are the full result.';
+
+/** A locked report with nothing to unlock: no recommendation is shown and none are held back. Same rule as the website's emptyReport. */
+export const isEmptyReport = (result: BackendScanResult | undefined, visibleRecommendationCount: number) =>
+  !!result && result.access?.unlocked === false && !reviewUnfinished(result) && visibleRecommendationCount === 0 && (result.access.locked_counts?.recommendations ?? 0) === 0;
+
 export const visibleRecommendations = (result?: BackendScanResult) => {
   // Findings that quote a table are left out before the free report's first two are taken, as on the website.
   const tableCells = tableTexts(result?.manuscript_sections ?? []);
