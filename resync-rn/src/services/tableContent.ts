@@ -17,7 +17,31 @@ const tableBlocks = (section: Section): TableBlock[] | null => {
 /** Lines of 2+ cells written as "a | b | c", kept by sections saved before the Word blocks existed. */
 const tableLines = (text: string) => text.split(/\r?\n/).filter((line) => line.split(' | ').length > 1);
 
-/** True when the section has a table. The report leaves such sections out. */
+/** The section's text with its tables removed and every other line kept. Word blocks keep only their paragraphs; older text drops runs of 2+ pipe rows. */
+export function sectionTextWithoutTables(section: Section): string {
+  const blocks = Array.isArray(section.blocks) ? section.blocks : null;
+  if (blocks) {
+    return blocks
+      .filter((value): value is { type: 'paragraph'; text: string } => !!value && typeof value === 'object' && (value as { type?: unknown }).type === 'paragraph' && typeof (value as { text?: unknown }).text === 'string')
+      .map((block) => block.text)
+      .join('\n');
+  }
+  const lines = (section.text ?? '').split(/\r?\n/);
+  const kept: string[] = [];
+  for (let i = 0; i < lines.length;) {
+    let end = i;
+    while (end < lines.length && lines[end].split(' | ').length > 1) end++;
+    if (end - i >= 2) {
+      i = end;
+      continue;
+    }
+    kept.push(lines[i]);
+    i++;
+  }
+  return kept.join('\n');
+}
+
+/** True when the section has a table. Kept for callers that need to know; the report no longer drops sections. */
 export function sectionHasTable(section: Section): boolean {
   const blocks = tableBlocks(section);
   if (blocks) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { quotesTable, sectionHasTable, tableTexts } from '../src/services/tableContent';
+import { quotesTable, sectionHasTable, sectionTextWithoutTables, tableTexts } from '../src/services/tableContent';
 
 const withTable = {
   text: 'Intro text.\nName | Score\nAnna Cruz | 90 percent',
@@ -16,6 +16,22 @@ describe('table content', () => {
   it('falls back to pipe rows for sections saved without blocks', () => {
     expect(sectionHasTable({ text: 'a | b\nc | d\nsome prose' })).toBe(true);
     expect(sectionHasTable({ text: 'one | two' })).toBe(false);
+  });
+
+  it('keeps a section\'s paragraphs and drops only its table', () => {
+    const section = {
+      text: 'First paragraph.\nSecond paragraph.\nName | Score\nAnna Cruz | 90 percent',
+      blocks: [
+        { type: 'paragraph', text: 'First paragraph.' },
+        { type: 'table', rows: [['Name', 'Score'], ['Anna Cruz', '90 percent']] },
+        { type: 'paragraph', text: 'Second paragraph.' },
+      ],
+    };
+    expect(sectionTextWithoutTables(section)).toBe('First paragraph.\nSecond paragraph.');
+  });
+
+  it('drops only runs of pipe rows from older sections without blocks', () => {
+    expect(sectionTextWithoutTables({ text: 'Intro.\na | b\nc | d\nAfter.\nsolo | line' })).toBe('Intro.\nAfter.\nsolo | line');
   });
 
   it('recognises a finding that quotes a table row and ignores prose', () => {
