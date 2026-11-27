@@ -33,6 +33,7 @@ import {
   isEmptyReport,
   smallIssues,
   SmallIssue,
+  liveRecommendationCards,
   CheckGroup,
   liveFlowSummary,
   liveScoreCategories,
@@ -45,7 +46,6 @@ import {
   reportCounts,
   reviewNotice,
   reviewUnfinished,
-  visibleRecommendations,
   unlockPricing,
   RECOMMENDATIONS,
   ReportRecommendation,
@@ -359,6 +359,21 @@ const RecommendationCard: React.FC<{ rec: ReportRecommendation; onShow: () => vo
     <Text style={styles.recWhy}>{rec.why}</Text>
     <View style={styles.recDivider} />
     <Text style={styles.recStepsLabel}>WHAT TO DO</Text>
+    {rec.steps ? rec.steps.map((step, index) => (
+      <View key={index} style={styles.recStep}>
+        <View style={styles.recStepNum}>
+          <Text style={styles.recStepNumText}>{index + 1}</Text>
+        </View>
+        <View style={[styles.flex1, styles.recStepBody]}>
+          <Text style={styles.recStepText}>{step.where}:</Text>
+          <View style={styles.recQuote}>
+            <View style={styles.recQuoteBar} />
+            <Text style={styles.recQuoteText}>{step.sentence}</Text>
+          </View>
+        </View>
+      </View>
+    )) : (
+    <>
     <View style={styles.recStep}>
       <View style={styles.recStepNum}>
         <Text style={styles.recStepNumText}>1</Text>
@@ -379,6 +394,8 @@ const RecommendationCard: React.FC<{ rec: ReportRecommendation; onShow: () => vo
         </View>
       </View>
     </View>
+    </>
+    )}
     <View style={styles.recActions}>
       <PressableScale
         onPress={() => {
@@ -453,20 +470,7 @@ const Paragraph: React.FC<{ text: string; section?: string; recommendations: Rep
 const BLOCK_STYLE = (kind: ManuscriptBlock['kind']) =>
   kind === 'chapter' ? styles.paperChapter : kind === 'heading' ? styles.paperHeading : styles.paperText;
 
-const liveRecommendations = (scan: ScanItem | null): ReportRecommendation[] => visibleRecommendations(scan?.result).map((recommendation) => ({
-  id: recommendation.recommendation_id,
-  pairOrder: recommendation.pair_order,
-  tag: `${recommendation.recommendation_priority} priority`,
-  category: 'Recommendation',
-  title: recommendation.issue || `Revise ${recommendation.section_a} and ${recommendation.section_b}`,
-  from: recommendation.section_a,
-  to: recommendation.section_b,
-  why: recommendation.issue || recommendation.recommended_revision,
-  where: recommendation.section || (scan?.result?.manuscript_sections ?? []).find((section) => [recommendation.section_a, recommendation.section_b].includes(section.name) && !!recommendation.original_sentence && section.text?.includes(recommendation.original_sentence))?.name || recommendation.section_a,
-  action: 'Suggested revision',
-  sentences: recommendation.recommended_revision,
-  highlight: recommendation.original_sentence || '',
-}));
+const liveRecommendations = (scan: ScanItem | null): ReportRecommendation[] => liveRecommendationCards(scan?.result);
 
 const liveCitations = (scan: ScanItem | null): Citation[] => (scan?.result?.citations || []).map(citationPresentation);
 

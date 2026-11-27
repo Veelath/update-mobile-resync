@@ -58,6 +58,8 @@ export interface BackendScanResult {
     section_a: string;
     section_b: string;
     pair_order?: number;
+    kind?: 'edit' | 'add'; // add: a linking sentence to put in, not a change to an existing one
+    placement?: 'start' | 'end' | null; // for add: where the sentence goes in its section
     original_sentence?: string | null;
     issue?: string;
     recommended_revision: string;

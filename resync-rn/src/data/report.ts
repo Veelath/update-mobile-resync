@@ -214,6 +214,7 @@ export interface ReportRecommendation {
   action: string;
   sentences: string;
   highlight: string; // exact passage of the manuscript this finding points at
+  steps?: { where: string; sentence: string }[]; // a card with several linking sentences, each with its place
 }
 
 export const RECOMMENDATIONS: ReportRecommendation[] = [
@@ -476,10 +477,31 @@ export const EMPTY_REPORT_TEXT = 'This report has no recommendations to unlock, 
 export const isEmptyReport = (result: BackendScanResult | undefined, visibleRecommendationCount: number) =>
   !!result && result.access?.unlocked === false && !reviewUnfinished(result) && visibleRecommendationCount === 0 && (result.access.locked_counts?.recommendations ?? 0) === 0;
 
+type BackendRecommendation = NonNullable<BackendScanResult['recommendations']>[number];
+
+const CONNECTION_WHY = 'These two parts sit side by side with nothing joining them, so a reader may feel a sudden jump. One short sentence can fix that.';
+
+/** Linking sentences of one pair are one card; every other recommendation is its own card. */
+const isAddGroup = (item: BackendRecommendation) => item.kind === 'add' && item.pair_order != null;
+
+/** Keeps the first `limit` cards, counting a pair's linking sentences as one card. Later sentences of a kept card stay. */
+const capCards = (items: BackendRecommendation[], limit?: number) => {
+  if (limit === undefined) return items;
+  let cards = 0;
+  const kept = new Set<number>();
+  return items.filter((item) => {
+    if (isAddGroup(item) && kept.has(item.pair_order!)) return true;
+    if (cards >= limit) return false;
+    cards++;
+    if (isAddGroup(item)) kept.add(item.pair_order!);
+    return true;
+  });
+};
+
 export const visibleRecommendations = (result?: BackendScanResult) => {
   // Findings that quote a table are left out before the free report's first two are taken, as on the website.
   const tableCells = tableTexts(result?.manuscript_sections ?? []);
-  const recommendations = (result?.recommendations ?? []).filter((r) => hasRevision(r.recommended_revision ?? '') && !quotesTable(r.original_sentence, tableCells)).slice(0, result?.access?.unlocked === false ? 2 : undefined);
+  const recommendations = capCards((result?.recommendations ?? []).filter((r) => hasRevision(r.recommended_revision ?? '') && !quotesTable(r.original_sentence, tableCells)), result?.access?.unlocked === false ? 2 : undefined);
   const pairs = result?.manuscript_flow;
   if (!pairs?.length || !recommendations.some((r) => r.pair_order != null)) return recommendations;
   const usable = new Map(pairs.filter((p) => usablePair(p, result?.manuscript_sections) && p.scores?.overall_coherence != null && p.severity !== null).map((p) => [p.order, p]));
@@ -488,6 +510,58 @@ export const visibleRecommendations = (result?: BackendScanResult) => {
     const first = usable.get(a.pair_order!)!;
     const second = usable.get(b.pair_order!)!;
     return (rank[first.severity ?? 'None'] ?? 3) - (rank[second.severity ?? 'None'] ?? 3) || first.order - second.order;
+  });
+};
+
+/** The report cards for a live scan: one card per pair's linking sentences, and one card per edit. */
+export const liveRecommendationCards = (result?: BackendScanResult): ReportRecommendation[] => {
+  const groups: BackendRecommendation[][] = [];
+  const byPair = new Map<number, BackendRecommendation[]>();
+  for (const item of visibleRecommendations(result)) {
+    const existing = isAddGroup(item) ? byPair.get(item.pair_order!) : undefined;
+    if (existing) existing.push(item);
+    else {
+      const group = [item];
+      if (isAddGroup(item)) byPair.set(item.pair_order!, group);
+      groups.push(group);
+    }
+  }
+  return groups.map((group) => {
+    const [first] = group;
+    if (!isAddGroup(first)) {
+      const sections = result?.manuscript_sections ?? [];
+      return {
+        id: first.recommendation_id,
+        pairOrder: first.pair_order,
+        tag: `${first.recommendation_priority} priority`,
+        category: 'Recommendation',
+        title: first.issue || `Revise ${first.section_a} and ${first.section_b}`,
+        from: first.section_a,
+        to: first.section_b,
+        why: first.issue || first.recommended_revision,
+        where: first.section || sections.find((section) => [first.section_a, first.section_b].includes(section.name) && !!first.original_sentence && section.text?.includes(first.original_sentence))?.name || first.section_a,
+        action: 'Suggested revision',
+        sentences: first.recommended_revision,
+        highlight: first.original_sentence || '',
+      };
+    }
+    const count = group.length;
+    const steps = group.map((item) => ({ where: `${item.placement === 'start' ? 'Start' : 'End'} of ${item.section || item.section_a}`, sentence: item.recommended_revision.trim() }));
+    return {
+      id: first.recommendation_id,
+      pairOrder: first.pair_order,
+      tag: `Quick fix · add ${count} ${count === 1 ? 'sentence' : 'sentences'}`,
+      category: 'Recommendation',
+      title: 'Connection needs clarification',
+      from: first.section_a,
+      to: first.section_b,
+      why: CONNECTION_WHY,
+      where: steps[0].where,
+      action: count === 1 ? 'Add this sentence' : 'Add these sentences',
+      sentences: steps.map((step) => step.sentence).join(' '),
+      highlight: '',
+      steps,
+    };
   });
 };
 

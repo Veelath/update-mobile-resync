@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { EMPTY_REPORT_TEXT, isEmptyReport, smallIssues } from '../src/data/report';
+import { EMPTY_REPORT_TEXT, isEmptyReport, liveRecommendationCards, smallIssues } from '../src/data/report';
 import type { BackendScanResult } from '../src/data/scans';
 
 const locked = (overrides: Partial<NonNullable<BackendScanResult['access']>> = {}, extra: Partial<BackendScanResult> = {}): BackendScanResult => ({
@@ -87,5 +87,50 @@ describe('smallIssues', () => {
 
   it('is empty without a breakdown', () => {
     expect(smallIssues({ ...result, dimension_breakdown: null, score_breakdown: undefined })).toEqual([]);
+  });
+});
+
+describe('liveRecommendationCards', () => {
+  const flow = (order: number, a: string, b: string, severity: string, coherence: number) => ({ order, section_a: a, section_b: b, severity, scores: { overall_coherence: coherence } });
+  const add = (id: string, order: number, placement: 'start' | 'end', section: string, sentence: string) => ({
+    recommendation_id: id, section_a: 'introduction', section_b: 'rationale', pair_order: order, kind: 'add' as const, placement, section, original_sentence: null, recommended_revision: sentence, recommendation_priority: 'Medium' as const,
+  });
+  const edit = {
+    recommendation_id: 'e1', section_a: 'methods', section_b: 'findings', pair_order: 2, kind: 'edit' as const, original_sentence: 'Old text.', recommended_revision: 'New text.', recommendation_priority: 'High' as const,
+  };
+  const withRecs = (recommendations: unknown[], unlocked: boolean) => ({
+    ...locked({ unlocked }),
+    manuscript_flow: [flow(1, 'introduction', 'rationale', 'Moderate', 0.5), flow(2, 'methods', 'findings', 'Minor', 0.6), flow(3, 'scope', 'conclusion', 'Minor', 0.4)],
+    recommendations,
+  }) as unknown as BackendScanResult;
+
+  it('makes one card for the linking sentences of a pair, with each sentence and its place', () => {
+    const cards = liveRecommendationCards(withRecs([add('a1', 1, 'end', 'Introduction', 'Sentence one.'), add('a2', 1, 'start', 'Rationale', 'Sentence two.')], true));
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({
+      title: 'Connection needs clarification',
+      tag: 'Quick fix · add 2 sentences',
+      why: 'These two parts sit side by side with nothing joining them, so a reader may feel a sudden jump. One short sentence can fix that.',
+      steps: [{ where: 'End of Introduction', sentence: 'Sentence one.' }, { where: 'Start of Rationale', sentence: 'Sentence two.' }],
+    });
+  });
+
+  it('uses the singular tag for one linking sentence', () => {
+    const [card] = liveRecommendationCards(withRecs([add('a3', 3, 'end', 'Scope', 'Only one.')], true));
+    expect(card.tag).toBe('Quick fix · add 1 sentence');
+    expect(card.steps).toEqual([{ where: 'End of Scope', sentence: 'Only one.' }]);
+  });
+
+  it('keeps an edit recommendation as its own card, unchanged', () => {
+    const cards = liveRecommendationCards(withRecs([edit], true));
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({ id: 'e1', tag: 'High priority', title: 'Revise methods and findings', from: 'methods', to: 'findings', sentences: 'New text.', highlight: 'Old text.' });
+    expect(cards[0].steps).toBeUndefined();
+  });
+
+  it('counts cards, not sentences, toward a locked report\'s first two', () => {
+    const cards = liveRecommendationCards(withRecs([add('a1', 1, 'end', 'Introduction', 'One.'), add('a2', 1, 'start', 'Rationale', 'Two.'), edit, add('a3', 3, 'end', 'Scope', 'Three.')], false));
+    expect(cards.map((card) => card.tag)).toEqual(['Quick fix · add 2 sentences', 'High priority']);
+    expect(cards[0].steps).toHaveLength(2);
   });
 });
