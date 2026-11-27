@@ -61,6 +61,7 @@ import { NoticeHost } from '../components/NoticeHost';
 import { notify as showNotice } from '../services/notify';
 import { copyFailedNotice, unlockFailedNotice, unlockSuccessNotice } from '../services/noticeMessages';
 import { sectionTextWithoutTables } from '../services/tableContent';
+import { saveReportPdf, shareReportPdf } from '../services/reportPdfFile';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Report'>;
 type ReportView = 'report' | 'manuscript';
@@ -518,6 +519,24 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const small = isLiveScan ? smallIssues(scan?.result) : [];
   const locked = isLiveScan ? scan?.result?.access?.unlocked === false : scan?.unlocked === false;
   const lockedCounts = scan?.result?.access?.locked_counts;
+  const [pdfBusy, setPdfBusy] = React.useState(false);
+  const downloadPdf = async () => {
+    if (!isLiveScan || !scan?.result) {
+      showNotice({ kind: 'info', title: 'PDF download', message: 'Open one of your scanned reports to download its PDF.' });
+      return;
+    }
+    setPdfBusy(true);
+    try {
+      const refs = (scan.result.citations || []).map((c) => ({ ref: c.citation_raw_reference_text, status: c.display_status === 'accessible' || (!c.display_status && c.citation_is_accessible) ? 'public' : 'private', noLink: c.display_status === 'no_link' }));
+      const saved = await saveReportPdf(scan.result as never, scan.title, refs, !!locked);
+      showNotice({ kind: 'success', title: 'PDF saved', message: saved.inDownloads ? 'The report PDF is in your Downloads folder.' : 'The report PDF is ready to share.' });
+      await shareReportPdf(saved);
+    } catch {
+      showNotice({ kind: 'error', title: 'PDF', message: "Couldn't prepare the PDF." });
+    } finally {
+      setPdfBusy(false);
+    }
+  };
   const lockedCount = isLiveScan ? lockedCounts?.recommendations || 0 : RECOMMENDATIONS.length - FREE_RECOMMENDATIONS;
   const categories = isLiveScan ? liveScoreCategories({ ...scan?.result?.score_breakdown, dimension_breakdown: scan?.result?.dimension_breakdown ?? scan?.result?.score_breakdown?.dimension_breakdown }) : SCORE_CATEGORIES;
   const rawScore = scan?.result?.overall_coherence_score;
@@ -609,7 +628,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
             {scan?.title ?? SAMPLE_REPORT_TITLE}
           </Text>
         </View>
-        <Pressable onPress={() => showNotice({ kind: 'info', title: 'PDF download', message: 'PDF export is coming soon.' })} style={styles.headerBtn} accessibilityLabel="Export PDF">
+        <Pressable onPress={downloadPdf} disabled={pdfBusy} style={[styles.headerBtn, pdfBusy && { opacity: 0.5 }]} accessibilityLabel="Export PDF">
           <LineIcon name="exportDown" size={20} color={brand.primary} />
         </Pressable>
       </View>
