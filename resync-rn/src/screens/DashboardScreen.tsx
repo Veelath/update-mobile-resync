@@ -49,7 +49,7 @@ const SAMPLE_BARS = [
 const FEATURES: { icon: LineIconName; label: string }[] = [
   { icon: 'link', label: 'Section coherence' },
   { icon: 'chat', label: 'Citation checks' },
-  { icon: 'sparkle', label: 'AI-text indicator' },
+  { icon: 'sparkle', label: 'AI recommendation' },
   { icon: 'doc', label: 'Word & Docs link' },
 ];
 
@@ -164,7 +164,7 @@ export const DashboardScreen: React.FC = () => {
           </Rise>
           <Rise delay={180}>
             <Text style={styles.heroBody}>
-              Check logical links between consecutive sections, citations, and the AI-text indicator in one report.
+              Check logical links between consecutive sections, citations, and the AI recommendation in one report.
             </Text>
           </Rise>
 

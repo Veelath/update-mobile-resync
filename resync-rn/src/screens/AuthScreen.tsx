@@ -269,7 +269,7 @@ export const AuthScreen: React.FC<Props> = ({ navigation, route }) => {
           phase={1 / 3}
           scale={0.9}
           dot={C.brand}
-          label="AI-text indicator"
+          label="AI recommendation"
           style={{ right: 20, bottom: 62, transformOrigin: 'right' }}
         />
       </BrandBackdrop>

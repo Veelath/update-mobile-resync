@@ -104,7 +104,7 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
 
               <IssueTag clock={bob} phase={0} dot="#F5A524" label="Logic gap between sections" style={{ right: -34, top: 34 }} />
               <IssueTag clock={bob} phase={1 / 3} dot="#F43F5E" label="Citation not accessible" style={{ left: -30, top: 96 }} />
-              <IssueTag clock={bob} phase={2 / 3} dot={C.brand} label="AI-text indicator" style={{ right: -18, bottom: -12 }} />
+              <IssueTag clock={bob} phase={2 / 3} dot={C.brand} label="AI recommendation" style={{ right: -18, bottom: -12 }} />
             </View>
           </Rise>
         </View>
