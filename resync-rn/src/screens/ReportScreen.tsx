@@ -13,6 +13,7 @@ import {
 import LinearGradient from 'react-native-linear-gradient';
 import Svg, { Circle } from 'react-native-svg';
 import { useFocusEffect } from '@react-navigation/native';
+import type { NavigationAction } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../navigation/types';
@@ -62,6 +63,8 @@ import { notify as showNotice } from '../services/notify';
 import { copyFailedNotice, unlockFailedNotice, unlockSuccessNotice } from '../services/noticeMessages';
 import { sectionTextWithoutTables } from '../services/tableContent';
 import { saveReportPdf, shareReportPdf } from '../services/reportPdfFile';
+import { LeaveReportDialog } from '../components/LeaveReportDialog';
+import { leaveReport } from '../services/leaveReport';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Report'>;
 type ReportView = 'report' | 'manuscript';
@@ -491,6 +494,10 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const [rowBottoms, setRowBottoms] = useState([0, 0]);
   const [citationFilter, setCitationFilter] = useState<boolean | null>(null);
   const [sheetRec, setSheetRec] = useState<ReportRecommendation | null>(null);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const pendingLeave = useRef<NavigationAction | null>(null);
+  const leavingConfirmed = useRef(false);
 
   const unlocking = useRef(false);
   const reportScroll = useRef<ScrollView>(null);
@@ -601,6 +608,37 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
     }, 80);
     return () => clearTimeout(t);
   }, [view, sheetRec, manuscriptBlocks]);
+
+  // Leaving a live report asks first (header Home, Android back, back gesture, any other route away).
+  // beforeRemove also fires for navigate('Main') because it pops Report off the root stack.
+  const liveId = isLiveScan ? scan?.id : undefined;
+  useEffect(() => {
+    if (!liveId) return;
+    return navigation.addListener('beforeRemove', (e) => {
+      if (leavingConfirmed.current) return;
+      e.preventDefault();
+      if (!pendingLeave.current) pendingLeave.current = e.data.action;
+      setLeaveOpen(true);
+    });
+  }, [navigation, liveId]);
+
+  const stayOnReport = () => {
+    pendingLeave.current = null;
+    setLeaveOpen(false);
+  };
+
+  const confirmLeave = async () => {
+    const action = pendingLeave.current;
+    if (!action || !scan?.id) return;
+    setLeaving(true);
+    await leaveReport(scan.id);
+    setLeaveOpen(false);
+    pendingLeave.current = null;
+    leavingConfirmed.current = true;
+    navigation.dispatch(action);
+    leavingConfirmed.current = false;
+    setLeaving(false);
+  };
 
   if (scanId && (!loaded || scan?.id !== scanId || !scan?.result)) {
     return (
@@ -906,6 +944,9 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
         )}
       </BottomSheet>
       <BackgroundScanProgress />
+      {isLiveScan && (
+        <LeaveReportDialog visible={leaveOpen} title={scan?.title ?? ''} score={scan?.score ?? 0} busy={leaving} onDownload={downloadPdf} onStay={stayOnReport} onLeave={confirmLeave} />
+      )}
     </View>
   );
 };
