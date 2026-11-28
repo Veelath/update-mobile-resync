@@ -30,6 +30,13 @@ export async function saveNewScan(newScan: ScanItem): Promise<ScanItem[]> {
   return updated;
 }
 
+/** Drops one report from this phone and returns what is left. */
+export async function removeScan(id: string): Promise<ScanItem[]> {
+  const remaining = (await getAllScans()).filter((s) => s.id !== id);
+  await AsyncStorage.setItem(SCANS_STORAGE_KEY, JSON.stringify(remaining));
+  return remaining;
+}
+
 export async function unlockScan(id: string): Promise<{ scan: ScanItem; charged: boolean }> {
   const { result, unlock } = await unlockScanApi(id);
   const current = await getAllScans();

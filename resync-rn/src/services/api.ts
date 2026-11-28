@@ -318,6 +318,16 @@ export async function unlockScanApi(analysisRunId: string): Promise<{ result: Ba
   }
 }
 
+/** Deletes the report on the server. Resolves false on any failure instead of throwing. */
+export async function discardScanApi(analysisRunId: string): Promise<boolean> {
+  try {
+    await authenticatedRequest({ method: 'POST', url: `api/scans/${encodeURIComponent(analysisRunId)}/discard` });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export interface CreditLedgerEntry { delta: number; balance_after: number; kind: string; created_at: string; }
 
 export type PaymentMethod = 'card' | 'gcash' | 'bank_transfer';
