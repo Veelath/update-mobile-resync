@@ -226,7 +226,7 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
     need(40);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); color(NAVY);
     doc.text('Section pairs', M, y + 10); y += 18;
-    const colX = [M, M + 222, M + 300, M + 382, M + 440];
+    const colX = [M, M + 165, M + 232, M + 302, M + 362];
     const head = () => {
       fill(INDIGO); doc.rect(M, y, inner, 17, 'F');
       doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(255, 255, 255);
@@ -247,12 +247,12 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
         : pair.severity === 'None' && advice.some(rec => rec.pair_order === pair.order) ? 'Suggestion' : pair.severity === 'None' ? 'Not reviewed' : pair.severity;
       const issue = small ? small.categories.join(', ') : pair.severity && pair.severity !== 'None' ? (pair.explanation?.highlighted_inconsistencies?.[0]?.what ?? pair.explanation?.link_summary ?? '') : '';
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
-      const issueLines = small ? doc.splitTextToSize(pdfSafe(issue), W - M - colX[4] - 8) as string[] : [trim(pdfSafe(issue), 24)];
+      const issueLines = doc.splitTextToSize(pdfSafe(issue), W - M - colX[4] - 8) as string[];
       const rowHeight = Math.max(21, issueLines.length * 10 + 8);
       if (y + rowHeight > bottom) { newPage(); head(); }
       if (index % 2 === 0) { fill(SOFT); doc.rect(M, y, inner, rowHeight, 'F'); }
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); color(NAVY);
-      doc.text(trim(pdfSafe(label), 46), colX[0] + 4, y + 14);
+      doc.text(trim(pdfSafe(label), 34), colX[0] + 4, y + 14);
       doc.text(pair.adjacent === false ? 'Cross-section' : 'Transition', colX[1] + 4, y + 14);
       if (points && score != null) { doc.setFont('helvetica', 'bold'); color(scoreColor(score * 100)); doc.text(`${pct(points.earned)}/${points.total} (${Math.round(score * 100)}%)`, colX[2] + 4, y + 14); }
       doc.setFont('helvetica', 'bold'); color(verdict === 'Clear' || verdict === 'All clear' ? GREEN : verdict === 'Not reviewed' ? GREY : verdict === 'Minor' || verdict === 'Weak link' || verdict === 'Small issue' || verdict === 'Suggestion' ? AMBER : RED);

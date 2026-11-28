@@ -52,6 +52,15 @@ describe('report PDF', () => {
     expect(sectionScores([pair({})])).toEqual([{ name: 'a', score: 100, pairs: 1 }, { name: 'b', score: 100, pairs: 1 }]);
   });
 
+  it('wraps the whole explanation in the Issue column instead of cutting it after 24 characters', () => {
+    const report = structuredClone(result);
+    const pair = report.manuscript_flow[2];
+    pair.severity = 'Minor';
+    pair.explanation = { ...(pair.explanation ?? {}), highlighted_inconsistencies: [{ what: 'A long explanation of the problem that used to be cut off after twenty four characters and must now appear in full on the page.' }] };
+    const pdf = buildReportPdf(report, 'Test', []).output();
+    expect(pdf).toContain('in full on the page.');
+  });
+
   it('names the file after the document and gives it as base64 that starts a PDF', () => {
     expect(reportFileName('My Thesis: Final?')).toBe('Resync-report-My-Thesis-Final.pdf');
     const base64 = reportPdfBase64(result, 'A Sample Thesis', []);
