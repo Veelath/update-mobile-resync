@@ -248,11 +248,12 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
       const issue = small ? small.categories.join(', ') : pair.severity && pair.severity !== 'None' ? (pair.explanation?.highlighted_inconsistencies?.[0]?.what ?? pair.explanation?.link_summary ?? '') : '';
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
       const issueLines = doc.splitTextToSize(pdfSafe(issue), W - M - colX[4] - 8) as string[];
-      const rowHeight = Math.max(21, issueLines.length * 10 + 8);
+      const labelLines = doc.splitTextToSize(pdfSafe(label), colX[1] - colX[0] - 8) as string[];
+      const rowHeight = Math.max(21, Math.max(issueLines.length, labelLines.length) * 10 + 8);
       if (y + rowHeight > bottom) { newPage(); head(); }
       if (index % 2 === 0) { fill(SOFT); doc.rect(M, y, inner, rowHeight, 'F'); }
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); color(NAVY);
-      doc.text(trim(pdfSafe(label), 34), colX[0] + 4, y + 14);
+      doc.text(labelLines, colX[0] + 4, y + 14);
       doc.text(pair.adjacent === false ? 'Cross-section' : 'Transition', colX[1] + 4, y + 14);
       if (points && score != null) { doc.setFont('helvetica', 'bold'); color(scoreColor(score * 100)); doc.text(`${pct(points.earned)}/${points.total} (${Math.round(score * 100)}%)`, colX[2] + 4, y + 14); }
       doc.setFont('helvetica', 'bold'); color(verdict === 'Clear' || verdict === 'All clear' ? GREEN : verdict === 'Not reviewed' ? GREY : verdict === 'Minor' || verdict === 'Weak link' || verdict === 'Small issue' || verdict === 'Suggestion' ? AMBER : RED);
