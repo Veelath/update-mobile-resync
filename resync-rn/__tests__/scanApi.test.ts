@@ -81,6 +81,17 @@ describe('document and template requests', () => {
     expect((request.mock.calls[0][0].data as any).get('doc_url')).toBe('https://docs.google.com/document/d/example');
   });
 
+  it('sends template_toc with the outline check only when a non-empty template is given', async () => {
+    const request = jest.spyOn(apiClient, 'request').mockResolvedValue({ data: { looks_like_paper: true } } as any);
+    const docUrl = { docUrl: 'https://docs.google.com/document/d/example' };
+    await getManuscriptOutline(docUrl, ['Methods', 'References']);
+    expect((request.mock.calls[0][0].data as any).get('template_toc')).toBe('["Methods","References"]');
+    await getManuscriptOutline(docUrl, []);
+    expect((request.mock.calls[1][0].data as any).get('template_toc')).toBeNull();
+    await getManuscriptOutline(docUrl);
+    expect((request.mock.calls[2][0].data as any).get('template_toc')).toBeNull();
+  });
+
   it.each([true, false])('sends the template for file=%s and omits it without headings', async (file) => {
     const request = jest.spyOn(apiClient, 'request').mockImplementation(async (config: any) => config.method === 'POST'
       ? { data: { status: 'queued', analysis_run_id: 'scan-1' } } as any

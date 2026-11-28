@@ -91,10 +91,17 @@ export interface ScanRunRequest {
   template_toc?: string[];
 }
 
-export async function getManuscriptOutline(source: { file: NonNullable<ScanRunRequest['file']> } | { docUrl: string }) {
+// Builds the outline check form; template_toc is sent only when a template has headings (same field as the scan upload).
+export function outlineForm(source: { file: NonNullable<ScanRunRequest['file']> } | { docUrl: string }, templateToc?: string[]) {
   const form = new FormData();
   if ('file' in source) form.append('file', source.file as any);
   else form.append('doc_url', source.docUrl);
+  if (templateToc?.length) form.append('template_toc', JSON.stringify(templateToc));
+  return form;
+}
+
+export async function getManuscriptOutline(source: { file: NonNullable<ScanRunRequest['file']> } | { docUrl: string }, templateToc?: string[]) {
+  const form = outlineForm(source, templateToc);
   const response = await authenticatedRequest<{ looks_like_paper?: boolean; paper_problem?: string | null }>({
     method: 'POST', url: 'api/manuscripts/outline', data: form, headers: { 'Content-Type': 'multipart/form-data' },
   });

@@ -39,6 +39,7 @@ import { AnalyzingView } from '../components/scan/AnalyzingView';
 import { ScanTour, TourRect, TOUR_STEPS } from '../components/scan/ScanTour';
 import { ProblemDialog } from '../components/ProblemDialog';
 import { notify } from '../services/notify';
+import { blocksScan, isPaperProblem, paperProblemTitle } from '../services/paperProblem';
 
 type Phase = 'template' | 'upload' | 'confirm' | 'analyzing';
 type Source = 'file' | 'gdocs';
@@ -359,19 +360,19 @@ export const UploadScreen: React.FC = () => {
     setOutline(null);
     setOutlineLoading(true);
     const input = source === 'file' && file ? { file: { uri: file.uri, name: file.name, type: file.type } } : { docUrl: gdocsUrl };
-    getManuscriptOutline(input).then((result) => {
+    getManuscriptOutline(input, templateToc).then((result) => {
         if (cancelled) return;
         setOutline(result);
-        if (result.looks_like_paper === false && !templateToc.length) {
+        if (blocksScan(result, templateToc.length > 0)) {
           const why = result.paper_problem || 'This document does not look like a research paper.';
-          setProblem({ title: /looks like a scan/i.test(why) ? 'This looks like a scanned document' : /two-column/i.test(why) ? 'Two columns are not supported' : 'This does not look like a research paper', message: why });
+          setProblem({ title: paperProblemTitle(why), message: why });
         }
       })
       .catch(() => {})
       .finally(() => { if (!cancelled) setOutlineLoading(false); });
     return () => { cancelled = true; };
-  }, [phase, source, file, gdocsUrl, uploadValid, templateToc.length]);
-  const notAPaper = outline?.looks_like_paper === false && !templateToc.length;
+  }, [phase, source, file, gdocsUrl, uploadValid, templateToc]);
+  const notAPaper = blocksScan(outline, templateToc.length > 0);
 
   // --- Confirm / run ---
   const touringConfirm = tourStep !== null && phase === 'confirm' && !uploadValid;
@@ -448,6 +449,8 @@ export const UploadScreen: React.FC = () => {
         setProblem({ title: 'Not enough credits', message: 'No credits are available for this scan.' });
       } else if (apiError?.status === 429 || apiError?.status === 413 || apiError?.status === 503) {
         setProblem({ title: 'Scan could not start', message });
+      } else if (isPaperProblem(message)) {
+        setProblem({ title: paperProblemTitle(message), message });
       } else {
         notify({ kind: 'error', title: 'Scan failed', message });
       }
