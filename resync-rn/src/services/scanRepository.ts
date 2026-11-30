@@ -8,42 +8,152 @@ import {
   unlockScanApi,
 } from './api';
 
-const SCANS_STORAGE_KEY = 'resync_stored_scans_v1';
+// Each report is its own set of entries: one index entry (the ScanItem without `result`, plus `parts`)
+// and its result JSON split into pieces. Android AsyncStorage cannot read back one value over about 2 MB,
+// so one list of all reports breaks as soon as it grows.
+const INDEX_KEY = 'resync_scans_index_v2';
+const PIECE_CHUNK = 500_000;
+const OLD_SCANS_KEY = 'resync_stored_scans_v1';
+const MIGRATED_KEY = 'resync_scan_storage_v2_done';
+
+type IndexEntry = Omit<ScanItem, 'result'> & { parts: number };
+
+const pieceKey = (id: string, n: number) => `resync_scan_v2:${id}:${n}`;
+
+const pieceKeys = (id: string, from: number, to: number) =>
+  Array.from({ length: Math.max(0, to - from) }, (_, i) => pieceKey(id, from + i));
+
+/** Removes the old single-value list once. A failure only means it is tried again on the next storage call. */
+async function removeOldListOnce(): Promise<void> {
+  try {
+    if ((await AsyncStorage.getItem(MIGRATED_KEY)) === '1') return;
+    await AsyncStorage.removeItem(OLD_SCANS_KEY);
+    await AsyncStorage.setItem(MIGRATED_KEY, '1');
+  } catch {}
+}
+
+/** Returns [] when nothing is saved yet. Throws when the index cannot be read, so a write never replaces it. */
+async function readIndex(): Promise<IndexEntry[]> {
+  const raw = await AsyncStorage.getItem(INDEX_KEY);
+  if (!raw) return [];
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed)) throw new Error('Scan index is not a list');
+  return parsed as IndexEntry[];
+}
+
+/** Splits JSON text into pieces of at most PIECE_CHUNK characters, never cutting a surrogate pair. */
+function splitIntoPieces(text: string): string[] {
+  const pieces: string[] = [];
+  let start = 0;
+  while (start < text.length) {
+    let end = Math.min(start + PIECE_CHUNK, text.length);
+    if (end < text.length && /[\uD800-\uDBFF]/.test(text[end - 1])) end -= 1;
+    pieces.push(text.slice(start, end));
+    start = end;
+  }
+  return pieces;
+}
+
+/** Stores one report's result as pieces and returns how many pieces were written. */
+async function writeResult(id: string, result: BackendScanResult | undefined): Promise<number> {
+  const pieces = splitIntoPieces(JSON.stringify(result ?? null));
+  await AsyncStorage.multiSet(pieces.map((piece, n): [string, string] => [pieceKey(id, n), piece]));
+  return pieces.length;
+}
+
+async function removePieces(id: string, from: number, to: number): Promise<void> {
+  const keys = pieceKeys(id, from, to);
+  if (keys.length) await AsyncStorage.multiRemove(keys);
+}
+
+function withoutParts(entry: IndexEntry): ScanItem {
+  const item: Partial<IndexEntry> = { ...entry };
+  delete item.parts;
+  return item as ScanItem;
+}
+
+function toEntry(item: ScanItem, parts: number): IndexEntry {
+  const entry: Partial<ScanItem> = { ...item };
+  delete entry.result;
+  return { ...(entry as Omit<ScanItem, 'result'>), parts };
+}
+
+/** Loads one report with its result. Null when any piece is missing or the text is not valid JSON. */
+async function loadItem(entry: IndexEntry): Promise<ScanItem | null> {
+  try {
+    const { parts } = entry;
+    if (!Number.isInteger(parts) || parts < 1) return null;
+    const item = withoutParts(entry);
+    const texts = (await AsyncStorage.multiGet(pieceKeys(item.id, 0, parts))).map(([, value]) => value);
+    if (texts.length !== parts || texts.some((t) => t === null)) return null;
+    const result = JSON.parse((texts as string[]).join('')) ?? undefined;
+    return { ...item, result };
+  } catch {
+    return null;
+  }
+}
 
 export async function getAllScans(): Promise<ScanItem[]> {
+  await removeOldListOnce();
+  let entries: IndexEntry[];
   try {
-    const raw = await AsyncStorage.getItem(SCANS_STORAGE_KEY);
-    if (raw) {
-      const parsed: ScanItem[] = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
-    }
-  } catch {}
-  return [];
+    entries = await readIndex();
+  } catch {
+    return [];
+  }
+  const items: ScanItem[] = [];
+  for (const entry of entries) {
+    const item = await loadItem(entry);
+    if (item) items.push(item);
+  }
+  return items;
+}
+
+/** One report with its result, or null when it is not saved or cannot be read. */
+export async function getScan(id: string): Promise<ScanItem | null> {
+  await removeOldListOnce();
+  try {
+    const entry = (await readIndex()).find((e) => e.id === id);
+    return entry ? await loadItem(entry) : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function saveNewScan(newScan: ScanItem): Promise<ScanItem[]> {
-  const current = await getAllScans();
-  const updated = [newScan, ...current];
-  await AsyncStorage.setItem(SCANS_STORAGE_KEY, JSON.stringify(updated));
-  return updated;
+  await removeOldListOnce();
+  const entries = await readIndex();
+  const replaced = entries.find((e) => e.id === newScan.id);
+  const parts = await writeResult(newScan.id, newScan.result);
+  await AsyncStorage.setItem(INDEX_KEY, JSON.stringify([toEntry(newScan, parts), ...entries.filter((e) => e.id !== newScan.id)]));
+  if (replaced && replaced.parts > parts) await removePieces(newScan.id, parts, replaced.parts);
+  return getAllScans();
 }
 
 /** Drops one report from this phone and returns what is left. */
 export async function removeScan(id: string): Promise<ScanItem[]> {
-  const remaining = (await getAllScans()).filter((s) => s.id !== id);
-  await AsyncStorage.setItem(SCANS_STORAGE_KEY, JSON.stringify(remaining));
-  return remaining;
+  await removeOldListOnce();
+  const entries = await readIndex();
+  const target = entries.find((e) => e.id === id);
+  if (target) {
+    await AsyncStorage.setItem(INDEX_KEY, JSON.stringify(entries.filter((e) => e.id !== id)));
+    await removePieces(id, 0, target.parts);
+  }
+  return getAllScans();
 }
 
 export async function unlockScan(id: string): Promise<{ scan: ScanItem; charged: boolean }> {
   const { result, unlock } = await unlockScanApi(id);
-  const current = await getAllScans();
-  const updatedScan = scanFromBackend(result);
-  const updated = current.map((s) => (s.id === id ? { ...s, ...updatedScan, creditsRemaining: unlock.credits_remaining } : s));
-  await AsyncStorage.setItem(SCANS_STORAGE_KEY, JSON.stringify(updated));
-  return { scan: updated.find((s) => s.id === id)!, charged: unlock.charged };
+  await removeOldListOnce();
+  const entries = await readIndex();
+  const old = entries.find((e) => e.id === id);
+  const fresh = scanFromBackend(result);
+  if (!old) return { scan: { ...fresh, creditsRemaining: unlock.credits_remaining }, charged: unlock.charged };
+  const merged: ScanItem = { ...withoutParts(old), ...fresh, id, creditsRemaining: unlock.credits_remaining };
+  const parts = await writeResult(id, merged.result);
+  await AsyncStorage.setItem(INDEX_KEY, JSON.stringify(entries.map((e) => (e.id === id ? toEntry(merged, parts) : e))));
+  if (old.parts > parts) await removePieces(id, parts, old.parts);
+  return { scan: merged, charged: unlock.charged };
 }
 
 export { loginApi as loginUser, registerApi as registerUser } from './api';
