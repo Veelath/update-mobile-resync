@@ -57,7 +57,10 @@ import {
   SCORE_CATEGORIES,
   ScoreCategory,
 } from '../data/report';
-import { ScanItem } from '../data/scans';
+import { DimensionBreakdown, DimensionName, ScanItem } from '../data/scans';
+import { hasNoScore } from '../data/traceability';
+import { AreaExplainer } from '../components/report/AreaExplainer';
+import { OverallExplainer } from '../components/report/OverallExplainer';
 import { getAllScans, unlockScan } from '../services/scanRepository';
 import { useCreditBalance } from '../services/credits';
 import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgress';
@@ -84,7 +87,7 @@ const GRID_TOP = 10;
 const creditsLabel = (n: number | null) => (n === null ? 'Checking your credits…' : `You have ${n} ${n === 1 ? 'credit' : 'credits'}`);
 
 /** Score ring split into one arc per category, each filled to that category's score. */
-const CategoryRing: React.FC<{ score: number | null; categories: ScoreCategory[] }> = ({ score, categories }) => (
+const CategoryRing: React.FC<{ score: number | null; categories: ScoreCategory[]; noScore?: boolean }> = ({ score, categories, noScore = false }) => (
   <View style={styles.ring}>
     <Svg width={108} height={108} viewBox="0 0 100 100">
       {categories.map((c, i) => {
@@ -111,8 +114,8 @@ const CategoryRing: React.FC<{ score: number | null; categories: ScoreCategory[]
       })}
     </Svg>
     <View style={styles.ringCenter}>
-      <Text style={[styles.ringScore, score === null && { fontSize: 12 }]}>{score === null ? 'Unavailable' : score}</Text>
-      {score !== null && <Text style={styles.ringMax}>/100</Text>}
+      <Text style={[styles.ringScore, score === null && !noScore && { fontSize: 12 }]}>{noScore ? '–' : score === null ? 'Unavailable' : score}</Text>
+      {noScore ? <Text style={styles.ringMax}>no score</Text> : score !== null && <Text style={styles.ringMax}>/100</Text>}
     </View>
   </View>
 );
@@ -123,7 +126,7 @@ const Bar: React.FC<{ pct: number; color: string }> = ({ pct, color }) => (
   </View>
 );
 
-const CategoryCard: React.FC<{ category: ScoreCategory; open: boolean; onPress: () => void }> = ({ category: c, open, onPress }) => {
+const CategoryCard: React.FC<{ category: ScoreCategory; open: boolean; onPress?: () => void }> = ({ category: c, open, onPress }) => {
   const pct = categoryPercent(c);
   return (
     <Pressable onPress={onPress} style={[styles.catCard, open && styles.catCardOpen]}>
@@ -139,7 +142,10 @@ const CategoryCard: React.FC<{ category: ScoreCategory; open: boolean; onPress: 
           <Text style={styles.catUnit}>%</Text>
         </View>
       )}
-      {pct !== null && (c.flow || c.cross) ? (
+      {pct !== null && c.cardLine !== undefined ? (
+        // Live reports: the website's one line (what lost points, counted)
+        c.cardLine ? <Text style={styles.catCaption}>{c.cardLine}</Text> : null
+      ) : pct !== null && (c.flow || c.cross) ? (
         // One line per check, as the website shows them
         categoryGroups(c).map((g) => (
           <Text key={g.label} style={styles.catCaption}>
@@ -484,6 +490,8 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const [view, setView] = useState<ReportView>('report');
   const [tab, setTab] = useState<ReportTab>('recs');
   const [openCategory, setOpenCategory] = useState<number | null>(null);
+  // Live reports: the area pop-up (one area) or the overall pop-up
+  const [explain, setExplain] = useState<{ kind: 'area'; name: DimensionName } | { kind: 'overall' } | null>(null);
   const [rowBottoms, setRowBottoms] = useState([0, 0]);
   const [citationFilter, setCitationFilter] = useState<boolean | null>(null);
   const [sheetRec, setSheetRec] = useState<ReportRecommendation | null>(null);
@@ -541,6 +549,11 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   };
   const lockedCount = isLiveScan ? lockedCounts?.recommendations || 0 : RECOMMENDATIONS.length - FREE_RECOMMENDATIONS;
   const categories = isLiveScan ? liveScoreCategories({ ...scan?.result?.score_breakdown, dimension_breakdown: scan?.result?.dimension_breakdown ?? scan?.result?.score_breakdown?.dimension_breakdown }) : SCORE_CATEGORIES;
+  // Live reports: each area's own entry (its counts, pairs and points) for the pop-ups
+  const liveBreakdown: DimensionBreakdown = (isLiveScan && (scan?.result?.dimension_breakdown ?? scan?.result?.score_breakdown?.dimension_breakdown)) || {};
+  const noScore = isLiveScan && !!scan?.result && hasNoScore(scan.result, liveBreakdown);
+  const explainArea = explain?.kind === 'area' ? categories.find((c) => c.id === explain.name) : undefined;
+  const explainEntry = explain?.kind === 'area' ? liveBreakdown[explain.name] : undefined;
   const rawScore = scan?.result?.overall_coherence_score;
   const score = isLiveScan ? (typeof rawScore === 'number' && Number.isFinite(rawScore) ? Math.round(rawScore) : null) : overallScore(SCORE_CATEGORIES);
   // Live reports show the website's "To fix" cards; the built-in sample keeps its own cards
@@ -714,7 +727,14 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
             end={{ x: 1, y: 1 }}
             style={styles.hero}
           >
-            <CategoryRing score={score} categories={categories} />
+            <Pressable
+              disabled={!isLiveScan}
+              onPress={() => setExplain({ kind: 'overall' })}
+              accessibilityRole="button"
+              accessibilityLabel="How the overall score was worked out"
+            >
+              <CategoryRing score={score} categories={categories} noScore={noScore} />
+            </Pressable>
             <View style={styles.heroText}>
               {review.unreviewed > 0 && <Text style={styles.heroSub}>Provisional</Text>}
               <Text style={styles.heroTitle}>Overall coherence score</Text>
@@ -741,12 +761,13 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
                     setRowBottoms((prev) => prev.map((v, i) => (i === row ? y + height : v)));
                   }}
                 >
+                  {/* Live: the area's pop-up (an area that does not apply has none); sample: its own popover */}
                   {categories.slice(start, start + 2).map((c, i) => (
                     <CategoryCard
                       key={c.id}
                       category={c}
-                      open={openCategory === start + i}
-                      onPress={() => toggleCategory(start + i)}
+                      open={!isLiveScan && openCategory === start + i}
+                      onPress={!isLiveScan ? () => toggleCategory(start + i) : categoryPercent(c) === null ? undefined : () => setExplain({ kind: 'area', name: c.id as DimensionName })}
                     />
                   ))}
                 </View>
@@ -987,6 +1008,12 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
         )}
       </BottomSheet>
       <BackgroundScanProgress />
+      {explain?.kind === 'area' && explainArea && explainEntry && scan?.result && (
+        <AreaExplainer name={explain.name} label={explainArea.name} description={explainArea.desc} color={explainArea.color} entry={explainEntry} result={scan.result} onClose={() => setExplain(null)} />
+      )}
+      {explain?.kind === 'overall' && scan?.result && (
+        <OverallExplainer result={scan.result} breakdown={liveBreakdown} onClose={() => setExplain(null)} onArea={(name) => setExplain({ kind: 'area', name })} />
+      )}
       {isLiveScan && (
         <LeaveReportDialog visible={leaveOpen} title={scan?.title ?? ''} score={scan?.score ?? 0} busy={leaving} onDownload={downloadPdf} onStay={stayOnReport} onLeave={confirmLeave} />
       )}

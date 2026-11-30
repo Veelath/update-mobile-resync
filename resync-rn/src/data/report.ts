@@ -1,4 +1,4 @@
-import type { BackendScanResult, CheckCount, ManuscriptFlowPair } from './scans';
+import type { BackendScanResult, CheckCount, DimensionEntry, DimensionFailure, ManuscriptFlowPair } from './scans';
 import { missingLinkPoints } from './traceability';
 import { quotesTable, tableTexts } from '../services/tableContent';
 
@@ -73,6 +73,8 @@ export interface ScoreCategory {
   flow?: CheckCount;
   cross?: CheckCount;
   groups?: string[]; // names of the flow and cross checks
+  /** Live reports only: the one line under the area's card (the website's cardLine). Undefined for the built-in sample. */
+  cardLine?: string | null;
   naCaption?: string;
   naNote?: string;
 }
@@ -140,6 +142,22 @@ const liveCategoryMeta = (id: string) => ({
   ...(LIVE_CATEGORIES[id] ?? { name: id.replace(/_/g, ' '), color: '#2B25C8', desc: 'Backend score dimension.' }),
 });
 
+/** The one line under an area's card, as the website words it: what lost points, counted. Null when the area has no counts. */
+export const areaCardLine = (entry: DimensionEntry): string | null => {
+  if (entry.items == null || entry.passed == null) return null;
+  const failures: DimensionFailure[] = entry.failures ?? [];
+  if (!failures.length) return entry.items === entry.passed ? 'No problems found' : `${entry.items - entry.passed} to improve`;
+  // the most important first: a disagreement, then a missing link, then a check the AI could not finish (not the student's to fix)
+  const rank = (failure: DimensionFailure) => failure.reason === 'contradiction' ? 0 : failure.reason === 'loose_link' || failure.rule === 'loose_link' ? 1 : 2;
+  const count = (r: number) => failures.filter((failure) => rank(failure) === r).length;
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  return [
+    count(0) ? plural(count(0), 'disagreement to fix', 'disagreements to fix') : '',
+    count(1) ? plural(count(1), 'linking sentence to add', 'linking sentences to add') : '',
+    count(2) ? `${plural(count(2), 'pair', 'pairs')} estimated: the AI review did not finish` : '',
+  ].filter(Boolean).join(', ');
+};
+
 /** Turns a scan's score breakdown into report cards, preferring the per-check counts when the scan has them. */
 export const liveScoreCategories = (breakdown: BackendScanResult['score_breakdown']): ScoreCategory[] => {
   const detailed = breakdown?.dimension_breakdown;
@@ -149,7 +167,7 @@ export const liveScoreCategories = (breakdown: BackendScanResult['score_breakdow
       .sort(([a], [b]) => known.indexOf(a) - known.indexOf(b))
       .map(([id, d]) =>
         typeof d.score === 'number'
-          ? { ...liveCategoryMeta(id), percent: d.score, correct: d.passed, total: d.items, flow: d.flow, cross: d.cross }
+          ? { ...liveCategoryMeta(id), percent: d.score, correct: d.passed, total: d.items, flow: d.flow, cross: d.cross, cardLine: areaCardLine(d) }
           : { ...liveCategoryMeta(id), naCaption: 'Not enough to compare', naNote: 'This paper has nothing for this check to compare.' },
       );
   }
