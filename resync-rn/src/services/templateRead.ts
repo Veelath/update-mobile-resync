@@ -333,3 +333,11 @@ export async function readTemplateFile(file: { name: string; uri: string }): Pro
   if (parsed.chapters.length === 0) return failed(NO_HEADINGS_MESSAGE);
   return { chapters: parsed.chapters, lines: parsed.lines };
 }
+
+/** A Word template already in memory (a Google Doc download): the same checks as readTemplateFile. Throws if the bytes are not a Word file. */
+export function readDocxTemplate(bytes: Uint8Array): TemplateFileRead {
+  const parsed = parseDocxTemplate(bytes);
+  if (!looksLikeTemplate(parsed.lines)) return { chapters: [], lines: [], error: NOT_A_TEMPLATE_MESSAGE };
+  if (parsed.chapters.length === 0) return { chapters: [], lines: [], error: NO_HEADINGS_MESSAGE };
+  return { chapters: parsed.chapters, lines: parsed.lines };
+}

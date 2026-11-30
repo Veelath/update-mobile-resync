@@ -1,21 +1,23 @@
 // Backend wordings for a manuscript that cannot be scanned (see POST api/manuscripts/outline and scan refusals).
-const TEMPLATE_MISMATCH = /does not match the uploaded template/i;
-
+// Ports the website's src/lib/uploadProblem.ts and its notAPaper rule.
 export type PaperOutline = { looks_like_paper?: boolean; paper_problem?: string | null } | null | undefined;
 
-export const isPaperProblem = (why: string): boolean => /^Could not read this document because/i.test(why);
+/** The backend starts its sentence for a file it cannot read this way (another language, two columns, a scan, handwriting). */
+export const isPaperProblem = (problem: string): boolean => /^Could not read this document because /.test(problem);
 
-export function paperProblemTitle(why: string): string {
-  if (TEMPLATE_MISMATCH.test(why)) return 'This manuscript does not match your template';
-  if (/scan/i.test(why)) return 'This looks like a scanned document';
-  if (/two.?column/i.test(why)) return 'Two columns are not supported';
-  if (isPaperProblem(why)) return 'We could not read this document';
+/** The pop-up title for a document the outline refused. The message under it is the server's own wording. */
+export function paperProblemTitle(problem: string): string {
+  if (/does not match the uploaded template/.test(problem)) return 'This does not match your template';
+  if (isPaperProblem(problem)) return 'Document not supported';
+  // The two older sentences are still sent by a backend that has not been redeployed.
+  if (/looks like a scan/i.test(problem)) return 'This looks like a scanned document';
+  if (/two-column/i.test(problem)) return 'Two columns are not supported';
   return 'This does not look like a research paper';
 }
 
-// A template makes the generic not-a-paper answer non-blocking (older backends may call template-style papers "not a paper"),
-// but a template mismatch always blocks.
-export function blocksScan(outline: PaperOutline, hasTemplate: boolean): boolean {
+// An unreadable document blocks the scan with or without a template. A generic not-a-paper blocks only when
+// no template with sections is attached, because a school template can supply its own headings.
+export function blocksScan(outline: PaperOutline, hasTemplateSections: boolean): boolean {
   if (outline?.looks_like_paper !== false) return false;
-  return !hasTemplate || TEMPLATE_MISMATCH.test(outline.paper_problem ?? '');
+  return isPaperProblem(outline.paper_problem ?? '') || !hasTemplateSections;
 }

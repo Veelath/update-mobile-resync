@@ -108,6 +108,21 @@ export async function getManuscriptOutline(source: { file: NonNullable<ScanRunRe
   return response.data;
 }
 
+/** A Google Doc downloaded as Word bytes, with the file name the server sends in X-Doc-Filename. */
+export async function downloadGoogleDocx(docUrl: string): Promise<{ bytes: Uint8Array; name: string }> {
+  const form = new FormData();
+  form.append('doc_url', docUrl);
+  const response = await authenticatedRequest<ArrayBuffer>({
+    method: 'POST', url: 'api/manuscripts/google-docx', data: form, responseType: 'arraybuffer', headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  const raw = response.headers?.['x-doc-filename'];
+  let name = 'Google Doc.docx';
+  if (typeof raw === 'string' && raw) {
+    try { name = decodeURIComponent(raw); } catch { name = raw; }
+  }
+  return { bytes: new Uint8Array(response.data), name };
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly status?: number,

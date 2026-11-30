@@ -3,7 +3,7 @@ import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { UploadScreen } from '../src/screens/UploadScreen';
 import { getManuscriptOutline } from '../src/services/api';
-import { readTemplateToc } from '../src/services/wordDoc';
+import { readTemplateFile } from '../src/services/templateRead';
 
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn(), push: jest.fn() }),
@@ -16,6 +16,7 @@ jest.mock('@react-native-documents/picker', () => ({
   pick: jest.fn(async () => [{ uri: 'file://paper', name: 'paper.docx', type: 'application/docx', size: 100 }]),
 }));
 jest.mock('../src/services/api', () => ({ getManuscriptOutline: jest.fn() }));
+jest.mock('../src/services/templateRead', () => ({ ...(jest.requireActual('../src/services/templateRead') as object), readTemplateFile: jest.fn() }));
 jest.mock('../src/services/wordDoc', () => ({ readWordFile: jest.fn(async () => ({ blocks: [], sections: [{ title: 'Methods', words: 10 }], words: 10 })), readTemplateToc: jest.fn() }));
 jest.mock('../src/services/session', () => ({ getSession: jest.fn(async () => ({ hasSeenScanTour: true })), saveSession: jest.fn() }));
 jest.mock('../src/services/credits', () => ({ useCreditBalance: () => [0] }));
@@ -27,7 +28,7 @@ jest.mock('../src/components/scan/ScanTour', () => ({ ScanTour: () => null, TOUR
 jest.mock('../src/components/scan/AnalyzingView', () => ({ AnalyzingView: () => null }));
 
 const outline = jest.mocked(getManuscriptOutline);
-const toc = jest.mocked(readTemplateToc);
+const readTemplate = jest.mocked(readTemplateFile);
 let screen: ReactTestRenderer;
 
 const button = (label: string) => screen.root.findAll((node) => node.props.label === label && typeof node.props.onPress === 'function')[0];
@@ -42,7 +43,7 @@ const enterConfirm = async (template = false) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  toc.mockResolvedValue(['Methods', 'References']);
+  readTemplate.mockResolvedValue({ chapters: [{ id: 'c1', title: 'Methods', sections: ['Methods'] }], lines: ['Methods'] });
 });
 
 describe('outline on confirm', () => {
