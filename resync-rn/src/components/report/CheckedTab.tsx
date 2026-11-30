@@ -12,16 +12,22 @@ import type { BackendScanResult, ComparedPassage, ManuscriptFlowPair, ObjectiveA
 type Sections = NonNullable<BackendScanResult['manuscript_sections']>;
 type PassageHandler = (section: string, text: string, part: 'start' | 'end') => void;
 
-/** The website's PLAIN map. Verdicts it does not name ("Missing link", "Missing link (tip)") fall back to "Fine", as on the website. */
+/** The website's PLAIN map. The website (716e60b) has no entry for the newer "Missing link" verdicts, so a pair that lost points for a
+ *  missing link reads "Fine" there; the phone gives them the website's own wording for that case instead. */
 const PLAIN: Record<string, { text: string; icon: string; ink: string }> = {
   Critical: { text: 'Serious problem', icon: '✕', ink: '#E11D48' },
   Moderate: { text: 'Problem', icon: '!', ink: '#EA580C' },
   Minor: { text: 'Small problem', icon: '!', ink: '#0284C7' },
   'Loose link (Minor)': { text: 'Needs a linking sentence', icon: '!', ink: '#0284C7' },
+  'Missing link': { text: 'Needs a linking sentence', icon: '!', ink: '#0284C7' },
+  'Missing link (tip)': { text: 'Needs a linking sentence', icon: '!', ink: '#0284C7' },
   'Not AI-reviewed': { text: 'Not fully checked', icon: '?', ink: brand.muted },
   'Not rated': { text: 'Too short to check', icon: '–', ink: brand.hint },
   'No issue found': { text: 'Fine', icon: '✓', ink: brand.success },
 };
+
+/** The status words shown for a pair verdict label. */
+export const statusText = (label: string) => (PLAIN[label] ?? PLAIN['No issue found']).text;
 
 const BASIS = {
   next: 'Each part and the part right after it. The AI read both in full and checked that the first leads into the next, and that nothing in them disagrees. A part with very little text (for example a heading, one line and a table) is not asked for a linking sentence.',

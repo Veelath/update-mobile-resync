@@ -127,3 +127,12 @@ describe('What we checked: pairs and the objective', () => {
     expect(allText(lockedTree)).not.toContain('Minor vocabulary difference');
   });
 });
+
+describe('missing link status', () => {
+  it('a pair that lost points for a missing link reads "Needs a linking sentence", never "Fine"', () => {
+    const { statusText } = require('../src/components/report/CheckedTab');
+    expect(statusText('Missing link')).toBe('Needs a linking sentence');
+    expect(statusText('Missing link (tip)')).toBe('Needs a linking sentence');
+    expect(statusText('No issue found')).toBe('Fine');
+  });
+});
