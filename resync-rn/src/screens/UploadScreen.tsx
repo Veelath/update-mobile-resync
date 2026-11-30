@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   Animated,
   Easing,
   BackHandler,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
@@ -27,11 +28,12 @@ import { getSession, saveSession, UserSession } from '../services/session';
 import { useCreditBalance } from '../services/credits';
 import { clearPendingScan, executeScan, getPendingScan, resumeScan, saveNewScan, scanFromBackend } from '../services/scanRepository';
 import { MANUSCRIPT_BLOCKS, ManuscriptBlock, PAPER_SECTIONS, TITLE_PAGE } from '../data/report';
-import { ApiError, ScanProgress, getManuscriptOutline } from '../services/api';
+import { ApiError, ScanProgress, downloadGoogleDocx, getManuscriptOutline } from '../services/api';
 import { GoogleDoc, GoogleDocResult, fetchGoogleDoc } from '../services/googleDocs';
 import { clearActiveScan, startActiveScan, updateActiveScan } from '../services/activeScan';
 import { trackScan } from '../services/notifications';
-import { readTemplateToc, readWordFile } from '../services/wordDoc';
+import { readWordFile } from '../services/wordDoc';
+import { TemplateChapter, TemplateFileRead, buildTemplateToc, readDocxTemplate, readTemplateFile } from '../services/templateRead';
 import { AppHeader, initialsOf } from '../components/AppHeader';
 import { LineIcon, LineIconName } from '../components/LineIcon';
 import { PressableScale } from '../components/PressableScale';
@@ -48,6 +50,9 @@ type GdocsStatus = 'idle' | 'checking' | GoogleDocResult['status'];
 type Problem = { title: string; message: string; actionLabel?: string; onAction?: () => void };
 
 const MAX_MB = 25;
+// The website's wording when a Google Doc cannot be opened
+const GOOGLE_READ_ERROR = "We could not open this Google document. Check the link and that sharing is set to 'Anyone with the link can view', then try again.";
+const isGoogleDocsLink = (url: string) => /^https?:\/\/docs\.google\.com\/document\/d\/[\w-]{10,}(?:[/?#]|$)/i.test(url);
 const WORD_TYPES = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/msword',
@@ -59,16 +64,18 @@ const DEMO_DOC = { name: 'Resync_Capstone_Manuscript_v3.docx', meta: `Word file 
 // Which flow step sits behind each tour step
 const TOUR_PHASE: Phase[] = ['template', 'template', 'upload', 'confirm', 'confirm'];
 
-const pickWordFile = async (): Promise<PickedFile | 'too-big' | 'unsupported' | null> => {
+const pickWordFile = async (kind: 'manuscript' | 'template' = 'manuscript'): Promise<PickedFile | 'too-big' | 'unsupported' | null> => {
   try {
     const picker = require('@react-native-documents/picker');
-    const res = await picker.pick({ mode: 'open', type: [picker.types.docx, picker.types.doc, ...WORD_TYPES] });
+    // A template may also be a plain text file; readTemplateFile judges the file itself
+    const types = kind === 'template' ? [picker.types.docx, picker.types.doc, picker.types.plainText] : [picker.types.docx, picker.types.doc];
+    const res = await picker.pick({ mode: 'open', type: [...types, ...WORD_TYPES] });
     const file = res?.[0];
     if (!file) return null;
     const sizeMb = (file.size || 0) / (1024 * 1024);
     if (sizeMb > MAX_MB) return 'too-big';
     if (!file.uri) return null;
-    if (/\.\w+$/.test(file.name || '') && !/\.docx?$/i.test(file.name || '')) return 'unsupported';
+    if (kind === 'manuscript' && /\.\w+$/.test(file.name || '') && !/\.docx?$/i.test(file.name || '')) return 'unsupported';
     return { name: file.name || 'manuscript.docx', sizeMb, uri: file.uri, type: file.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
   } catch (e: any) {
     if (e?.code === 'DOCUMENT_PICKER_CANCELED' || e?.code === 'OPERATION_CANCELED') return null;
@@ -165,8 +172,16 @@ export const UploadScreen: React.FC = () => {
   const [session, setSession] = useState<UserSession | null>(null);
   const [credits] = useCreditBalance();
   const [phase, setPhase] = useState<Phase>('template');
-  const [template, setTemplate] = useState<PickedFile | null>(null);
-  const [templateToc, setTemplateToc] = useState<string[]>([]);
+  const [template, setTemplate] = useState<{ name: string } | null>(null);
+  const [templateChapters, setTemplateChapters] = useState<TemplateChapter[]>([]);
+  const [templateLink, setTemplateLink] = useState('');
+  const [templateLoading, setTemplateLoading] = useState(false);
+  const [editingSection, setEditingSection] = useState<{ cIdx: number; sIdx: number; text: string } | null>(null);
+  const [addingToChapter, setAddingToChapter] = useState<number | null>(null);
+  const [newSectionText, setNewSectionText] = useState('');
+  // undefined = no template. The headings sent with the outline check and the scan.
+  const templateToc = useMemo(() => buildTemplateToc(templateChapters), [templateChapters]);
+  const hasTemplateSections = templateChapters.some(chapter => chapter.sections.length > 0);
   const [templateError, setTemplateError] = useState('');
   const [outline, setOutline] = useState<{ looks_like_paper?: boolean; paper_problem?: string | null } | null>(null);
   const [outlineLoading, setOutlineLoading] = useState(false);
@@ -226,8 +241,11 @@ export const UploadScreen: React.FC = () => {
   const resetFlow = () => {
     setPhase('template');
     setTemplate(null);
-    setTemplateToc([]);
+    setTemplateChapters([]);
     setTemplateError('');
+    setTemplateLink('');
+    setEditingSection(null);
+    setAddingToChapter(null);
     setSource('file');
     setFile(null);
     setFileError(null);
@@ -288,22 +306,99 @@ export const UploadScreen: React.FC = () => {
   };
 
   // --- Template ---
+  const resetTemplate = () => {
+    setTemplate(null);
+    setTemplateChapters([]);
+    setTemplateError('');
+    setEditingSection(null);
+    setAddingToChapter(null);
+  };
+
+  // A template that cannot be used sends nothing; the reason shows on the page and in a pop-up.
+  const rejectTemplate = (message: string) => {
+    resetTemplate();
+    setTemplateError(message);
+    setProblem({
+      title: 'We could not use this template',
+      message,
+      actionLabel: 'Choose another file',
+      onAction: () => { setProblem(null); void attachTemplate(); },
+    });
+  };
+
+  const applyTemplate = (read: TemplateFileRead, name: string) => {
+    if (read.error) { rejectTemplate(read.error); return; }
+    setTemplateError('');
+    setTemplate({ name });
+    setTemplateChapters(read.chapters);
+  };
+
   const attachTemplate = async () => {
-    const res = await pickWordFile();
-    if (res === 'too-big') setProblem({ title: 'Template too large', message: `This file is larger than ${MAX_MB} MB. Please upload a smaller Word document.` });
-    else if (res === 'unsupported') setProblem({ title: 'We could not read this document', message: 'Only Word .docx files are accepted.' });
-    else if (res) {
-      const headings = await readTemplateToc(res);
-      if (!headings.length) {
-        setTemplate(null);
-        setTemplateToc([]);
-        setProblem({ title: 'We could not read this document', message: 'No headings found in this template. Choose another template or continue without one.' });
-        return;
-      }
-      setTemplateError('');
-      setTemplate(res);
-      setTemplateToc(headings);
-    }
+    const res = await pickWordFile('template');
+    if (res === 'too-big') { rejectTemplate(`This file is larger than ${MAX_MB} MB. Please upload a smaller Word document.`); return; }
+    if (!res || res === 'unsupported') return;
+    applyTemplate(await readTemplateFile(res), res.name);
+  };
+
+  // A template shared as a Google Doc is downloaded as a Word file and then read like an uploaded one.
+  const attachTemplateLink = async () => {
+    const url = templateLink.trim();
+    if (!url || templateLoading) return;
+    if (!isGoogleDocsLink(url)) { rejectTemplate("This doesn't look like a Google Docs link."); return; }
+    setTemplateLoading(true);
+    const fetched = await downloadGoogleDocx(url)
+      .then(download => ({ ...download, read: readDocxTemplate(download.bytes) }))
+      .catch(() => null);
+    setTemplateLoading(false);
+    if (!fetched) { rejectTemplate(GOOGLE_READ_ERROR); return; }
+    applyTemplate(fetched.read, fetched.name);
+  };
+
+  const removeTemplate = () => {
+    resetTemplate();
+    notify({ kind: 'success', title: 'Template removed', message: 'Template and its sections removed.', durationMs: 2000 });
+  };
+
+  const removeAllSections = () => {
+    const message = template
+      ? 'Remove all sections and the uploaded template? This cannot be undone.'
+      : 'Remove all sections from all chapters? This cannot be undone.';
+    Alert.alert('Remove all sections?', message, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: () => {
+          if (template) { removeTemplate(); return; }
+          setTemplateChapters(prev => prev.map(ch => ({ ...ch, sections: [] })));
+          setEditingSection(null);
+          notify({ kind: 'success', title: 'Sections removed', message: 'All sections removed.', durationMs: 2000 });
+        },
+      },
+    ]);
+  };
+
+  // Renames are kept when the field is left, so the manuscript is not checked again on every letter.
+  const commitSection = () => {
+    const edit = editingSection;
+    setEditingSection(null);
+    const heading = edit?.text.trim();
+    if (!edit || !heading) return;
+    setTemplateChapters(prev => prev.map((ch, i) => i === edit.cIdx
+      ? { ...ch, sections: ch.sections.map((s, si) => si === edit.sIdx ? heading : s) }
+      : ch));
+  };
+
+  const removeSection = (cIdx: number, sIdx: number) => {
+    setTemplateChapters(prev => prev.map((ch, i) => i === cIdx ? { ...ch, sections: ch.sections.filter((_, si) => si !== sIdx) } : ch));
+  };
+
+  const addSection = (cIdx: number) => {
+    const heading = newSectionText.trim();
+    setAddingToChapter(null);
+    setNewSectionText('');
+    if (!heading) return;
+    setTemplateChapters(prev => prev.map((ch, i) => i === cIdx ? { ...ch, sections: [...ch.sections, heading] } : ch));
   };
 
   // --- Upload ---
@@ -363,7 +458,7 @@ export const UploadScreen: React.FC = () => {
     getManuscriptOutline(input, templateToc).then((result) => {
         if (cancelled) return;
         setOutline(result);
-        if (blocksScan(result, templateToc.length > 0)) {
+        if (blocksScan(result, hasTemplateSections)) {
           const why = result.paper_problem || 'This document does not look like a research paper.';
           setProblem({ title: paperProblemTitle(why), message: why });
         }
@@ -371,8 +466,8 @@ export const UploadScreen: React.FC = () => {
       .catch(() => {})
       .finally(() => { if (!cancelled) setOutlineLoading(false); });
     return () => { cancelled = true; };
-  }, [phase, source, file, gdocsUrl, uploadValid, templateToc]);
-  const notAPaper = blocksScan(outline, templateToc.length > 0);
+  }, [phase, source, file, gdocsUrl, uploadValid, templateToc, hasTemplateSections]);
+  const notAPaper = blocksScan(outline, hasTemplateSections);
 
   // --- Confirm / run ---
   const touringConfirm = tourStep !== null && phase === 'confirm' && !uploadValid;
@@ -558,7 +653,7 @@ export const UploadScreen: React.FC = () => {
                 </View>
                 <View style={styles.flex1}>
                   <Text style={styles.cardTitle}>Have a school template?</Text>
-                  <Text style={styles.cardSub}>.doc or .docx syllabus or format file</Text>
+                  <Text style={styles.cardSub}>.docx or .txt syllabus or format file</Text>
                 </View>
               </View>
               {template ? (
@@ -570,9 +665,9 @@ export const UploadScreen: React.FC = () => {
                     <Text style={styles.attachedName} numberOfLines={1}>
                       {template.name}
                     </Text>
-                    <Text style={styles.attachedMeta}>{formatMb(template.sizeMb)} · Template</Text>
+                    <Text style={styles.attachedMeta}>{`${templateChapters.length} ${templateChapters.length === 1 ? 'chapter' : 'chapters'} · Template`}</Text>
                   </View>
-                  <Pressable onPress={() => { setTemplate(null); setTemplateToc([]); notify({ kind: 'success', title: 'Template removed', message: 'Template and its sections removed.', durationMs: 2000 }); }} hitSlop={10} style={styles.removeBtn} accessibilityLabel="Remove template">
+                  <Pressable onPress={removeTemplate} hitSlop={10} style={styles.removeBtn} accessibilityLabel="Remove template">
                     <LineIcon name="close" size={16} color={brand.sub} />
                   </Pressable>
                 </View>
@@ -580,20 +675,119 @@ export const UploadScreen: React.FC = () => {
                 <DropZone onPress={attachTemplate}>
                   <FloatingIcon icon="upload" />
                   <Text style={styles.dzTitle}>Attach your school's template</Text>
-                  <Text style={styles.dzSub}>Syllabus or format document · .doc or .docx</Text>
+                  <Text style={styles.dzSub}>Syllabus or format document · .docx or .txt</Text>
                 </DropZone>
               )}
+              <View style={styles.linkRow}>
+                <TextInput
+                  accessibilityLabel="Template Google Docs link"
+                  value={templateLink}
+                  onChangeText={setTemplateLink}
+                  placeholder="Or paste your template's Google Docs link"
+                  placeholderTextColor={brand.placeholder}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="url"
+                  style={[styles.linkInput, styles.flex1]}
+                />
+                <PressableScale
+                  onPress={attachTemplateLink}
+                  disabled={!templateLink.trim() || templateLoading}
+                  style={[styles.linkBtn, (!templateLink.trim() || templateLoading) && styles.btnOff]}
+                >
+                  <Text style={styles.linkBtnText}>{templateLoading ? 'Opening…' : 'Use link'}</Text>
+                </PressableScale>
+              </View>
             </View>
 
             {!!templateError && <Text accessibilityRole="alert" style={styles.error}>{templateError}</Text>}
+
+            {templateChapters.length > 0 && (
+              <View style={styles.chapters}>
+                <Text style={styles.chapterHint}>Tap a heading pill to rename it. Your manuscript must have most of these headings to be scanned.</Text>
+                {templateChapters.map((chapter, cIdx) => (
+                  <View key={chapter.id} style={[cardStyle, styles.cardPad, styles.chapter]}>
+                    <View style={styles.chapterHead}>
+                      <View style={styles.chapterNum}>
+                        <Text style={styles.chapterNumText}>{cIdx + 1}</Text>
+                      </View>
+                      <Text style={styles.chapterTitle} numberOfLines={2}>{chapter.title}</Text>
+                      <Text style={styles.chapterCount}>{`${chapter.sections.length} ${chapter.sections.length === 1 ? 'section' : 'sections'}`}</Text>
+                    </View>
+                    <View style={styles.chips}>
+                      {chapter.sections.map((section, sIdx) => {
+                        const editing = editingSection?.cIdx === cIdx && editingSection?.sIdx === sIdx;
+                        return (
+                          <View key={sIdx} style={styles.chip}>
+                            {editing ? (
+                              <TextInput
+                                autoFocus
+                                value={editingSection?.text ?? section}
+                                onChangeText={text => setEditingSection({ cIdx, sIdx, text })}
+                                onBlur={commitSection}
+                                onSubmitEditing={commitSection}
+                                returnKeyType="done"
+                                accessibilityLabel={`Heading ${section}`}
+                                style={styles.chipInput}
+                              />
+                            ) : (
+                              <Pressable
+                                onPress={() => setEditingSection({ cIdx, sIdx, text: section })}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Edit heading ${section}`}
+                              >
+                                <Text style={styles.chipText}>{section}</Text>
+                              </Pressable>
+                            )}
+                            <Pressable onPress={() => removeSection(cIdx, sIdx)} hitSlop={8} accessibilityLabel={`Remove section ${section}`}>
+                              <LineIcon name="close" size={12} color={brand.sub} />
+                            </Pressable>
+                          </View>
+                        );
+                      })}
+                      {addingToChapter === cIdx ? (
+                        <View style={styles.addRow}>
+                          <TextInput
+                            autoFocus
+                            value={newSectionText}
+                            onChangeText={setNewSectionText}
+                            onSubmitEditing={() => addSection(cIdx)}
+                            placeholder="Section heading name…"
+                            placeholderTextColor={brand.placeholder}
+                            returnKeyType="done"
+                            accessibilityLabel="New section heading"
+                            style={styles.chipInput}
+                          />
+                          <Pressable onPress={() => addSection(cIdx)} style={styles.addBtn} accessibilityRole="button">
+                            <Text style={styles.addBtnText}>Add</Text>
+                          </Pressable>
+                          <Pressable onPress={() => setAddingToChapter(null)} hitSlop={8} accessibilityLabel="Cancel adding section">
+                            <LineIcon name="close" size={14} color={brand.sub} />
+                          </Pressable>
+                        </View>
+                      ) : (
+                        <Pressable onPress={() => { setAddingToChapter(cIdx); setNewSectionText(''); }} style={styles.addChip} accessibilityRole="button">
+                          <LineIcon name="plus" size={13} color={brand.label} />
+                          <Text style={styles.addChipText}>Add section</Text>
+                        </Pressable>
+                      )}
+                    </View>
+                  </View>
+                ))}
+                <Pressable onPress={removeAllSections} style={styles.dangerBtn} accessibilityRole="button">
+                  <LineIcon name="close" size={13} color={brand.danger} />
+                  <Text style={styles.dangerText}>Remove all sections</Text>
+                </Pressable>
+              </View>
+            )}
 
             <View style={[cardStyle, styles.summary]}>
               <View style={styles.summaryHead}>
                 <Text style={[styles.eyebrow, { color: brand.muted }]}>TEMPLATE SUMMARY</Text>
                 <Text style={styles.pill}>{template ? 'Custom' : 'Auto-detect'}</Text>
               </View>
-              <SummaryRow label="Chapters" value={template ? 'From template' : 'Auto-detected'} />
-              <SummaryRow label="Sections" value={template ? 'From template' : 'Auto-detected'} />
+              <SummaryRow label="Chapters" value={template ? `${templateChapters.length} ${templateChapters.length === 1 ? 'chapter' : 'chapters'}` : 'Auto-detected'} />
+              <SummaryRow label="Total sections" value={template ? `${templateToc?.length ?? 0} headings` : 'Auto-detected'} />
               <SummaryRow label="Full report unlock" value="Shown on your report" />
             </View>
 
@@ -826,9 +1020,8 @@ export const UploadScreen: React.FC = () => {
             <GhostButton
               label="Skip, use detected headings"
               onPress={() => {
-                setTemplate(null);
-                setTemplateToc([]);
-                setTemplateError('');
+                resetTemplate();
+                setTemplateLink('');
                 goTo('upload');
               }}
             />
@@ -902,6 +1095,28 @@ const GhostButton: React.FC<{ label: string; onPress: () => void }> = ({ label, 
 );
 
 const styles = StyleSheet.create({
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  linkBtn: { height: 46, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: brand.border, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  linkBtnText: { fontFamily: fonts.sans[700], fontSize: 14, color: brand.primary },
+  chapters: { gap: 12 },
+  chapterHint: { fontFamily: fonts.sans[400], fontSize: 13, color: brand.muted },
+  chapter: { gap: 12 },
+  chapterHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  chapterNum: { width: 26, height: 26, borderRadius: 8, backgroundColor: brand.primary, alignItems: 'center', justifyContent: 'center' },
+  chapterNumText: { fontFamily: fonts.sans[800], fontSize: 12, color: '#FFFFFF' },
+  chapterTitle: { flex: 1, minWidth: 0, fontFamily: fonts.sans[800], fontSize: 14.5, color: brand.ink },
+  chapterCount: { fontFamily: fonts.sans[600], fontSize: 12, color: brand.muted },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, paddingRight: 10, paddingVertical: 7, maxWidth: '100%', borderRadius: 11, borderWidth: 1, borderColor: brand.border, backgroundColor: '#F6F5FF' },
+  chipText: { flexShrink: 1, fontFamily: fonts.sans[600], fontSize: 13, color: brand.ink },
+  chipInput: { minWidth: 140, flexShrink: 1, paddingVertical: 0, paddingHorizontal: 8, height: 32, borderRadius: 8, borderWidth: 1, borderColor: brand.primary, backgroundColor: '#FFFFFF', fontFamily: fonts.sans[400], fontSize: 13, color: brand.ink },
+  addChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 34, borderRadius: 11, borderWidth: 1, borderStyle: 'dashed', borderColor: brand.border },
+  addChipText: { fontFamily: fonts.sans[700], fontSize: 13, color: brand.label },
+  addRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  addBtn: { height: 34, paddingHorizontal: 12, borderRadius: 11, backgroundColor: brand.primary, alignItems: 'center', justifyContent: 'center' },
+  addBtnText: { fontFamily: fonts.sans[800], fontSize: 13, color: '#FFFFFF' },
+  dangerBtn: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 14, borderRadius: 11, borderWidth: 1, borderColor: brand.dangerBorder, backgroundColor: '#FFFFFF' },
+  dangerText: { fontFamily: fonts.sans[700], fontSize: 13, color: brand.danger },
   page: {
     flex: 1,
     backgroundColor: brand.page,

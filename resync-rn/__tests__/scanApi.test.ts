@@ -23,6 +23,7 @@ import {
   scanFailureFromError,
   scanProgressFromStatus,
   startScanApi,
+  downloadGoogleDocx,
   getManuscriptOutline,
   unlockScanApi,
 } from '../src/services/api';
@@ -265,4 +266,30 @@ it('uses usable manuscript titles and available source fallbacks', () => {
   expect(scanFromBackend({ ...result, manuscript_title: 'III', doc_url: 'https://docs.google.com/document/d/example' }).title).toBe('Google Docs manuscript');
   expect(scanFromBackend({ ...result, manuscript_title: 'Table of contents', doc_url: 'paper.docx' }).title).toBe('paper');
   expect(scanFromBackend({ ...result, manuscript_title: null }).title).toBe('Untitled manuscript');
+});
+
+describe('downloadGoogleDocx', () => {
+  it('posts the link as doc_url and returns the Word bytes with the decoded file name', async () => {
+    const request = jest.spyOn(apiClient, 'request').mockResolvedValue({
+      data: new Uint8Array([80, 75, 3, 4]).buffer,
+      headers: { 'x-doc-filename': encodeURIComponent('School Template Ä.docx') },
+    } as any);
+
+    const { bytes, name } = await downloadGoogleDocx('https://docs.google.com/document/d/abcdefghijk');
+
+    const config = request.mock.calls[0][0] as any;
+    expect(config.method).toBe('POST');
+    expect(config.url).toBe('api/manuscripts/google-docx');
+    expect(config.responseType).toBe('arraybuffer');
+    expect(config.data).toBeInstanceOf(FormData);
+    expect((config.data as any).get('doc_url')).toBe('https://docs.google.com/document/d/abcdefghijk');
+    expect(Array.from(bytes)).toEqual([80, 75, 3, 4]);
+    expect(name).toBe('School Template Ä.docx');
+  });
+
+  it('falls back to Google Doc.docx when the server sends no file name', async () => {
+    jest.spyOn(apiClient, 'request').mockResolvedValue({ data: new ArrayBuffer(0), headers: {} } as any);
+    const { name } = await downloadGoogleDocx('https://docs.google.com/document/d/abcdefghijk');
+    expect(name).toBe('Google Doc.docx');
+  });
 });
