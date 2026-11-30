@@ -1,39 +1,17 @@
 // The small pieces the report PDF takes from the website's code (src/lib/reportPdf.ts, clearPairs.ts, helpers.ts, ScoreExplainer.tsx),
 // kept here so the PDF is drawn by the same rules on the phone. The result shape is the one the backend sends to both apps.
 import { usablePair } from '../data/report';
+import type { DimensionBreakdown, DimensionName, ManuscriptFlowPair, PairingInfo, ScoringInfo } from '../data/scans';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export type DimensionName = 'context_alignment' | 'operational_alignment' | 'evidence_consistency' | 'logical_support';
-export type Severity = 'Critical' | 'Moderate' | 'Minor' | 'None';
-
-/** One half of a category: the flow between neighbours or the cross-section checks. */
-export interface DimensionHalf { items: number; passed: number; credit?: number }
-export interface DimensionEntry {
-  score: number | 'N/A';
-  flow?: DimensionHalf;
-  cross?: DimensionHalf;
-  failures?: { order?: number | null; section_a?: string; section_b?: string; credit?: number | null }[];
-}
-export type DimensionBreakdown = Partial<Record<DimensionName, DimensionEntry>>;
-
-export interface ManuscriptFlowPair {
-  order: number;
-  section_a: string;
-  section_b: string;
-  adjacent?: boolean;
-  numeric_applicable?: boolean;
-  severity?: Severity | null;
-  failed_dimension?: string | null;
-  scores: { objectives_alignment?: number | null; methodology_fit?: number | null; claim_support?: number | null; numeric_consistency?: number | null; overall_coherence?: number | null };
-  explanation?: { link_summary?: string; highlighted_inconsistencies?: { what?: string }[] } | null;
-}
+export type { DimensionBreakdown, DimensionEntry, DimensionName, ManuscriptFlowPair } from '../data/scans';
 
 export interface PdfRecommendation {
-  kind?: string;
+  kind?: 'edit' | 'add' | 'note' | string;
   section?: string | null;
   section_b?: string;
   issue?: string;
-  placement?: string;
+  placement?: string | null;
   original_sentence?: string | null;
   recommended_revision: string;
   pair_order?: number;
@@ -58,8 +36,8 @@ export interface PdfSection {
 /** The part of the scan result the report PDF reads; the backend sends the same result to the website and the phone. */
 export interface V7ScanResponse {
   overall_coherence_score: number;
-  score_breakdown: { band: string; dimension_breakdown?: DimensionBreakdown };
-  dimension_breakdown?: DimensionBreakdown;
+  score_breakdown: { band: string; dimension_breakdown?: DimensionBreakdown | null };
+  dimension_breakdown?: DimensionBreakdown | null;
   ai_synthesis?: { review_status?: { unreviewed?: number } } | null;
   sections_analyzed: string[];
   manuscript_flow: ManuscriptFlowPair[];
@@ -67,6 +45,10 @@ export interface V7ScanResponse {
   inconsistencies: PdfInconsistency[];
   manuscript_sections?: PdfSection[];
   access?: { locked_counts: { citations: number } };
+  /** The rules the report was scored with, its caps and formula (missing in older reports). */
+  scoring?: ScoringInfo;
+  /** How the pairs were chosen (missing in older reports). */
+  pairing?: PairingInfo;
 }
 
 /** What the report calls the two kinds of checks of each category (the website's ScoreExplainer names). */
