@@ -5,11 +5,17 @@ jest.mock('../src/data/report', () => ({
   usablePair: (pair: { section_a: string; section_b: string }) => !!pair.section_a.trim() && !!pair.section_b.trim() && pair.section_a !== pair.section_b,
 }));
 
-import { buildReportPdf, pairPoints, pdfSafe, reportFileName, reportPdfBase64, sectionScores, RESYNC_SITE } from '../src/services/reportPdf';
+import { buildReportPdf, pdfSafe, reportFileName, reportPdfBase64, RESYNC_SITE } from '../src/services/reportPdf';
+import { pairPoints, sectionScores } from '../src/data/traceability';
 import sample from './fixtures/sampleResult.json';
+import high from './fixtures/scoring/high.unlocked.json';
+import highLocked from './fixtures/scoring/high.locked.json';
 
 const result: any = sample;
 const pdfText = (locked = false) => buildReportPdf(result, 'A Sample Thesis', [{ ref: 'Smith (2020). A paper.', status: 'public' }], locked).output();
+/** The PDF text with the escaping jsPDF adds to brackets and backslashes taken out, so a phrase can be searched for as written. */
+const readable = (pdf: string) => pdf.replace(/\\([()\\])/g, '$1');
+const copy = (value: object): any => structuredClone(value);
 
 describe('report PDF', () => {
   it('puts the score report first and the manuscript text after it', () => {
@@ -74,6 +80,76 @@ describe('report PDF', () => {
     expect(pdf).toContain('ADD');
     expect(pdf).toContain('and add:');
     expect(pdf).toContain('This links the aim to the method.');
+  });
+
+  it('older reports without a scoring basis still build, with the two-halves explanation', () => {
+    const pdf = readable(pdfText());
+    expect(pdf).toContain('checked on four categories');
+    expect(pdf).not.toContain('Each area starts at 100');
+  });
+
+  it('explains a fixed-cost report with its real costs, caps and area formulas', () => {
+    const pdf = readable(buildReportPdf(high as any, 'High', []).output());
+    expect(pdf).toContain('Capped from 96%');
+    expect(pdf).toContain('Each area starts at 100');
+    expect(pdf).toContain('caps the overall score at 69');
+    expect(pdf).toContain('100 - 15 (Moderate)');
+    expect(pdf).toContain('Traceability appendix');
+  });
+
+  it('takes the two cap numbers from the report when it has them', () => {
+    const report = copy(high);
+    report.scoring.caps = [{ grade: 'Critical', ceiling: 60, band: 'Needs Revision' }, { grade: 'Moderate', ceiling: 80, band: 'Solid' }];
+    const pdf = readable(buildReportPdf(report, 'High', []).output());
+    expect(pdf).toContain('caps the overall score at 60');
+    expect(pdf).toContain('Moderate finding at 80');
+  });
+
+  it('puts the pages of a fixed-cost report in the website order', () => {
+    const pdf = readable(buildReportPdf(high as any, 'High', []).output());
+    const labels = ['Score by category', 'How the score is made', 'Scores by section', 'Findings', 'Recommendations', 'Citations', 'Traceability appendix', 'Manuscript text'];
+    let from = 0;
+    for (const label of labels) {
+      const at = pdf.indexOf(label, from);
+      expect(at).toBeGreaterThanOrEqual(from);
+      from = at;
+    }
+  });
+
+  it('builds the locked fixed-cost report and says it is a preview', () => {
+    const pdf = readable(buildReportPdf(highLocked as any, 'High', [], true).output());
+    expect(pdf).toContain('preview');
+    expect(pdf).toContain('Each area starts at 100');
+  });
+
+  it('prints a note as an instruction: NOTE, the quote, and What to do, never Change to', () => {
+    const report = copy(high);
+    report.recommendations = [{ kind: 'note', section: 'Methodology', issue: 'The sample is not described.', original_sentence: 'The sample was small.', recommended_revision: 'Say how the sample was chosen.', pair_order: 1 }];
+    const pdf = readable(buildReportPdf(report, 'High', []).output());
+    expect(pdf).toContain('NOTE');
+    expect(pdf).toContain('In "Methodology":');
+    expect(pdf).toContain('"The sample was small."');
+    expect(pdf).toContain('What to do:');
+    expect(pdf).toContain('Say how the sample was chosen.');
+    expect(pdf).not.toContain('Change to:');
+  });
+
+  it('prints a long pair name and a long issue in full, not cut short', () => {
+    const report = copy(result);
+    report.manuscript_flow[1].section_a = 'A very long section title that goes on and on for a while before it finally ends ENDNAMEWORD';
+    const pair = report.manuscript_flow[2];
+    pair.severity = 'Minor';
+    pair.explanation = { ...(pair.explanation ?? {}), highlighted_inconsistencies: [{ what: 'Another long explanation that keeps going past any short limit and ends ENDISSUEWORD.' }] };
+    const pdf = readable(buildReportPdf(report, 'Test', []).output());
+    expect(pdf).toContain('ENDNAMEWORD');
+    expect(pdf).toContain('ENDISSUEWORD.');
+  });
+
+  it('skips a pair with no counted check instead of printing NaN', () => {
+    const report = copy(high);
+    report.manuscript_flow[0].score_trace = { checks: {}, points_lost: 0 };
+    const pdf = readable(buildReportPdf(report, 'High', []).output());
+    expect(pdf).not.toContain('NaN');
   });
 });
 
