@@ -164,6 +164,12 @@ describe('fixCards', () => {
     });
   });
 
+  it('like the website, a locked report does not list a missing link without advice but still counts it', () => {
+    const noAdvice = { ...base, access: { unlocked: false, locked_counts: { sections: 0, citations: 0, recommendations: 0 } }, recommendations: (base.recommendations ?? []).filter((rec) => rec.pair_order !== 27) };
+    expect(fixCards(noAdvice).map((card) => card.pairOrder)).toEqual([7]);
+    expect(toFixCount(noAdvice)).toBe(2);
+  });
+
   it('shows the first two cards of a locked report, counting a pair\'s sentences as one card', () => {
     const extra = { recommendation_id: 'x1', section_a: 'abstract', section_b: 'introduction', pair_order: 1, section: 'introduction', kind: 'add' as const, placement: 'end' as const, anchor_sentence: 'Sentence.', recommended_revision: 'Linking sentence.', recommendation_priority: 'Low' as const };
     const locked = { ...base, access: { unlocked: false, locked_counts: { sections: 0, citations: 0, recommendations: 1 } }, recommendations: [...(base.recommendations ?? []), extra] };
