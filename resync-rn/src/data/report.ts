@@ -727,14 +727,15 @@ const buildFix = (result?: BackendScanResult) => {
   const rank = (level: FixLevel) => SEVERITY_RANK[level === 'Suggestion' ? 'None' : level];
   cards.sort((x, y) => rank(x.level) - rank(y.level) || x.pairOrder - y.pairOrder);
   links.sort((x, y) => x.pairOrder - y.pairOrder);
-  return { cards: [...cards, ...links], unreviewed };
+  // As on the website, a locked report lists only the pairs of its free cards, but the tab still counts every missing link.
+  return { cards: locked ? cards : [...cards, ...links], unreviewed, count: cards.length + links.length };
 };
 
 /** The cards of the "To fix" tab for a live report, in the website's order: graded and suggested pairs by severity, then missing links. */
 export const fixCards = (result?: BackendScanResult): FixCard[] => buildFix(result).cards;
 
 /** The number on the "To fix" tab: the cards the website counts (pairs with a card, and missing links without advice). */
-export const toFixCount = (result?: BackendScanResult): number => fixCards(result).length;
+export const toFixCount = (result?: BackendScanResult): number => buildFix(result).count;
 
 /** Pairs the AI could not review (severity null): shown as something still to do, never as fine. */
 export const unreviewedPairs = (result?: BackendScanResult) => buildFix(result).unreviewed;
