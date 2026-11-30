@@ -1,6 +1,7 @@
 import { strFromU8, strToU8, unzipSync } from 'fflate';
 import type { ManuscriptBlock } from '../data/report';
 import { GoogleDoc, parseDocText } from './googleDocs';
+import { buildTemplateToc, parseDocxTemplate } from './templateRead';
 
 const DOCUMENT_XML = 'word/document.xml';
 const SPACE_RUN = '<w:t> </w:t>';
@@ -13,7 +14,7 @@ const decodeXml = (text: string) =>
   });
 
 /** Joins the <w:t> runs of one paragraph. Plain string searches, as regexes hang on this much XML in Hermes. */
-const paragraphText = (paragraph: string) => {
+export const paragraphText = (paragraph: string) => {
   let text = '';
   for (let at = paragraph.indexOf('<w:t'); at !== -1; at = paragraph.indexOf('<w:t', at + 4)) {
     // Also matches <w:tbl>, <w:tc> and friends
@@ -42,7 +43,7 @@ const attr = (xml: string, tag: string, name: string) => {
 };
 
 /** True for <w:b/> and <w:b w:val="1"/> but not <w:b w:val="0"/>. */
-const flag = (props: string, tag: string) => {
+export const flag = (props: string, tag: string) => {
   const at = props.indexOf(tag);
   if (at === -1) return false;
   const next = props[at + tag.length];
@@ -176,36 +177,8 @@ export const readWordFile = async (file: { name: string; uri: string }): Promise
   }
 };
 
-export const parseTemplateToc = (bytes: Uint8Array): string[] => {
-  const files = unzipSync(bytes, { filter: (f) => f.name === DOCUMENT_XML || f.name === 'word/styles.xml' });
-  if (!files[DOCUMENT_XML]) throw new Error('Not a Word document.');
-  const paragraphs = strFromU8(files[DOCUMENT_XML], true).split('</w:p>');
-  const styles: Record<string, string> = {};
-  if (files['word/styles.xml']) {
-    const xml = strFromU8(files['word/styles.xml'], true);
-    for (const match of xml.matchAll(/<w:style\b[^>]*>[\s\S]*?<\/w:style>/g)) {
-      const id = /<w:style\b[^>]*\bw:styleId=["']([^"']+)/.exec(match[0])?.[1];
-      const name = /<w:name\b[^>]*\bw:val=["']([^"']+)/.exec(match[0])?.[1];
-      if (id && name) styles[decodeXml(id)] = decodeXml(strFromU8(strToU8(name, true)));
-    }
-  }
-  const headings: string[] = [];
-  let chapter = false;
-  for (const paragraph of paragraphs) {
-    const text = paragraphText(spaced(paragraph)).trim();
-    const id = /<w:pStyle\b[^>]*\bw:val=["']([^"']+)/.exec(paragraph)?.[1];
-    const style = id ? styles[decodeXml(id)] ?? '' : '';
-    const heading = /^heading ([123])$/i.exec(style)?.[1];
-    if (!text) continue;
-    if (heading === '1' || (!heading && (/^chapter/i.test(text) || /^\d+\.\s/.test(text)))) chapter = true;
-    else if (chapter && (heading === '2' || heading === '3')) {
-      const clean = text.replace(/^["'\s]+|["',\s]+$/g, '').trim();
-      if (clean) headings.push(clean);
-    }
-  }
-  if (headings.length && !headings.some((heading) => /^references|bibliography/i.test(heading))) headings.push('References');
-  return headings;
-};
+/** The headings a paper must have, as the website sends them. */
+export const parseTemplateToc = (bytes: Uint8Array): string[] => buildTemplateToc(parseDocxTemplate(bytes).chapters) ?? [];
 
 export const readTemplateToc = async (file: { name: string; uri: string }): Promise<string[]> => {
   if (!/\.docx$/i.test(file.name)) return [];
