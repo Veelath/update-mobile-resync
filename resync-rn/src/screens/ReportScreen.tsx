@@ -7,7 +7,6 @@ import {
   Pressable,
   Platform,
   StatusBar,
-  Clipboard,
   Modal,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
@@ -34,7 +33,11 @@ import {
   isEmptyReport,
   smallIssues,
   SmallIssue,
-  liveRecommendationCards,
+  fixCards,
+  FixCard,
+  FixItem,
+  unreviewedMessage,
+  unreviewedPairs,
   CheckGroup,
   liveFlowSummary,
   liveScoreCategories,
@@ -60,11 +63,12 @@ import { useCreditBalance } from '../services/credits';
 import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgress';
 import { NoticeHost } from '../components/NoticeHost';
 import { notify as showNotice } from '../services/notify';
-import { copyFailedNotice, unlockFailedNotice, unlockSuccessNotice } from '../services/noticeMessages';
+import { unlockFailedNotice, unlockSuccessNotice } from '../services/noticeMessages';
 import { sectionTextWithoutTables } from '../services/tableContent';
 import { saveReportPdf, shareReportPdf } from '../services/reportPdfFile';
 import { LeaveReportDialog } from '../components/LeaveReportDialog';
 import { leaveReport } from '../services/leaveReport';
+import { FixCard as FixCardView } from '../components/report/FixCard';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Report'>;
 type ReportView = 'report' | 'manuscript';
@@ -363,20 +367,6 @@ const RecommendationCard: React.FC<{ rec: ReportRecommendation; onShow: () => vo
     <Text style={styles.recWhy}>{rec.why}</Text>
     <View style={styles.recDivider} />
     <Text style={styles.recStepsLabel}>WHAT TO DO</Text>
-    {rec.steps ? rec.steps.map((step, index) => (
-      <View key={index} style={styles.recStep}>
-        <View style={styles.recStepNum}>
-          <Text style={styles.recStepNumText}>{index + 1}</Text>
-        </View>
-        <View style={[styles.flex1, styles.recStepBody]}>
-          <Text style={styles.recStepText}>{step.where}:</Text>
-          <View style={styles.recQuote}>
-            <View style={styles.recQuoteBar} />
-            <Text style={styles.recQuoteText}>{step.sentence}</Text>
-          </View>
-        </View>
-      </View>
-    )) : (
     <>
     <View style={styles.recStep}>
       <View style={styles.recStepNum}>
@@ -399,22 +389,7 @@ const RecommendationCard: React.FC<{ rec: ReportRecommendation; onShow: () => vo
       </View>
     </View>
     </>
-    )}
     <View style={styles.recActions}>
-      <PressableScale
-        onPress={() => {
-          try {
-            Clipboard.setString(rec.sentences);
-            showNotice({ kind: 'success', title: 'Copied', message: 'Copied!' });
-          } catch {
-            showNotice(copyFailedNotice());
-          }
-        }}
-        style={styles.recCopy}
-      >
-        <LineIcon name="copy" size={16} color="#FFFFFF" />
-        <Text style={styles.recCopyText}>Copy sentences</Text>
-      </PressableScale>
       <PressableScale onPress={onShow} style={styles.recShow}>
         <LineIcon name="pin" size={16} color={brand.primary} />
         <Text style={styles.recShowText}>Show me where</Text>
@@ -474,7 +449,25 @@ const Paragraph: React.FC<{ text: string; section?: string; recommendations: Rep
 const BLOCK_STYLE = (kind: ManuscriptBlock['kind']) =>
   kind === 'chapter' ? styles.paperChapter : kind === 'heading' ? styles.paperHeading : styles.paperText;
 
-const liveRecommendations = (scan: ScanItem | null): ReportRecommendation[] => liveRecommendationCards(scan?.result);
+/** The quoted sentences of a live report, as highlights in the paper: a tap opens the card they belong to. */
+const liveMarks = (cards: FixCard[]): ReportRecommendation[] => cards.flatMap((card) => card.items
+  .filter((item) => item.quote && item.kind !== 'add')
+  .map((item) => ({ id: item.id, tag: card.tag, category: '', title: card.title, from: '', to: '', why: card.why, where: item.section, action: '', sentences: item.revision, highlight: item.quote ?? '' })));
+
+/** Where a "Show me where" lands in the paper: the quoted sentence, else the section's start (an added sentence at the end: its last
+ *  paragraph). 'withheld' when the section's text is not in this report. */
+const placeInPaper = (blocks: ManuscriptBlock[], item: Pick<FixItem, 'section' | 'quote' | 'placement' | 'kind'>, sectionText?: string | null): number | 'withheld' => {
+  if (sectionText === null) return 'withheld';
+  const inSection = (block: ManuscriptBlock) => !item.section || block.section === item.section || (block.kind === 'heading' && block.text === item.section);
+  const quoted = item.quote ? blocks.findIndex((b) => b.kind === 'text' && b.text.includes(item.quote!) && (!b.section || b.section === item.section)) : -1;
+  if (quoted >= 0) return quoted;
+  if (item.kind === 'add' && item.placement === 'end') {
+    const last = blocks.map((b, i) => (b.kind === 'text' && b.section === item.section ? i : -1)).filter((i) => i >= 0).pop();
+    if (last !== undefined) return last;
+  }
+  const heading = blocks.findIndex((b) => b.kind === 'heading' && b.text === item.section);
+  return heading >= 0 ? heading : Math.max(0, blocks.findIndex(inSection));
+};
 
 const liveCitations = (scan: ScanItem | null): Citation[] => (scan?.result?.citations || []).map(citationPresentation);
 
@@ -494,6 +487,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const [rowBottoms, setRowBottoms] = useState([0, 0]);
   const [citationFilter, setCitationFilter] = useState<boolean | null>(null);
   const [sheetRec, setSheetRec] = useState<ReportRecommendation | null>(null);
+  const [sheetCard, setSheetCard] = useState<FixCard | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const pendingLeave = useRef<NavigationAction | null>(null);
@@ -505,7 +499,8 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const manuscriptScroll = useRef<ScrollView>(null);
   const paperY = useRef(0);
   const blockY = useRef<Record<number, number>>({});
-  const scrollToRec = useRef<ReportRecommendation | null>(null);
+  // The block the next manuscript view scrolls to (set just before the view changes)
+  const scrollTo = useRef<number | null>(null);
 
   const load = useCallback(async () => {
     const scans = await getAllScans();
@@ -548,9 +543,14 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const categories = isLiveScan ? liveScoreCategories({ ...scan?.result?.score_breakdown, dimension_breakdown: scan?.result?.dimension_breakdown ?? scan?.result?.score_breakdown?.dimension_breakdown }) : SCORE_CATEGORIES;
   const rawScore = scan?.result?.overall_coherence_score;
   const score = isLiveScan ? (typeof rawScore === 'number' && Number.isFinite(rawScore) ? Math.round(rawScore) : null) : overallScore(SCORE_CATEGORIES);
-  const recs = isLiveScan ? liveRecommendations(scan) : (locked ? RECOMMENDATIONS.slice(0, FREE_RECOMMENDATIONS) : RECOMMENDATIONS);
+  // Live reports show the website's "To fix" cards; the built-in sample keeps its own cards
+  const liveCards = isLiveScan ? fixCards(scan?.result) : [];
+  const unreviewed = isLiveScan ? unreviewedPairs(scan?.result) : [];
+  const recs = isLiveScan ? [] : (locked ? RECOMMENDATIONS.slice(0, FREE_RECOMMENDATIONS) : RECOMMENDATIONS);
+  const shownCount = isLiveScan ? liveCards.length : recs.length;
+  const toFixTotal = shownCount;
   // Nothing to unlock: the report shows its text instead of an Unlock button
-  const emptyReport = isLiveScan && isEmptyReport(scan?.result, recs.length);
+  const emptyReport = isLiveScan && isEmptyReport(scan?.result, shownCount);
   const allCitations = isLiveScan ? liveCitations(scan) : CITATIONS;
   const counts = reportCounts(scan?.result, { recommendations: isLiveScan ? flow.issues : recs.length, all_clear: (isLiveScan && locked ? lockedCounts?.all_clear : undefined) ?? allClear.length, citations: allCitations.length + (isLiveScan ? lockedCounts?.citations || 0 : 0) });
   const citations = allCitations
@@ -588,26 +588,42 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
     if (opening) reportScroll.current?.scrollTo({ y: breakdownY.current + (index < 2 ? 0 : rowBottoms[0]), animated: true });
   };
 
-  const closeSheet = useCallback(() => setSheetRec(null), []);
+  const closeSheet = useCallback(() => {
+    setSheetRec(null);
+    setSheetCard(null);
+  }, []);
 
+  // Sample cards open their sheet next to the paper
   const showInManuscript = (rec: ReportRecommendation) => {
-    scrollToRec.current = rec;
+    const at = placeInPaper(manuscriptBlocks, { section: rec.where, quote: rec.highlight, placement: null, kind: 'edit' });
+    scrollTo.current = at === 'withheld' ? null : at;
     setView('manuscript');
     setSheetRec(rec);
   };
 
-  // "Show me where" lands on the paragraph once the manuscript has laid out
+  // "Show me where" on a live card: the quoted sentence, or where the new sentence goes, in the paper
+  const showWhere = (item: FixItem) => {
+    const sectionText = scan?.result?.manuscript_sections?.find((section) => section.name === item.section)?.text;
+    const at = placeInPaper(manuscriptBlocks, item, sectionText);
+    if (at === 'withheld') {
+      showNotice({ kind: 'info', title: 'Show me where', message: 'This part is in the full report. Unlock it to see where.' });
+      return;
+    }
+    scrollTo.current = at;
+    setView('manuscript');
+  };
+
+  // The paragraph lands in view once the manuscript has laid out
   useEffect(() => {
-    if (view !== 'manuscript' || !scrollToRec.current) return;
-    const rec = scrollToRec.current;
-    scrollToRec.current = null;
-    const index = manuscriptBlocks.findIndex((b) => !!rec.highlight && b.text.includes(rec.highlight) && (!b.section || b.section.trim().toLowerCase() === rec.where.trim().toLowerCase()));
+    if (view !== 'manuscript' || scrollTo.current === null) return;
+    const index = scrollTo.current;
+    scrollTo.current = null;
     const t = setTimeout(() => {
       const y = paperY.current + (blockY.current[index] ?? 0) - 12;
       manuscriptScroll.current?.scrollTo({ y: Math.max(0, y), animated: true });
     }, 80);
     return () => clearTimeout(t);
-  }, [view, sheetRec, manuscriptBlocks]);
+  }, [view]);
 
   // Leaving a live report asks first (header Home, Android back, back gesture, any other route away).
   // beforeRemove also fires for navigate('Main') because it pops Report off the root stack.
@@ -740,14 +756,14 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={styles.tabs}>
               {(
                 [
-                  { key: 'recs', label: 'Recommendations', count: counts.recommendations },
-                  { key: 'clear', label: 'All clear', count: counts.all_clear },
-                  { key: 'citations', label: 'Citations', count: counts.citations },
+                  { key: 'recs', label: `To fix (${toFixTotal})` },
+                  { key: 'clear', label: 'What we checked' },
+                  { key: 'citations', label: `Citations (${counts.citations})` },
                 ] as const
               ).map((o) => (
                 <Pressable key={o.key} onPress={() => setTab(o.key)} style={[styles.tab, tab === o.key && styles.toggleOn]}>
                   <Text style={[styles.tabText, tab === o.key && styles.toggleTextOn]} numberOfLines={1}>
-                    {o.label} {o.count}
+                    {o.label}
                   </Text>
                 </Pressable>
               ))}
@@ -755,12 +771,23 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
 
             {tab === 'recs' && (
               <View style={styles.panel}>
-                {groupRecommendations(recs).map((group) => (
-                  <View key={group[0].id}>
-                    {group.map((rec) => <RecommendationCard key={rec.id} rec={rec} onShow={() => showInManuscript(rec)} />)}
+                {isLiveScan
+                  ? liveCards.map((card) => <FixCardView key={`${card.pairOrder}-${card.missingLink ? 'link' : 'pair'}`} card={card} onShowWhere={showWhere} />)
+                  : groupRecommendations(recs).map((group) => (
+                    <View key={group[0].id}>
+                      {group.map((rec) => <RecommendationCard key={rec.id} rec={rec} onShow={() => showInManuscript(rec)} />)}
+                    </View>
+                  ))}
+                {isLiveScan && unreviewed.length > 0 && (
+                  <View style={styles.unreviewed}>
+                    <Text style={styles.unreviewedTitle}>{unreviewedMessage(scan?.result, unreviewed.length)}</Text>
+                    {unreviewed.map((pair) => (
+                      <Text key={pair.order} style={styles.unreviewedItem}>{pair.a} ↔ {pair.b}</Text>
+                    ))}
                   </View>
-                ))}
-                {recs.length === 0 && small.length > 0 && <SmallIssueList title="No recommendations. The weakest connections that cost points:" items={small.slice(0, 3)} />}
+                )}
+                {shownCount === 0 && small.length > 0 && <SmallIssueList title="No recommendations. The weakest connections that cost points:" items={small.slice(0, 3)} />}
+                {shownCount === 0 && small.length === 0 && unreviewed.length === 0 && <Text style={styles.citeIntro}>No recommendations to show.</Text>}
               </View>
             )}
 
@@ -853,7 +880,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
             </View>
             {locked ? (
               <Text style={styles.overall}>
-                Free preview · <Text style={styles.overallBold}>{recs.length} finding{recs.length === 1 ? '' : 's'} shown</Text> · Unlock to see all
+                Free preview · <Text style={styles.overallBold}>{shownCount} finding{shownCount === 1 ? '' : 's'} shown</Text> · Unlock to see all
               </Text>
             ) : isLiveScan ? (
               <Text style={styles.overall}>
@@ -875,7 +902,19 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
             {openBlocks.map((b, i) => (
               <View key={i} onLayout={(e) => (blockY.current[i] = e.nativeEvent.layout.y)}>
                 {b.kind === 'text' ? (
-                  <Paragraph text={b.text} section={b.section} recommendations={recs} activeId={sheetRec?.id} onPick={setSheetRec} />
+                  <Paragraph
+                    text={b.text}
+                    section={b.section}
+                    recommendations={isLiveScan ? liveMarks(liveCards) : recs}
+                    activeId={sheetRec?.id}
+                    onPick={(rec) => {
+                      if (!isLiveScan) {
+                        setSheetRec(rec);
+                        return;
+                      }
+                      setSheetCard(liveCards.find((card) => card.items.some((item) => item.id === rec.id)) ?? null);
+                    }}
+                  />
                 ) : (
                   <Text style={BLOCK_STYLE(b.kind)}>{b.text}</Text>
                 )}
@@ -912,8 +951,12 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
         </ScrollView>
       )}
 
-      <BottomSheet inline visible={!!sheetRec} onClose={closeSheet}>
-        {sheetRec && (
+      <BottomSheet inline visible={!!sheetRec || !!sheetCard} onClose={closeSheet}>
+        {sheetCard ? (
+          <ScrollView style={styles.cardSheet} showsVerticalScrollIndicator={false}>
+            <FixCardView card={sheetCard} onShowWhere={(item) => { closeSheet(); showWhere(item); }} />
+          </ScrollView>
+        ) : sheetRec && (
           <View style={styles.sheet}>
             <View style={styles.sheetTagRow}>
               <View style={styles.sheetTag}>
@@ -1508,23 +1551,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 10,
   },
-  recCopy: {
-    flexGrow: 1,
-    flexBasis: 130,
-    height: 46,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    backgroundColor: brand.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  recCopyText: {
-    fontFamily: fonts.sans[800],
-    fontSize: 14,
-    color: '#FFFFFF',
-  },
   recShow: {
     flexGrow: 1,
     flexBasis: 130,
@@ -1678,6 +1704,10 @@ const styles = StyleSheet.create({
   },
 
   smallIssues: { marginTop: 16, gap: 8 },
+  unreviewed: { gap: 6, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: '#FDE68A', backgroundColor: '#FFFBEB' },
+  unreviewedTitle: { fontFamily: fonts.sans[700], fontSize: 13.5, lineHeight: 20, color: '#78350F' },
+  unreviewedItem: { fontFamily: fonts.sans[400], fontSize: 12.5, color: '#78350F' },
+  cardSheet: { maxHeight: 520 },
   smallIssuesTitle: { fontSize: 14, fontWeight: '700', color: '#0B0F3D' },
   smallIssueCategories: { fontSize: 13, color: '#4B5275' },
   // Plain note shown instead of the unlock bar when a locked report has nothing to unlock

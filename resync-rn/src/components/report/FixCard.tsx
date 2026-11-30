@@ -1,0 +1,139 @@
+import React from 'react';
+import { StyleSheet, Text, View, Pressable } from 'react-native';
+import { fonts } from '../../theme/colors';
+import { brand } from '../../theme/brand';
+import type { FixCard as FixCardData, FixItem, FixLevel } from '../../data/report';
+
+const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max).trimEnd()}…` : text);
+
+/** The tag's colour, as the website shows it: red for Critical, orange for Moderate, blue for Minor and suggestions. */
+const TAG_INK: Record<FixLevel, string> = { Critical: '#E11D48', Moderate: '#EA580C', Minor: '#0284C7', Suggestion: '#0284C7' };
+
+/** A card of the "To fix" list: the tag, the heading, one line on why, then each sentence to change, add or report. */
+export const FixCard: React.FC<{ card: FixCardData; onShowWhere: (item: FixItem) => void }> = ({ card, onShowWhere }) => {
+  const adds = card.items.filter((item) => item.kind === 'add');
+  return (
+    <View style={styles.card}>
+      <Text style={[styles.tag, { color: TAG_INK[card.level] }]}>{card.tag}</Text>
+      <Text style={styles.title}>{card.title}</Text>
+      <Text style={styles.why}>{card.why}</Text>
+      {card.foundBy ? (
+        <Text style={styles.foundBy}>
+          <Text style={styles.foundByLabel}>Found by:</Text> {card.foundBy}
+        </Text>
+      ) : null}
+
+      {card.missingLink ? (
+        <View style={styles.block}>
+          <Text style={styles.stepLabel}>What to do</Text>
+          <Text style={styles.body}>
+            {`Add one sentence at the end of ${card.missingLink.a} that says what ${card.missingLink.b} covers next, or at the start of ${card.missingLink.b} that says how it follows from ${card.missingLink.a}.`}
+          </Text>
+          <Text style={styles.note}>No suggested sentence was written for this pair this time. Scan again to get one.</Text>
+        </View>
+      ) : null}
+
+      {card.items.map((item) => {
+        const index = adds.indexOf(item);
+        return (
+          <View key={item.id} style={styles.block}>
+            {item.kind === 'add' ? (
+              <>
+                <Text style={styles.stepLabel}>
+                  {`${adds.length > 1 ? `Sentence ${index + 1} of ${adds.length}: ` : ''}add at the ${item.placement === 'start' ? 'beginning' : 'end'}${item.sectionLabel ? ` of ${item.sectionLabel}` : ''}`}
+                </Text>
+                <View style={styles.green}>
+                  <Text style={styles.greenText}>{item.revision}</Text>
+                </View>
+                {item.anchor ? (
+                  <Text style={styles.note}>{`Goes ${item.placement === 'start' ? 'right before' : 'right after'} “${clip(item.anchor, 90)}”`}</Text>
+                ) : null}
+              </>
+            ) : item.kind === 'note' ? (
+              <>
+                <Text style={styles.stepLabel}>{item.sectionLabel ? `In ${item.sectionLabel}:` : 'In your paper:'}</Text>
+                {item.quote ? <Text style={styles.quote}>{`“${clip(item.quote, 200)}”`}</Text> : null}
+                <Text style={styles.stepLabel}>What to do:</Text>
+                <View style={styles.amber}>
+                  <Text style={styles.amberText}>{item.revision}</Text>
+                </View>
+              </>
+            ) : (
+              <>
+                <Text style={styles.stepLabel}>{item.sectionLabel ? `In ${item.sectionLabel}, change:` : 'Change:'}</Text>
+                {item.quote ? <Text style={styles.quote}>{`“${clip(item.quote, 200)}”`}</Text> : null}
+                <Text style={styles.stepLabel}>To:</Text>
+                <View style={styles.green}>
+                  <Text style={styles.greenText}>{item.revision}</Text>
+                </View>
+              </>
+            )}
+            <Pressable onPress={() => onShowWhere(item)} accessibilityRole="button" accessibilityLabel="Show me where" style={styles.showBtn}>
+              <Text style={styles.showText}>Show me where</Text>
+            </Pressable>
+          </View>
+        );
+      })}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  card: {
+    gap: 14,
+    padding: 18,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: brand.line,
+    backgroundColor: '#FFFFFF',
+  },
+  tag: { fontFamily: fonts.sans[800], fontSize: 12 },
+  title: { fontFamily: fonts.sans[800], fontSize: 19, lineHeight: 25, letterSpacing: -0.28, color: brand.ink },
+  why: { fontFamily: fonts.sans[400], fontSize: 14.5, lineHeight: 22, color: '#4B5275' },
+  foundBy: { fontFamily: fonts.sans[400], fontSize: 11.5, lineHeight: 16, color: '#6B7280' },
+  foundByLabel: { fontFamily: fonts.sans[600], color: '#4B5563' },
+  block: { gap: 9, paddingTop: 14, borderTopWidth: 1, borderTopColor: brand.softLine },
+  stepLabel: { fontFamily: fonts.sans[800], fontSize: 12.5, lineHeight: 18, color: brand.ink },
+  body: { fontFamily: fonts.sans[400], fontSize: 14, lineHeight: 21, color: '#303746' },
+  note: { fontFamily: fonts.sans[400], fontSize: 12.5, lineHeight: 18, color: '#6B7280' },
+  quote: {
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: '#F6F7FB',
+    fontFamily: fonts.serif[400],
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#374151',
+  },
+  green: {
+    paddingVertical: 11,
+    paddingLeft: 15,
+    paddingRight: 13,
+    borderRadius: 14,
+    borderLeftWidth: 4,
+    borderLeftColor: '#10B981',
+    backgroundColor: '#ECFBF3',
+  },
+  greenText: { fontFamily: fonts.serif[400], fontSize: 14.5, lineHeight: 23, color: '#10311F' },
+  amber: {
+    paddingVertical: 11,
+    paddingLeft: 15,
+    paddingRight: 13,
+    borderRadius: 14,
+    borderLeftWidth: 4,
+    borderLeftColor: '#F59E0B',
+    backgroundColor: '#FFFBEB',
+  },
+  amberText: { fontFamily: fonts.sans[400], fontSize: 14, lineHeight: 22, color: '#4A3407' },
+  showBtn: {
+    alignSelf: 'flex-start',
+    height: 40,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: brand.border,
+    justifyContent: 'center',
+  },
+  showText: { fontFamily: fonts.sans[800], fontSize: 13.5, color: brand.primary },
+});

@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
-import { EMPTY_REPORT_TEXT, isEmptyReport, liveRecommendationCards, smallIssues } from '../src/data/report';
+import { EMPTY_REPORT_TEXT, fixCards, isEmptyReport, smallIssues, toFixCount, unreviewedPairs } from '../src/data/report';
 import type { BackendScanResult } from '../src/data/scans';
+import high from './fixtures/scoring/high.unlocked.json';
+import moderateLocked from './fixtures/scoring/moderate.locked.json';
 
 const locked = (overrides: Partial<NonNullable<BackendScanResult['access']>> = {}, extra: Partial<BackendScanResult> = {}): BackendScanResult => ({
   analysis_run_id: 'run',
@@ -90,47 +92,88 @@ describe('smallIssues', () => {
   });
 });
 
-describe('liveRecommendationCards', () => {
-  const flow = (order: number, a: string, b: string, severity: string, coherence: number) => ({ order, section_a: a, section_b: b, severity, scores: { overall_coherence: coherence } });
-  const add = (id: string, order: number, placement: 'start' | 'end', section: string, sentence: string) => ({
-    recommendation_id: id, section_a: 'introduction', section_b: 'rationale', pair_order: order, kind: 'add' as const, placement, section, original_sentence: null, recommended_revision: sentence, recommendation_priority: 'Medium' as const,
-  });
-  const edit = {
-    recommendation_id: 'e1', section_a: 'methods', section_b: 'findings', pair_order: 2, kind: 'edit' as const, original_sentence: 'Old text.', recommended_revision: 'New text.', recommendation_priority: 'High' as const,
+describe('fixCards', () => {
+  const fixture = (value: unknown) => JSON.parse(JSON.stringify(value)) as BackendScanResult;
+  const base = fixture(high);
+  const note = {
+    recommendation_id: 'n1', section_a: 'abstract', section_b: 'conclusion', pair_order: 7, section: 'conclusion', kind: 'note' as const,
+    original_sentence: 'The conclusion is limited to the 120 students of one school.', issue: 'Check the sample.', found_by: 'AI review: a figure in the abstract', recommended_revision: 'Report both samples in the conclusion.', recommendation_priority: 'Medium' as const,
   };
-  const withRecs = (recommendations: unknown[], unlocked: boolean) => ({
-    ...locked({ unlocked }),
-    manuscript_flow: [flow(1, 'introduction', 'rationale', 'Moderate', 0.5), flow(2, 'methods', 'findings', 'Minor', 0.6), flow(3, 'scope', 'conclusion', 'Minor', 0.4)],
-    recommendations,
-  }) as unknown as BackendScanResult;
 
-  it('makes one card for the linking sentences of a pair, with each sentence and its place', () => {
-    const cards = liveRecommendationCards(withRecs([add('a1', 1, 'end', 'Introduction', 'Sentence one.'), add('a2', 1, 'start', 'Rationale', 'Sentence two.')], true));
-    expect(cards).toHaveLength(1);
+  it('makes the cards of the website: the graded pair first with its finding, then the suggested linking sentences', () => {
+    const cards = fixCards(base);
+    expect(cards.map((card) => [card.pairOrder, card.level])).toEqual([[7, 'Moderate'], [27, 'Suggestion']]);
     expect(cards[0]).toMatchObject({
-      title: 'Connection needs clarification',
-      tag: 'Quick fix · add 2 sentences',
-      why: 'These two parts sit side by side with nothing joining them, so a reader may feel a sudden jump. One short sentence can fix that.',
-      steps: [{ where: 'End of Introduction', sentence: 'Sentence one.' }, { where: 'Start of Rationale', sentence: 'Sentence two.' }],
+      tag: 'Moderate: mismatch to review',
+      title: 'Different number of respondents',
+      why: 'Abstract says 60 respondents, but Conclusion says 120.',
+      foundBy: 'Headcount check: the number of participants is compared across the two parts · a fixed rule, the same on every scan',
+    });
+    expect(cards[0].items.map((item) => [item.kind, item.section, item.quote])).toEqual([['edit', 'conclusion', 'The conclusion is limited to the 120 students of one school.']]);
+    expect(cards[0].items[0].revision).toBe('The conclusion is limited to the 60 students of one school.');
+  });
+
+  it('sorts by severity before pair order: a graded pair comes first even when a suggestion has a lower pair order', () => {
+    const moved = { ...base, recommendations: (base.recommendations ?? []).map((rec) => (rec.pair_order === 27 ? { ...rec, pair_order: 2 } : rec)) };
+    // Pair 27 has no sentence any more, so its missing link comes last
+    expect(fixCards(moved).map((card) => [card.pairOrder, card.level])).toEqual([[7, 'Moderate'], [2, 'Suggestion'], [27, 'Suggestion']]);
+  });
+
+  it('puts both linking sentences of a suggested pair on one card, with the anchor each goes beside', () => {
+    const [, card] = fixCards(base);
+    expect(card).toMatchObject({
+      tag: 'Missing link (−3 points, Logical Support)',
+      title: 'Conclusion and Recommendations need a clearer connection.',
+      why: 'Recommendations comes right after Conclusion, but nothing tells the reader how one leads to the other, so the move between them feels sudden. The sentences below make that step clear.',
+      foundBy: 'AI review: a linking sentence between the two parts',
+    });
+    expect(card.items.map((item) => [item.kind, item.placement, item.sectionLabel, item.anchor])).toEqual([
+      ['add', 'end', 'Conclusion', 'The conclusion is limited to the 120 students of one school.'],
+      ['add', 'start', 'Recommendations', 'Mathematics teachers are encouraged to schedule short weekly reviews of earlier lessons at the start of class.'],
+    ]);
+  });
+
+  it('counts the cards the website counts', () => {
+    expect(toFixCount(base)).toBe(2);
+    expect(toFixCount(fixture(moderateLocked))).toBe(0);
+  });
+
+  it('gives a report with no advice no cards', () => {
+    expect(fixCards(fixture(moderateLocked))).toEqual([]);
+  });
+
+  it('keeps a note as a note, and puts it on its pair\'s card', () => {
+    const withNote = { ...base, recommendations: [...(base.recommendations ?? []), note] };
+    const [card] = fixCards(withNote);
+    expect(card.pairOrder).toBe(7);
+    expect(card.items.map((item) => item.kind)).toEqual(['edit', 'note']);
+    expect(card.items[1]).toMatchObject({ section: 'conclusion', quote: note.original_sentence, revision: 'Report both samples in the conclusion.' });
+  });
+
+  it('makes a missing-link card for a pair with a counted loose link and no sentence to add, after the others', () => {
+    const noAdvice = { ...base, recommendations: (base.recommendations ?? []).filter((rec) => rec.pair_order !== 27) };
+    const cards = fixCards(noAdvice);
+    expect(cards).toHaveLength(2);
+    expect(cards[1]).toMatchObject({
+      pairOrder: 27,
+      level: 'Suggestion',
+      tag: 'Missing link (−3 points, Logical Support)',
+      title: 'Conclusion and Recommendations need a clearer connection.',
+      items: [],
+      missingLink: { a: 'Conclusion', b: 'Recommendations' },
     });
   });
 
-  it('uses the singular tag for one linking sentence', () => {
-    const [card] = liveRecommendationCards(withRecs([add('a3', 3, 'end', 'Scope', 'Only one.')], true));
-    expect(card.tag).toBe('Quick fix · add 1 sentence');
-    expect(card.steps).toEqual([{ where: 'End of Scope', sentence: 'Only one.' }]);
+  it('shows the first two cards of a locked report, counting a pair\'s sentences as one card', () => {
+    const extra = { recommendation_id: 'x1', section_a: 'abstract', section_b: 'introduction', pair_order: 1, section: 'introduction', kind: 'add' as const, placement: 'end' as const, anchor_sentence: 'Sentence.', recommended_revision: 'Linking sentence.', recommendation_priority: 'Low' as const };
+    const locked = { ...base, access: { unlocked: false, locked_counts: { sections: 0, citations: 0, recommendations: 1 } }, recommendations: [...(base.recommendations ?? []), extra] };
+    expect(fixCards(locked).map((card) => card.pairOrder)).toEqual([7, 27]);
+    expect(toFixCount(locked)).toBe(2);
   });
 
-  it('keeps an edit recommendation as its own card, unchanged', () => {
-    const cards = liveRecommendationCards(withRecs([edit], true));
-    expect(cards).toHaveLength(1);
-    expect(cards[0]).toMatchObject({ id: 'e1', tag: 'High priority', title: 'Revise methods and findings', from: 'methods', to: 'findings', sentences: 'New text.', highlight: 'Old text.' });
-    expect(cards[0].steps).toBeUndefined();
-  });
-
-  it('counts cards, not sentences, toward a locked report\'s first two', () => {
-    const cards = liveRecommendationCards(withRecs([add('a1', 1, 'end', 'Introduction', 'One.'), add('a2', 1, 'start', 'Rationale', 'Two.'), edit, add('a3', 3, 'end', 'Scope', 'Three.')], false));
-    expect(cards.map((card) => card.tag)).toEqual(['Quick fix · add 2 sentences', 'High priority']);
-    expect(cards[0].steps).toHaveLength(2);
+  it('lists the pairs the AI could not review, and leaves them out of the cards', () => {
+    const unreviewed = { ...base, manuscript_flow: (base.manuscript_flow ?? []).map((pair) => (pair.order === 3 ? { ...pair, severity: null } : pair)) };
+    expect(unreviewedPairs(unreviewed).map((pair) => pair.order)).toEqual([3]);
+    expect(fixCards(unreviewed).some((card) => card.pairOrder === 3)).toBe(false);
   });
 });

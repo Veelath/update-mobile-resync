@@ -1,4 +1,5 @@
-import type { BackendScanResult, CheckCount } from './scans';
+import type { BackendScanResult, CheckCount, ManuscriptFlowPair } from './scans';
+import { missingLinkPoints } from './traceability';
 import { quotesTable, tableTexts } from '../services/tableContent';
 
 export interface Finding {
@@ -214,7 +215,6 @@ export interface ReportRecommendation {
   action: string;
   sentences: string;
   highlight: string; // exact passage of the manuscript this finding points at
-  steps?: { where: string; sentence: string }[]; // a card with several linking sentences, each with its place
 }
 
 export const RECOMMENDATIONS: ReportRecommendation[] = [
@@ -479,8 +479,6 @@ export const isEmptyReport = (result: BackendScanResult | undefined, visibleReco
 
 type BackendRecommendation = NonNullable<BackendScanResult['recommendations']>[number];
 
-const CONNECTION_WHY = 'These two parts sit side by side with nothing joining them, so a reader may feel a sudden jump. One short sentence can fix that.';
-
 /** Linking sentences of one pair are one card; every other recommendation is its own card. */
 const isAddGroup = (item: BackendRecommendation) => item.kind === 'add' && item.pair_order != null;
 
@@ -510,58 +508,6 @@ export const visibleRecommendations = (result?: BackendScanResult) => {
     const first = usable.get(a.pair_order!)!;
     const second = usable.get(b.pair_order!)!;
     return (rank[first.severity ?? 'None'] ?? 3) - (rank[second.severity ?? 'None'] ?? 3) || first.order - second.order;
-  });
-};
-
-/** The report cards for a live scan: one card per pair's linking sentences, and one card per edit. */
-export const liveRecommendationCards = (result?: BackendScanResult): ReportRecommendation[] => {
-  const groups: BackendRecommendation[][] = [];
-  const byPair = new Map<number, BackendRecommendation[]>();
-  for (const item of visibleRecommendations(result)) {
-    const existing = isAddGroup(item) ? byPair.get(item.pair_order!) : undefined;
-    if (existing) existing.push(item);
-    else {
-      const group = [item];
-      if (isAddGroup(item)) byPair.set(item.pair_order!, group);
-      groups.push(group);
-    }
-  }
-  return groups.map((group) => {
-    const [first] = group;
-    if (!isAddGroup(first)) {
-      const sections = result?.manuscript_sections ?? [];
-      return {
-        id: first.recommendation_id,
-        pairOrder: first.pair_order,
-        tag: `${first.recommendation_priority} priority`,
-        category: 'Recommendation',
-        title: first.issue || `Revise ${first.section_a} and ${first.section_b}`,
-        from: first.section_a,
-        to: first.section_b,
-        why: first.issue || first.recommended_revision,
-        where: first.section || sections.find((section) => [first.section_a, first.section_b].includes(section.name) && !!first.original_sentence && section.text?.includes(first.original_sentence))?.name || first.section_a,
-        action: 'Suggested revision',
-        sentences: first.recommended_revision,
-        highlight: first.original_sentence || '',
-      };
-    }
-    const count = group.length;
-    const steps = group.map((item) => ({ where: `${item.placement === 'start' ? 'Start' : 'End'} of ${item.section || item.section_a}`, sentence: item.recommended_revision.trim() }));
-    return {
-      id: first.recommendation_id,
-      pairOrder: first.pair_order,
-      tag: `Quick fix · add ${count} ${count === 1 ? 'sentence' : 'sentences'}`,
-      category: 'Recommendation',
-      title: 'Connection needs clarification',
-      from: first.section_a,
-      to: first.section_b,
-      why: CONNECTION_WHY,
-      where: steps[0].where,
-      action: count === 1 ? 'Add this sentence' : 'Add these sentences',
-      sentences: steps.map((step) => step.sentence).join(' '),
-      highlight: '',
-      steps,
-    };
   });
 };
 
@@ -611,4 +557,193 @@ export const groupRecommendations = (items: ReportRecommendation[]) => {
     else groups.push([item]);
   }
   return groups;
+};
+
+// The "To fix" list of a live report: the website's RecommendationsList, ResultsScreen and recommendationPresentation, ported.
+
+export type FixLevel = 'Critical' | 'Moderate' | 'Minor' | 'Suggestion';
+
+/** One sentence to change, add or report: its section, the quoted text, the words to use and where they go. */
+export interface FixItem {
+  id: string;
+  kind: 'edit' | 'add' | 'note';
+  /** The section's name as the manuscript has it ('' when the finding names none). */
+  section: string;
+  /** The section's name as the report shows it. */
+  sectionLabel: string;
+  quote: string | null;
+  revision: string;
+  placement: 'start' | 'end' | null;
+  /** For a sentence to add: the existing sentence it goes right after (end) or right before (start). */
+  anchor?: string;
+  foundBy?: string;
+}
+
+/** One card of the "To fix" list: a pair with its items, or a missing link with no sentence to add (missingLink set). */
+export interface FixCard {
+  pairOrder: number;
+  level: FixLevel;
+  tag: string;
+  title: string;
+  why: string;
+  /** Where the findings came from, as the card shows it. */
+  foundBy?: string;
+  items: FixItem[];
+  missingLink?: { a: string; b: string };
+}
+
+const SEVERITY_RANK: Record<string, number> = { Critical: 0, Moderate: 1, Minor: 2, None: 3 };
+const MISMATCH = { Critical: 'serious mismatch', Moderate: 'mismatch to review', Minor: 'small mismatch' } as const;
+const DIMENSION_LABELS: Record<string, string> = {
+  objectives_alignment: 'Context alignment', methodology_fit: 'Operational alignment',
+  numeric_consistency: 'Evidence consistency', claim_support: 'Logical support',
+};
+const CONNECTION_DEFAULT = 'These two parts sit side by side with nothing joining them, so a reader may feel a sudden jump. One short sentence can fix that.';
+
+/** Text for a person: internal check names become their report names, markdown marks and list marks are removed. */
+export function plainText(value: string | null | undefined): string {
+  return (value || '')
+    .replace(/\b(objectives_alignment|methodology_fit|numeric_consistency|claim_support)\b/g, (key) => DIMENSION_LABELS[key])
+    .replace(/\*\*|`|\*/g, '')
+    .replace(/^\s*#{1,6}\s*/gm, '')
+    .replace(/^\s*(?:[-+]\s+|\d+[.)]\s+)/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** The website's sectionDisplayName: the section's display name, with title case for all-lower-case names. */
+export function sectionDisplayName(name: string, sections: { name: string; display_name?: string | null }[] = []): string {
+  const index = sectionIndex(sections.map((section) => section.name), name);
+  const display = index < 0 ? name : sections[index].display_name?.trim() || sections[index].name;
+  const stem = display.replace(/\s+cont['’]d$/i, '');
+  if (stem !== stem.toLowerCase() && stem !== stem.toUpperCase()) return display;
+  return display.toLowerCase().replace(/[a-z]+(?:['’][a-z]+)?/g, (word, offset: number) =>
+    offset > 0 && /^(of|the|and|to|in|for|on|a|an)$/.test(word) ? word : word[0].toUpperCase() + word.slice(1));
+}
+
+/** A pair's severity, or the one an old report implies: a pair with advice counts as Moderate, the rest as not reviewed. */
+export const severityOf = (pair: ManuscriptFlowPair, hasItems: boolean) => pair.severity !== undefined ? pair.severity : hasItems ? 'Moderate' : null;
+
+/** The card level: a clear pair that still has linking sentences to add is a Suggestion. Null: not reviewed. */
+export const levelOf = (pair: ManuscriptFlowPair, hasItems: boolean): FixLevel | 'None' | null => {
+  const severity = severityOf(pair, hasItems);
+  return severity === 'None' && hasItems ? 'Suggestion' : severity;
+};
+
+/** A missing link that came without a sentence to add (the AI wrote none). */
+export const missingLinkWithoutAdvice = (pair: ManuscriptFlowPair, hasItems: boolean): boolean => {
+  if (hasItems || pair.adjacent === false || pair.scores?.overall_coherence == null) return false;
+  if (pair.severity === 'Critical' || pair.severity === 'Moderate' || pair.severity === 'Minor') return false;
+  return Object.values(pair.score_trace?.checks ?? {}).some((check) => check?.counted && check.rule === 'loose_link');
+};
+
+/** How a missing link is labelled, with what it cost Logical Support in this report. */
+export const linkTag = (pair: ManuscriptFlowPair): string => {
+  const lost = missingLinkPoints(pair);
+  if (lost <= 0.005) return 'Missing link (no points lost)';
+  const shown = Number(lost.toFixed(2));
+  return `Missing link (−${shown} ${shown === 1 ? 'point' : 'points'}, Logical Support)`;
+};
+
+const cardHeading = (a: string, b: string, suggestion: boolean) => `${a} and ${b} ${suggestion ? 'need a clearer connection' : 'may not agree'}.`;
+
+/** A graded pair's card heading: the quoted finding itself. */
+const headingOf = (pair: ManuscriptFlowPair): string | null => {
+  const graded = pair.severity === 'Critical' || pair.severity === 'Moderate' || pair.severity === 'Minor';
+  const what = graded ? pair.explanation?.highlighted_inconsistencies?.find((item) => item.what)?.what : null;
+  return what ? plainText(what).replace(/\.$/, '') : null;
+};
+
+/** A graded pair's one-line why: the finding's reason, else the AI's link summary. */
+const problemOf = (pair: ManuscriptFlowPair): string => {
+  const explanation = pair.explanation;
+  const graded = pair.severity === 'Critical' || pair.severity === 'Moderate' || pair.severity === 'Minor';
+  const finding = explanation?.highlighted_inconsistencies?.find((item) => item.what);
+  const text = graded && finding ? finding.why || finding.what : explanation?.link_summary || finding?.what;
+  return text ? plainText(text).split(/(?<=[.!?])\s+/)[0] : CONNECTION_DEFAULT;
+};
+
+const missingLinkWhy = (a: string, b: string) => `${b} comes right after ${a}, but nothing tells the reader how one leads to the other, so the move between them feels sudden.`;
+
+/** "(fixed rule)" sources are named without the suffix and say they are the same on every scan. */
+const foundByText = (raw?: string): string | undefined => raw
+  ? (/\s*\(fixed rule\)$/.test(raw) ? `${raw.replace(/\s*\(fixed rule\)$/, '')} · a fixed rule, the same on every scan` : raw)
+  : undefined;
+
+const toItem = (rec: NonNullable<BackendScanResult['recommendations']>[number], sections: NonNullable<BackendScanResult['manuscript_sections']>): FixItem => {
+  const kind = rec.kind ?? 'edit';
+  const section = rec.section ?? rec.section_b;
+  return {
+    id: rec.recommendation_id,
+    kind,
+    section,
+    sectionLabel: section ? sectionDisplayName(section, sections) : '',
+    quote: rec.original_sentence || null,
+    revision: plainText(rec.recommended_revision),
+    placement: rec.placement ?? null,
+    anchor: kind === 'add' && rec.anchor_sentence?.trim() ? rec.anchor_sentence.trim() : undefined,
+    foundBy: rec.found_by,
+  };
+};
+
+/** The "To fix" cards and the pairs the AI could not review, as the website builds them. */
+const buildFix = (result?: BackendScanResult) => {
+  const sections = result?.manuscript_sections ?? [];
+  const name = (value: string) => sectionDisplayName(value, sections);
+  const shown = visibleRecommendations(result);
+  const locked = result?.access?.unlocked === false;
+  const pairs = (result?.manuscript_flow ?? []).filter((pair) => usablePair(pair, sections) && pair.scores?.overall_coherence != null);
+  const shownOrders = new Set(shown.map((rec) => rec.pair_order));
+  const cards: FixCard[] = [];
+  const links: FixCard[] = [];
+  const unreviewed: { order: number; a: string; b: string }[] = [];
+  for (const pair of pairs) {
+    const recs = shown.filter((rec) => rec.pair_order === pair.order);
+    const level = levelOf(pair, recs.length > 0);
+    if (level === null) {
+      if (!locked || shownOrders.has(pair.order)) unreviewed.push({ order: pair.order, a: name(pair.section_a), b: name(pair.section_b) });
+    } else if (recs.length > 0 && level !== 'None') {
+      const a = name(pair.section_a), b = name(pair.section_b);
+      const suggestion = level === 'Suggestion';
+      const adds = recs.filter((rec) => rec.kind === 'add').length;
+      const items = recs.map((rec) => toItem(rec, sections));
+      cards.push({
+        pairOrder: pair.order,
+        level,
+        tag: suggestion ? linkTag(pair) : `${level}: ${MISMATCH[level]}`,
+        title: (!suggestion && headingOf(pair)) || cardHeading(a, b, suggestion),
+        why: suggestion
+          ? `${b} comes right after ${a}, but nothing tells the reader how one leads to the other, so the move between them feels sudden. ${adds > 1 ? 'The sentences below make' : 'The sentence below makes'} that step clear.`
+          : problemOf(pair),
+        foundBy: foundByText(items.map((item) => item.foundBy).find(Boolean)),
+        items,
+      });
+    }
+    if (recs.length === 0 && missingLinkWithoutAdvice(pair, false)) {
+      const a = name(pair.section_a), b = name(pair.section_b);
+      links.push({ pairOrder: pair.order, level: 'Suggestion', tag: linkTag(pair), title: cardHeading(a, b, true), why: missingLinkWhy(a, b), items: [], missingLink: { a, b } });
+    }
+  }
+  const rank = (level: FixLevel) => SEVERITY_RANK[level === 'Suggestion' ? 'None' : level];
+  cards.sort((x, y) => rank(x.level) - rank(y.level) || x.pairOrder - y.pairOrder);
+  links.sort((x, y) => x.pairOrder - y.pairOrder);
+  return { cards: [...cards, ...links], unreviewed };
+};
+
+/** The cards of the "To fix" tab for a live report, in the website's order: graded and suggested pairs by severity, then missing links. */
+export const fixCards = (result?: BackendScanResult): FixCard[] => buildFix(result).cards;
+
+/** The number on the "To fix" tab: the cards the website counts (pairs with a card, and missing links without advice). */
+export const toFixCount = (result?: BackendScanResult): number => fixCards(result).length;
+
+/** Pairs the AI could not review (severity null): shown as something still to do, never as fine. */
+export const unreviewedPairs = (result?: BackendScanResult) => buildFix(result).unreviewed;
+
+/** The website's wording for the unreviewed box. */
+export const unreviewedMessage = (result: BackendScanResult | undefined, count: number) => {
+  const review = result?.ai_synthesis?.review_status;
+  if (review?.status === 'daily_limit' || (review?.status === 'partial' && review.reason === 'rate_limited')) {
+    return 'Some AI reviews could not finish. This score is provisional; try scanning again later.';
+  }
+  return `${count} section ${count === 1 ? 'pair' : 'pairs'} could not be reviewed by the AI, so we can’t say whether ${count === 1 ? 'it is' : 'they are'} fine. Scan again to retry.`;
 };
