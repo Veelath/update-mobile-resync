@@ -1,4 +1,4 @@
-import type { BackendScanResult, CheckCount } from './scans';
+import type { BackendScanResult, CheckCount, DimensionEntry } from './scans';
 import { quotesTable, tableTexts } from '../services/tableContent';
 
 export interface Finding {
@@ -72,6 +72,7 @@ export interface ScoreCategory {
   flow?: CheckCount;
   cross?: CheckCount;
   groups?: string[]; // names of the flow and cross checks
+  entry?: DimensionEntry; // the report's own entry, for reports scored with fixed costs
   naCaption?: string;
   naNote?: string;
 }
@@ -148,7 +149,7 @@ export const liveScoreCategories = (breakdown: BackendScanResult['score_breakdow
       .sort(([a], [b]) => known.indexOf(a) - known.indexOf(b))
       .map(([id, d]) =>
         typeof d.score === 'number'
-          ? { ...liveCategoryMeta(id), percent: d.score, correct: d.passed, total: d.items, flow: d.flow, cross: d.cross }
+          ? { ...liveCategoryMeta(id), percent: d.score, correct: d.passed, total: d.items, flow: d.flow, cross: d.cross, entry: d }
           : { ...liveCategoryMeta(id), naCaption: 'Not enough to compare', naNote: 'This paper has nothing for this check to compare.' },
       );
   }
@@ -214,7 +215,12 @@ export interface ReportRecommendation {
   action: string;
   sentences: string;
   highlight: string; // exact passage of the manuscript this finding points at
-  steps?: { where: string; sentence: string }[]; // a card with several linking sentences, each with its place
+  steps?: { where: string; sentence: string; section?: string; placement?: 'start' | 'end'; anchor?: string }[]; // a card with several linking sentences, each with its place
+  /** The "To fix" card's words: severity ("Minor: small mismatch"), heading, what is wrong and which check found it. */
+  severity?: string;
+  heading?: string;
+  description?: string;
+  foundBy?: string;
 }
 
 export const RECOMMENDATIONS: ReportRecommendation[] = [
@@ -480,6 +486,17 @@ export const isEmptyReport = (result: BackendScanResult | undefined, visibleReco
 type BackendRecommendation = NonNullable<BackendScanResult['recommendations']>[number];
 
 const CONNECTION_WHY = 'These two parts sit side by side with nothing joining them, so a reader may feel a sudden jump. One short sentence can fix that.';
+const MISSING_LINK_WHY = 'These two parts sit side by side with nothing joining them, so a reader may feel a sudden jump.';
+const MISMATCH: Record<string, string> = { Critical: 'serious mismatch', Moderate: 'mismatch', Minor: 'small mismatch' };
+
+/** The card's severity line and, when the AI quoted a contradiction, what it is and why it matters. */
+const findingOf = (result: BackendScanResult | undefined, first: BackendRecommendation) => {
+  const pair = result?.manuscript_flow?.find((p) => p.order === first.pair_order);
+  const found = result?.inconsistencies?.find((item) => item.pair_order === first.pair_order && !!item.explanation_what);
+  const severity = pair?.severity && MISMATCH[pair.severity] ? pair.severity : 'Minor';
+  const missingLink = !found && isAddGroup(first);
+  return { severity: `${severity}: ${missingLink ? 'missing link' : MISMATCH[severity]}`, what: found?.explanation_what, why: found?.explanation_why, missingLink };
+};
 
 /** Linking sentences of one pair are one card; every other recommendation is its own card. */
 const isAddGroup = (item: BackendRecommendation) => item.kind === 'add' && item.pair_order != null;
@@ -528,9 +545,15 @@ export const liveRecommendationCards = (result?: BackendScanResult): ReportRecom
   }
   return groups.map((group) => {
     const [first] = group;
+    const finding = findingOf(result, first);
     if (!isAddGroup(first)) {
       const sections = result?.manuscript_sections ?? [];
       return {
+        severity: finding.severity,
+        heading: finding.what || first.issue || `Revise ${first.section_a} and ${first.section_b}`,
+        // The issue is the heading when there is no quoted finding, so it is not repeated below it
+        description: finding.why || (finding.what ? first.issue : undefined) || undefined,
+        foundBy: first.found_by,
         id: first.recommendation_id,
         pairOrder: first.pair_order,
         tag: `${first.recommendation_priority} priority`,
@@ -546,8 +569,18 @@ export const liveRecommendationCards = (result?: BackendScanResult): ReportRecom
       };
     }
     const count = group.length;
-    const steps = group.map((item) => ({ where: `${item.placement === 'start' ? 'Start' : 'End'} of ${item.section || item.section_a}`, sentence: item.recommended_revision.trim() }));
+    const steps = group.map((item) => ({
+      where: `${item.placement === 'start' ? 'Start' : 'End'} of ${item.section || item.section_a}`,
+      sentence: item.recommended_revision.trim(),
+      section: item.section || item.section_a,
+      placement: item.placement === 'start' ? ('start' as const) : ('end' as const),
+      anchor: item.anchor_sentence?.trim() || undefined,
+    }));
     return {
+      severity: finding.severity,
+      heading: finding.what || first.issue || `Link the ${first.section_a.toLowerCase()} to your ${first.section_b.toLowerCase()}`,
+      description: finding.why || (finding.missingLink ? MISSING_LINK_WHY : first.issue) || undefined,
+      foundBy: first.found_by,
       id: first.recommendation_id,
       pairOrder: first.pair_order,
       tag: `Quick fix · add ${count} ${count === 1 ? 'sentence' : 'sentences'}`,

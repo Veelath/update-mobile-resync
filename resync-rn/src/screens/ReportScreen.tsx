@@ -65,6 +65,10 @@ import { sectionTextWithoutTables } from '../services/tableContent';
 import { saveReportPdf, shareReportPdf } from '../services/reportPdfFile';
 import { LeaveReportDialog } from '../components/LeaveReportDialog';
 import { leaveReport } from '../services/leaveReport';
+import { CheckedTab, FixCard, FixedCostDetail, FixedCostSummary } from '../components/report/ReportParts';
+import { heroLine } from '../data/reportView';
+import { fixedCost } from '../data/traceability';
+import type { BackendScanResult } from '../data/scans';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Report'>;
 type ReportView = 'report' | 'manuscript';
@@ -253,8 +257,9 @@ const CategoryDetail: React.FC<{ category: ScoreCategory; groups: CheckGroup[]; 
   );
 };
 
-const CategoryPopover: React.FC<{ category: ScoreCategory; top: number; arrowLeft: `${number}%`; onClose: () => void }> = ({
+const CategoryPopover: React.FC<{ category: ScoreCategory; result?: BackendScanResult; top: number; arrowLeft: `${number}%`; onClose: () => void }> = ({
   category: c,
+  result,
   top,
   arrowLeft,
   onClose,
@@ -282,6 +287,11 @@ const CategoryPopover: React.FC<{ category: ScoreCategory; top: number; arrowLef
       <Text style={styles.popDesc}>{c.desc}</Text>
       {pct === null ? (
         <Text style={styles.popNote}>{c.naNote}</Text>
+      ) : c.entry && fixedCost(c.entry) ? (
+        <>
+          <FixedCostSummary category={c} pct={pct} onDetail={() => setDetail(true)} />
+          <FixedCostDetail category={c} pct={pct} result={result} visible={detail} onClose={() => setDetail(false)} />
+        </>
       ) : (
         <>
           <Legend />
@@ -610,7 +620,8 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [view, sheetRec, manuscriptBlocks]);
 
   // Leaving a live report asks first (header Home, Android back, back gesture, any other route away).
-  // beforeRemove also fires for navigate('Main') because it pops Report off the root stack.
+  // Home uses popTo('Main'), which takes Report off the root stack and so fires beforeRemove. In React Navigation 7,
+  // navigate('Main') would push Home on top instead, leaving the report underneath without asking.
   const liveId = isLiveScan ? scan?.id : undefined;
   useEffect(() => {
     if (!liveId) return;
@@ -643,7 +654,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   if (scanId && (!loaded || scan?.id !== scanId || !scan?.result)) {
     return (
       <View style={[styles.page, { paddingTop: insets.top + 24, paddingHorizontal: 24 }]}>
-        <Pressable onPress={() => navigation.navigate('Main', { screen: 'Home' })} accessibilityRole="button">
+        <Pressable onPress={() => navigation.popTo('Main', { screen: 'Home' })} accessibilityRole="button">
           <Text style={styles.headerSmall}>Home</Text>
         </Pressable>
         <Text style={styles.headerTitle}>{loaded && (!scan || scan.id === scanId) ? 'Report unavailable' : 'Loading report?'}</Text>
@@ -657,7 +668,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
       <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
 
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.navigate('Main', { screen: 'Home' })} style={styles.headerBtn} accessibilityLabel="Home">
+        <Pressable onPress={() => navigation.popTo('Main', { screen: 'Home' })} style={styles.headerBtn} accessibilityLabel="Home">
           <LineIcon name="home" size={20} color={brand.ink} />
         </Pressable>
         <View style={styles.flex1}>
@@ -702,7 +713,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={styles.heroText}>
               {review.unreviewed > 0 && <Text style={styles.heroSub}>Provisional</Text>}
               <Text style={styles.heroTitle}>Overall coherence score</Text>
-              <Text style={styles.heroSub}>{isLiveScan ? formatBand(scan?.result?.score_breakdown?.band) : 'Needs revision. Average of the four categories, rounded up.'}</Text>
+              <Text style={styles.heroSub}>{isLiveScan ? heroLine(scan?.result) : 'Needs revision. Average of the four categories, rounded up.'}</Text>
             </View>
           </LinearGradient>
           {review.provisional && <Text style={styles.overall}>{review.provisional}</Text>}
@@ -740,14 +751,14 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={styles.tabs}>
               {(
                 [
-                  { key: 'recs', label: 'Recommendations', count: counts.recommendations },
-                  { key: 'clear', label: 'All clear', count: counts.all_clear },
-                  { key: 'citations', label: 'Citations', count: counts.citations },
+                  { key: 'recs', label: `To fix (${counts.recommendations})` },
+                  { key: 'clear', label: isLiveScan ? 'What we checked' : `All clear (${counts.all_clear})` },
+                  { key: 'citations', label: `Citations (${counts.citations})` },
                 ] as const
               ).map((o) => (
-                <Pressable key={o.key} onPress={() => setTab(o.key)} style={[styles.tab, tab === o.key && styles.toggleOn]}>
-                  <Text style={[styles.tabText, tab === o.key && styles.toggleTextOn]} numberOfLines={1}>
-                    {o.label} {o.count}
+                <Pressable key={o.key} onPress={() => setTab(o.key)} style={[styles.tab, tab === o.key && styles.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === o.key }}>
+                  <Text style={[styles.tabText, tab === o.key && styles.tabTextOn]} numberOfLines={1}>
+                    {o.label}
                   </Text>
                 </Pressable>
               ))}
@@ -755,19 +766,27 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
 
             {tab === 'recs' && (
               <View style={styles.panel}>
-                {groupRecommendations(recs).map((group) => (
-                  <View key={group[0].id}>
-                    {group.map((rec) => <RecommendationCard key={rec.id} rec={rec} onShow={() => showInManuscript(rec)} />)}
-                  </View>
-                ))}
-                {recs.length === 0 && small.length > 0 && <SmallIssueList title="No recommendations. The weakest connections that cost points:" items={small.slice(0, 3)} />}
+                {isLiveScan
+                  ? recs.map((rec, i) => <FixCard key={rec.id} rec={rec} index={i + 1} total={counts.recommendations} onShow={() => showInManuscript(rec)} />)
+                  : groupRecommendations(recs).map((group) => (
+                    <View key={group[0].id}>
+                      {group.map((rec) => <RecommendationCard key={rec.id} rec={rec} onShow={() => showInManuscript(rec)} />)}
+                    </View>
+                  ))}
+                {recs.length === 0 && small.length > 0 && <SmallIssueList title="Nothing to fix. The weakest connections that cost points:" items={small.slice(0, 3)} />}
+                {recs.length === 0 && small.length === 0 && isLiveScan && <Text style={styles.citeIntro}>Nothing to fix: no problem in this paper needs a change.</Text>}
               </View>
             )}
 
-            {tab === 'clear' && (
+            {tab === 'clear' && isLiveScan && (
               <View style={styles.panel}>
-                {locked && isLiveScan ? <Text style={styles.citeIntro}>Unlock the full report to see the sections with no issues.</Text> :
-                allClear.map((l) => (
+                <CheckedTab result={scan?.result} />
+              </View>
+            )}
+
+            {tab === 'clear' && !isLiveScan && (
+              <View style={styles.panel}>
+                {allClear.map((l) => (
                   <View key={`${l.from}-${l.to}`} style={styles.clearRow}>
                     <Text style={styles.clearTitle}>
                       {l.from} <Text style={styles.clearArrow}>↔</Text> {l.to}
@@ -778,7 +797,6 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
                     </View>
                   </View>
                 ))}
-                {!(locked && isLiveScan) && small.length > 0 && <SmallIssueList title="Small issues that cost points" items={small} />}
               </View>
             )}
 
@@ -815,6 +833,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
             {openCategory !== null && (
               <CategoryPopover
                 category={categories[openCategory]}
+                result={scan?.result}
                 top={GRID_TOP + rowBottoms[openCategory < 2 ? 0 : 1] + 6}
                 arrowLeft={openCategory % 2 === 0 ? '22%' : '72%'}
                 onClose={() => setOpenCategory(null)}
@@ -832,7 +851,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
 
       {loaded && view === 'report' && locked && !emptyReport && (
         <LinearGradient colors={['#F1F0FF', '#E8E7FF']} style={[styles.unlockBar, { paddingBottom: 20 + insets.bottom }]}>
-          <Text style={styles.unlockTitle}>{lockedCount} more recommendations in the full report</Text>
+          <Text style={styles.unlockTitle}>{lockedCount} more {lockedCount === 1 ? 'fix' : 'fixes'} in the full report</Text>
           <PressableScale onPress={unlockAction.onPress} style={styles.unlockBtn}>
             <LineIcon name="lock" size={18} color="#FFFFFF" />
             <Text style={styles.unlockBtnText}>{unlockAction.label}</Text>
@@ -1333,24 +1352,33 @@ const styles = StyleSheet.create({
   // Tabs
   tabs: {
     flexDirection: 'row',
-    gap: 4,
-    marginTop: 20,
-    marginHorizontal: 16,
-    padding: 4,
-    borderRadius: 14,
-    backgroundColor: '#EAE9F8',
+    marginTop: 18,
+    paddingHorizontal: 6,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: brand.line,
   },
   tab: {
-    flexGrow: 1,
-    paddingVertical: 9,
-    paddingHorizontal: 6,
-    borderRadius: 10,
+    flex: 1,
+    paddingTop: 14,
+    paddingBottom: 12,
+    paddingHorizontal: 2,
     alignItems: 'center',
+    borderBottomWidth: 2.5,
+    borderBottomColor: 'transparent',
+    marginBottom: -1,
+  },
+  tabOn: {
+    borderBottomColor: brand.primary,
   },
   tabText: {
     fontFamily: fonts.sans[700],
-    fontSize: 12.5,
+    fontSize: 13,
     color: brand.muted,
+  },
+  tabTextOn: {
+    color: brand.primary,
   },
   panel: {
     gap: 10,

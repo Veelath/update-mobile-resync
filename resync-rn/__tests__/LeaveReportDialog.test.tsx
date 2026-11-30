@@ -3,6 +3,10 @@ import renderer, { act } from 'react-test-renderer';
 import { describe, expect, it, jest } from '@jest/globals';
 import { LeaveReportDialog } from '../src/components/LeaveReportDialog';
 
+jest.mock('react-native-linear-gradient', () => 'Gradient');
+// The sheet's slide animation would outlive the test; its content is what is checked here
+jest.mock('../src/components/BottomSheet', () => ({ BottomSheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? children : null) }));
+
 const render = (busy: boolean, handlers: { onDownload?: () => void; onStay?: () => void; onLeave?: () => void } = {}) => {
   const props = { onDownload: jest.fn(), onStay: jest.fn(), onLeave: jest.fn(), ...handlers };
   let tree!: renderer.ReactTestRenderer;

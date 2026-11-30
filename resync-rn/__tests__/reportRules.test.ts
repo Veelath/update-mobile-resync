@@ -118,7 +118,7 @@ describe('liveRecommendationCards', () => {
   it('uses the singular tag for one linking sentence', () => {
     const [card] = liveRecommendationCards(withRecs([add('a3', 3, 'end', 'Scope', 'Only one.')], true));
     expect(card.tag).toBe('Quick fix · add 1 sentence');
-    expect(card.steps).toEqual([{ where: 'End of Scope', sentence: 'Only one.' }]);
+    expect(card.steps).toEqual([{ where: 'End of Scope', sentence: 'Only one.', section: 'Scope', placement: 'end' }]);
   });
 
   it('keeps an edit recommendation as its own card, unchanged', () => {
@@ -126,6 +126,26 @@ describe('liveRecommendationCards', () => {
     expect(cards).toHaveLength(1);
     expect(cards[0]).toMatchObject({ id: 'e1', tag: 'High priority', title: 'Revise methods and findings', from: 'methods', to: 'findings', sentences: 'New text.', highlight: 'Old text.' });
     expect(cards[0].steps).toBeUndefined();
+  });
+
+  it('gives each card its severity, heading, finding and where each sentence goes', () => {
+    const result = {
+      ...withRecs([{ ...add('a1', 1, 'end', 'Introduction', 'One.'), found_by: 'AI review: a linking sentence between the two parts', anchor_sentence: 'The last line of the intro.' }, add('a3', 3, 'end', 'Scope', 'Three.')], true),
+      inconsistencies: [{ pair_order: 1, section_a: 'introduction', section_b: 'rationale', explanation_what: 'The two parts name different aims', explanation_why: 'A reader cannot tell which aim the study has.' }],
+    } as BackendScanResult;
+    const [mismatch, missing] = liveRecommendationCards(result);
+    expect(mismatch).toMatchObject({
+      severity: 'Moderate: mismatch',
+      heading: 'The two parts name different aims',
+      description: 'A reader cannot tell which aim the study has.',
+      foundBy: 'AI review: a linking sentence between the two parts',
+    });
+    expect(mismatch.steps?.[0].anchor).toBe('The last line of the intro.');
+    expect(missing).toMatchObject({
+      severity: 'Minor: missing link',
+      heading: 'Link the introduction to your rationale',
+      description: 'These two parts sit side by side with nothing joining them, so a reader may feel a sudden jump.',
+    });
   });
 
   it('counts cards, not sentences, toward a locked report\'s first two', () => {
