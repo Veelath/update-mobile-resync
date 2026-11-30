@@ -1,0 +1,4510 @@
+{
+ "status": "completed",
+ "analysis_run_id": "fixture-low",
+ "user_id": "fixture-user",
+ "manuscript_id": "fixture-low-manuscript",
+ "doc_url": "LOW-expected_sections-disagree.docx",
+ "manuscript_title": "LOW-expected_sections-disagree",
+ "result_version": "v7",
+ "overall_coherence_score": 97.0,
+ "sections_analyzed": [
+  "abstract",
+  "introduction",
+  "statement of the problem",
+  "research methodology",
+  "results and discussion",
+  "summary",
+  "findings",
+  "conclusion",
+  "recommendations"
+ ],
+ "manuscript_sections": [
+  {
+   "name": "abstract",
+   "text": "This study determined the effect of weekly spaced review practice on the algebra achievement of 300 Grade 8 students from five private schools using a true experimental design with random assignment. The experimental group scored 40 points higher than the comparison group on the posttest, and the difference was significant at p < .001. The study concludes that spaced review practice more than doubles algebra achievement in every school.",
+   "display_name": "ABSTRACT",
+   "blocks": null
+  },
+  {
+   "name": "introduction",
+   "text": "School canteens in the Philippines serve food that is high in sugar and salt, and many students buy snacks instead of eating a balanced lunch. Malnutrition and obesity both affect children's health and their attendance in class. This study looks at the eating habits of students and at how canteen menus could be improved.\nTeachers have also complained about students who are sleepy in the afternoon, which they link to heavy meals at noon.",
+   "display_name": "INTRODUCTION",
+   "blocks": null
+  },
+  {
+   "name": "statement of the problem",
+   "text": "The study aimed to determine the level of job satisfaction of mathematics teachers and its relationship to the number of years of teaching experience. Specifically, it sought to answer: (1) What is the level of job satisfaction of the teachers? (2) Is there a significant relationship between job satisfaction and teaching experience?",
+   "display_name": "STATEMENT OF THE PROBLEM",
+   "blocks": null
+  },
+  {
+   "name": "research methodology",
+   "text": "Research Design. The study used a descriptive survey design. A questionnaire was given to 40 mathematics teachers from one public high school, and the answers were analyzed using frequency and percentage.\nRespondents. The respondents were 40 teachers. No students took part in the study and no tests were given.\nProcedure. The questionnaire was distributed during a faculty meeting and collected on the same day.",
+   "display_name": "RESEARCH METHODOLOGY",
+   "blocks": null
+  },
+  {
+   "name": "results and discussion",
+   "text": "Posttest scores. The students in the experimental group had a mean posttest score of 62.3 and the comparison group had a mean of 63.0. The difference was not significant (p = .81), which shows that spaced review had no effect on achievement.\nRespondents. The 1,200 students who answered the survey were mostly from Grade 10, and 70 percent of them said they were satisfied with the canteen menu.\nTeacher satisfaction. Most of the 40 teachers rated their satisfaction as high, and 90 percent had taught for less than two years.",
+   "display_name": "RESULTS AND DISCUSSION",
+   "blocks": null
+  },
+  {
+   "name": "summary",
+   "text": "This study determined the effect of a new school canteen menu on the health of Grade 5 pupils in one elementary school.",
+   "display_name": "SUMMARY",
+   "blocks": null
+  },
+  {
+   "name": "findings",
+   "text": "The results showed a significant improvement in the posttest scores of the experimental group, which was twice as high as that of the comparison group, and the improvement was the same in every school.",
+   "display_name": "FINDINGS",
+   "blocks": null
+  },
+  {
+   "name": "conclusion",
+   "text": "Based on the findings, job satisfaction of teachers has no relationship with their years of teaching, and therefore the algebra scores of Grade 8 students improved because of weekly spaced review. Teacher satisfaction was low in all schools.",
+   "display_name": "CONCLUSION",
+   "blocks": null
+  },
+  {
+   "name": "recommendations",
+   "text": "The school canteen should offer vegetables every day. The Department of Education should raise teachers' salaries and build more classrooms. Future researchers may study the effect of music on the sleep of Grade 12 students.",
+   "display_name": "RECOMMENDATIONS",
+   "blocks": null
+  }
+ ],
+ "access": {
+  "unlocked": true,
+  "unlock_cost": 1,
+  "locked_counts": {
+   "sections": 0,
+   "recommendations": 0,
+   "citations": 0
+  }
+ },
+ "manuscript_flow": [
+  {
+   "order": 1,
+   "index_a": 0,
+   "index_b": 1,
+   "adjacent": true,
+   "section_a": "abstract",
+   "section_b": "introduction",
+   "pair_weight": 0.5488401651382446,
+   "pair_score": 0.319859911998113,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 69,
+   "words_b": 74,
+   "scores": {
+    "objectives_alignment": 0.3149219751358032,
+    "methodology_fit": 0.32029926776885986,
+    "numeric_consistency": 0.45525553822517395,
+    "claim_support": 0.3243584930896759,
+    "overall_coherence": 0.34017351269721985
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [
+     {
+      "sentence": "The experimental group scored 40 points higher than the comparison group on the posttest, and the difference was significant at p < .001.",
+      "delta": 0.0435
+     },
+     {
+      "sentence": "The study concludes that spaced review practice more than doubles algebra achievement in every school.",
+      "delta": 0.0208
+     },
+     {
+      "sentence": "This study determined the effect of weekly spaced review practice on the algebra achievement of 300 Grade 8 students from five private schools using a true experimental design with random assignment.",
+      "delta": 0.0138
+     }
+    ],
+    "section_b": [
+     {
+      "sentence": "School canteens in the Philippines serve food that is high in sugar and salt, and many students buy snacks instead of eating a balanced lunch.",
+      "delta": 0.0376
+     },
+     {
+      "sentence": "Malnutrition and obesity both affect children's health and their attendance in class.",
+      "delta": 0.0135
+     }
+    ]
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"introduction\" comes right after \"abstract\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The introduction opens the study the abstract summarised.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "introduction"
+   },
+   "pair_id": "P1",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "end",
+     "text": "This study determined the effect of weekly spaced review practice on the algebra achievement of 300 Grade 8 students from five private schools using a true experimental design with random assignment. The experimental group scored 40 points higher than the comparison group on the posttest, and the difference was significant at p < .001. The study concludes that spaced review practice more than doubles algebra achievement in every school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 440
+    },
+    "section_b": {
+     "section": "introduction",
+     "part": "start",
+     "text": "School canteens in the Philippines serve food that is high in sugar and salt, and many students buy snacks instead of eating a balanced lunch. Malnutrition and obesity both affect children's health and their attendance in class. This study looks at the eating habits of students and at how canteen menus could be improved. Teachers have also complained about students who are sleepy in the afternoon, which they link to heavy meals at noon.",
+     "paragraph_start": 1,
+     "paragraph_end": 2,
+     "char_start": 0,
+     "char_end": 440
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.34, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.3149,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.3203,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.4553,
+      "kind": "flow",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.3244,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 2,
+   "index_a": 0,
+   "index_b": 2,
+   "adjacent": false,
+   "section_a": "abstract",
+   "section_b": "statement of the problem",
+   "pair_weight": 0.5638599991798401,
+   "pair_score": 0.3754844864209493,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 69,
+   "words_b": 52,
+   "scores": {
+    "objectives_alignment": 0.3762233257293701,
+    "methodology_fit": 0.37768876552581787,
+    "numeric_consistency": 0.46872231364250183,
+    "claim_support": 0.3725413680076599,
+    "overall_coherence": 0.4057675302028656
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"abstract\" is the abstract and \"statement of the problem\" is the objectives. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The abstract states the same aims as the objectives.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "objectives"
+   },
+   "pair_id": "P2",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "start",
+     "text": "This study determined the effect of weekly spaced review practice on the algebra achievement of 300 Grade 8 students from five private schools using a true experimental design with random assignment. The experimental group scored 40 points higher than the comparison group on the posttest, and the difference was significant at p < .001. The study concludes that spaced review practice more than doubles algebra achievement in every school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 440
+    },
+    "section_b": {
+     "section": "statement of the problem",
+     "part": "start",
+     "text": "The study aimed to determine the level of job satisfaction of mathematics teachers and its relationship to the number of years of teaching experience. Specifically, it sought to answer: (1) What is the level of job satisfaction of the teachers? ( 2) Is there a significant relationship between job satisfaction and teaching experience?",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 334
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.41, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.3762,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Objectives",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.3777,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Objectives",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.4687,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.3725,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Objectives",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 3,
+   "index_a": 0,
+   "index_b": 3,
+   "adjacent": false,
+   "section_a": "abstract",
+   "section_b": "research methodology",
+   "pair_weight": 0.6938281655311584,
+   "pair_score": 0.7413334548473358,
+   "numeric_applicable": true,
+   "figures_in_sections": true,
+   "words_a": 69,
+   "words_b": 64,
+   "scores": {
+    "objectives_alignment": 0.7250800728797913,
+    "methodology_fit": 0.7307620048522949,
+    "numeric_consistency": 0.7741261720657349,
+    "claim_support": 0.7353655695915222,
+    "overall_coherence": 0.7910305261611938
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"abstract\" is the abstract and \"research methodology\" is the methodology. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The abstract describes the same methods as the methodology section.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "methodology"
+   },
+   "pair_id": "P3",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "start",
+     "text": "This study determined the effect of weekly spaced review practice on the algebra achievement of 300 Grade 8 students from five private schools using a true experimental design with random assignment. The experimental group scored 40 points higher than the comparison group on the posttest, and the difference was significant at p < .001. The study concludes that spaced review practice more than doubles algebra achievement in every school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 440
+    },
+    "section_b": {
+     "section": "research methodology",
+     "part": "start",
+     "text": "Research Design. The study used a descriptive survey design. A questionnaire was given to 40 mathematics teachers from one public high school, and the answers were analyzed using frequency and percentage. Respondents. The respondents were 40 teachers. No students took part in the study and no tests were given. Procedure. The questionnaire was distributed during a faculty meeting and collected on the same day.",
+     "paragraph_start": 1,
+     "paragraph_end": 3,
+     "char_start": 0,
+     "char_end": 412
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.79, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7251,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Methodology",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7308,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Methodology",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7741,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Methodology",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 20.0,
+      "overall_points_lost": 0.0
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7354,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Methodology",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 4,
+   "index_a": 0,
+   "index_b": 4,
+   "adjacent": false,
+   "section_a": "abstract",
+   "section_b": "results and discussion",
+   "pair_weight": 0.6254316568374634,
+   "pair_score": 0.6394049972295761,
+   "numeric_applicable": true,
+   "figures_in_sections": true,
+   "words_a": 69,
+   "words_b": 90,
+   "scores": {
+    "objectives_alignment": 0.6194295883178711,
+    "methodology_fit": 0.6061508059501648,
+    "numeric_consistency": 0.706915557384491,
+    "claim_support": 0.6251240372657776,
+    "overall_coherence": 0.6971136331558228
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"abstract\" is the abstract and \"results and discussion\" is the results. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The abstract reports the same results as the results section.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "results"
+   },
+   "pair_id": "P4",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "start",
+     "text": "This study determined the effect of weekly spaced review practice on the algebra achievement of 300 Grade 8 students from five private schools using a true experimental design with random assignment. The experimental group scored 40 points higher than the comparison group on the posttest, and the difference was significant at p < .001. The study concludes that spaced review practice more than doubles algebra achievement in every school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 440
+    },
+    "section_b": {
+     "section": "results and discussion",
+     "part": "start",
+     "text": "Posttest scores. The students in the experimental group had a mean posttest score of 62.3 and the comparison group had a mean of 63.0. The difference was not significant (p = .81), which shows that spaced review had no effect on achievement. Respondents. The 1,200 students who answered the survey were mostly from Grade 10, and 70 percent of them said they were satisfied with the canteen menu. Teacher satisfaction. Most of the 40 teachers rated their satisfaction as high, and 90 percent had taught for less than two years.",
+     "paragraph_start": 1,
+     "paragraph_end": 3,
+     "char_start": 0,
+     "char_end": 526
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "This is a key far-apart pair (such as objectives and conclusion), so the AI always reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6194,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Results",
+      "group_size": 2,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6062,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Results",
+      "group_size": 2,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7069,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Results",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 20.0,
+      "overall_points_lost": 0.0
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6251,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Results",
+      "group_size": 2,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 5,
+   "index_a": 0,
+   "index_b": 5,
+   "adjacent": false,
+   "section_a": "abstract",
+   "section_b": "summary",
+   "pair_weight": 0.6136088967323303,
+   "pair_score": 0.4639403820037842,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 69,
+   "words_b": 22,
+   "scores": {
+    "objectives_alignment": 0.480594277381897,
+    "methodology_fit": 0.44524651765823364,
+    "numeric_consistency": 0.5753600001335144,
+    "claim_support": 0.4659803509712219,
+    "overall_coherence": 0.49707359075546265
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"abstract\" is the abstract and \"summary\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The abstract's conclusion matches the paper's conclusion.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P5",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "start",
+     "text": "This study determined the effect of weekly spaced review practice on the algebra achievement of 300 Grade 8 students from five private schools using a true experimental design with random assignment. The experimental group scored 40 points higher than the comparison group on the posttest, and the difference was significant at p < .001. The study concludes that spaced review practice more than doubles algebra achievement in every school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 440
+    },
+    "section_b": {
+     "section": "summary",
+     "part": "start",
+     "text": "This study determined the effect of a new school canteen menu on the health of Grade 5 pupils in one elementary school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 119
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.50, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4806,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Conclusion",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4452,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Conclusion",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.5754,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.466,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Conclusion",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 6,
+   "index_a": 0,
+   "index_b": 6,
+   "adjacent": false,
+   "section_a": "abstract",
+   "section_b": "findings",
+   "pair_weight": 0.6738138794898987,
+   "pair_score": 0.5911628603935242,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 69,
+   "words_b": 34,
+   "scores": {
+    "objectives_alignment": 0.5995888113975525,
+    "methodology_fit": 0.5875205397605896,
+    "numeric_consistency": 0.6884245276451111,
+    "claim_support": 0.5863792300224304,
+    "overall_coherence": 0.7009930610656738
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"abstract\" is the abstract and \"findings\" is the results. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The abstract reports the same results as the results section.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "results"
+   },
+   "pair_id": "P6",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "start",
+     "text": "This study determined the effect of weekly spaced review practice on the algebra achievement of 300 Grade 8 students from five private schools using a true experimental design with random assignment. The experimental group scored 40 points higher than the comparison group on the posttest, and the difference was significant at p < .001. The study concludes that spaced review practice more than doubles algebra achievement in every school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 440
+    },
+    "section_b": {
+     "section": "findings",
+     "part": "start",
+     "text": "The results showed a significant improvement in the posttest scores of the experimental group, which was twice as high as that of the comparison group, and the improvement was the same in every school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 201
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.70, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5996,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Results",
+      "represented_by": "P4"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5875,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Results",
+      "represented_by": "P4"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.6884,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5864,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Results",
+      "represented_by": "P4"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 7,
+   "index_a": 0,
+   "index_b": 7,
+   "adjacent": false,
+   "section_a": "abstract",
+   "section_b": "conclusion",
+   "pair_weight": 0.6068469285964966,
+   "pair_score": 0.5115081568559011,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 69,
+   "words_b": 38,
+   "scores": {
+    "objectives_alignment": 0.5169596076011658,
+    "methodology_fit": 0.4889032542705536,
+    "numeric_consistency": 0.5918543934822083,
+    "claim_support": 0.5286616086959839,
+    "overall_coherence": 0.5720683932304382
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"abstract\" is the abstract and \"conclusion\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The abstract's conclusion matches the paper's conclusion.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P7",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "start",
+     "text": "This study determined the effect of weekly spaced review practice on the algebra achievement of 300 Grade 8 students from five private schools using a true experimental design with random assignment. The experimental group scored 40 points higher than the comparison group on the posttest, and the difference was significant at p < .001. The study concludes that spaced review practice more than doubles algebra achievement in every school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 440
+    },
+    "section_b": {
+     "section": "conclusion",
+     "part": "start",
+     "text": "Based on the findings, job satisfaction of teachers has no relationship with their years of teaching, and therefore the algebra scores of Grade 8 students improved because of weekly spaced review. Teacher satisfaction was low in all schools.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 241
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "This is a key far-apart pair (such as objectives and conclusion), so the AI always reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.517,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Conclusion",
+      "represented_by": "P5"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4889,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Conclusion",
+      "represented_by": "P5"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.5919,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5287,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Conclusion",
+      "represented_by": "P5"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 8,
+   "index_a": 0,
+   "index_b": 8,
+   "adjacent": false,
+   "section_a": "abstract",
+   "section_b": "recommendations",
+   "pair_weight": 0.45707112550735474,
+   "pair_score": 0.26681753993034363,
+   "numeric_applicable": true,
+   "figures_in_sections": true,
+   "words_a": 69,
+   "words_b": 35,
+   "scores": {
+    "objectives_alignment": 0.2326301783323288,
+    "methodology_fit": 0.22210948169231415,
+    "numeric_consistency": 0.37434542179107666,
+    "claim_support": 0.2381850779056549,
+    "overall_coherence": 0.2442859560251236
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "subject_checked": false,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"abstract\" is the abstract and \"recommendations\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The abstract's conclusion matches the paper's conclusion.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P8",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "start",
+     "text": "This study determined the effect of weekly spaced review practice on the algebra achievement of 300 Grade 8 students from five private schools using a true experimental design with random assignment. The experimental group scored 40 points higher than the comparison group on the posttest, and the difference was significant at p < .001. The study concludes that spaced review practice more than doubles algebra achievement in every school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 440
+    },
+    "section_b": {
+     "section": "recommendations",
+     "part": "start",
+     "text": "The school canteen should offer vegetables every day. The Department of Education should raise teachers' salaries and build more classrooms. Future researchers may study the effect of music on the sleep of Grade 12 students.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 224
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.24, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2326,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Conclusion",
+      "represented_by": "P5"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2221,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Conclusion",
+      "represented_by": "P5"
+     },
+     "evidence_consistency": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.3743,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Conclusion",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 20.0,
+      "overall_points_lost": 0.0
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2382,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Conclusion",
+      "represented_by": "P5"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 9,
+   "index_a": 1,
+   "index_b": 2,
+   "adjacent": true,
+   "section_a": "introduction",
+   "section_b": "statement of the problem",
+   "pair_weight": 0.5022250413894653,
+   "pair_score": 0.2573903401692708,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 74,
+   "words_b": 52,
+   "scores": {
+    "objectives_alignment": 0.2557583749294281,
+    "methodology_fit": 0.2530183792114258,
+    "numeric_consistency": 0.34630879759788513,
+    "claim_support": 0.2633942663669586,
+    "overall_coherence": 0.25555112957954407
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [
+     {
+      "sentence": "Teachers have also complained about students who are sleepy in the afternoon, which they link to heavy meals at noon.",
+      "delta": 0.0534
+     },
+     {
+      "sentence": "Malnutrition and obesity both affect children's health and their attendance in class.",
+      "delta": 0.0079
+     }
+    ],
+    "section_b": [
+     {
+      "sentence": "2) Is there a significant relationship between job satisfaction and teaching experience?",
+      "delta": 0.0064
+     },
+     {
+      "sentence": "Specifically, it sought to answer: (1) What is the level of job satisfaction of the teachers? (",
+      "delta": 0.0036
+     }
+    ]
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [
+     {
+      "section": "introduction",
+      "placement": "end",
+      "sentence": "This leads into the next part of the study."
+     },
+     {
+      "section": "statement of the problem",
+      "placement": "start",
+      "sentence": "Building on the previous part, this section continues the study."
+     }
+    ],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "subject_checked": false,
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"statement of the problem\" comes right after \"introduction\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The objectives follow from the problem the introduction describes.",
+   "roles": {
+    "section_a": "introduction",
+    "section_b": "objectives"
+   },
+   "pair_id": "P9",
+   "compared_passages": {
+    "section_a": {
+     "section": "introduction",
+     "part": "end",
+     "text": "School canteens in the Philippines serve food that is high in sugar and salt, and many students buy snacks instead of eating a balanced lunch. Malnutrition and obesity both affect children's health and their attendance in class. This study looks at the eating habits of students and at how canteen menus could be improved. Teachers have also complained about students who are sleepy in the afternoon, which they link to heavy meals at noon.",
+     "paragraph_start": 1,
+     "paragraph_end": 2,
+     "char_start": 0,
+     "char_end": 440
+    },
+    "section_b": {
+     "section": "statement of the problem",
+     "part": "start",
+     "text": "The study aimed to determine the level of job satisfaction of mathematics teachers and its relationship to the number of years of teaching experience. Specifically, it sought to answer: (1) What is the level of job satisfaction of the teachers? ( 2) Is there a significant relationship between job satisfaction and teaching experience?",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 334
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.26, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "ai_failed",
+      "rule": "subject_not_checked",
+      "credit": 0.2558,
+      "severity": null,
+      "rating": 0.2558,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 4.3776,
+      "category_points": 1.5048,
+      "overall_points_lost": 1.0944
+     },
+     "operational_alignment": {
+      "status": "ai_failed",
+      "rule": "subject_not_checked",
+      "credit": 0.253,
+      "severity": null,
+      "rating": 0.253,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 4.3941,
+      "category_points": 1.4883,
+      "overall_points_lost": 1.0985
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.3463,
+      "kind": "flow",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "ai_failed",
+      "rule": "subject_not_checked",
+      "credit": 0.2634,
+      "severity": null,
+      "rating": 0.2634,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 4.3329,
+      "category_points": 1.5495,
+      "overall_points_lost": 1.0832
+     }
+    },
+    "points_lost": 3.2761
+   }
+  },
+  {
+   "order": 10,
+   "index_a": 1,
+   "index_b": 5,
+   "adjacent": false,
+   "section_a": "introduction",
+   "section_b": "summary",
+   "pair_weight": 0.6805565357208252,
+   "pair_score": 0.6877306898434957,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 74,
+   "words_b": 22,
+   "scores": {
+    "objectives_alignment": 0.681046724319458,
+    "methodology_fit": 0.6604839563369751,
+    "numeric_consistency": 0.7267980575561523,
+    "claim_support": 0.721661388874054,
+    "overall_coherence": 0.7562168836593628
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"introduction\" is the introduction and \"summary\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusion answers the problem raised in the introduction.",
+   "roles": {
+    "section_a": "introduction",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P10",
+   "compared_passages": {
+    "section_a": {
+     "section": "introduction",
+     "part": "start",
+     "text": "School canteens in the Philippines serve food that is high in sugar and salt, and many students buy snacks instead of eating a balanced lunch. Malnutrition and obesity both affect children's health and their attendance in class. This study looks at the eating habits of students and at how canteen menus could be improved. Teachers have also complained about students who are sleepy in the afternoon, which they link to heavy meals at noon.",
+     "paragraph_start": 1,
+     "paragraph_end": 2,
+     "char_start": 0,
+     "char_end": 440
+    },
+    "section_b": {
+     "section": "summary",
+     "part": "start",
+     "text": "This study determined the effect of a new school canteen menu on the health of Grade 5 pupils in one elementary school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 119
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.76, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.681,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Introduction",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6605,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Introduction",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.7268,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7217,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Introduction",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 11,
+   "index_a": 1,
+   "index_b": 7,
+   "adjacent": false,
+   "section_a": "introduction",
+   "section_b": "conclusion",
+   "pair_weight": 0.5092025399208069,
+   "pair_score": 0.32549232244491577,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 74,
+   "words_b": 38,
+   "scores": {
+    "objectives_alignment": 0.31364569067955017,
+    "methodology_fit": 0.31411975622177124,
+    "numeric_consistency": 0.4426093101501465,
+    "claim_support": 0.3487115204334259,
+    "overall_coherence": 0.3618844151496887
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"introduction\" is the introduction and \"conclusion\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusion answers the problem raised in the introduction.",
+   "roles": {
+    "section_a": "introduction",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P11",
+   "compared_passages": {
+    "section_a": {
+     "section": "introduction",
+     "part": "start",
+     "text": "School canteens in the Philippines serve food that is high in sugar and salt, and many students buy snacks instead of eating a balanced lunch. Malnutrition and obesity both affect children's health and their attendance in class. This study looks at the eating habits of students and at how canteen menus could be improved. Teachers have also complained about students who are sleepy in the afternoon, which they link to heavy meals at noon.",
+     "paragraph_start": 1,
+     "paragraph_end": 2,
+     "char_start": 0,
+     "char_end": 440
+    },
+    "section_b": {
+     "section": "conclusion",
+     "part": "start",
+     "text": "Based on the findings, job satisfaction of teachers has no relationship with their years of teaching, and therefore the algebra scores of Grade 8 students improved because of weekly spaced review. Teacher satisfaction was low in all schools.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 241
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "This is a key far-apart pair (such as objectives and conclusion), so the AI always reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.3136,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Introduction",
+      "represented_by": "P10"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.3141,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Introduction",
+      "represented_by": "P10"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.4426,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.3487,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Introduction",
+      "represented_by": "P10"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 12,
+   "index_a": 1,
+   "index_b": 8,
+   "adjacent": false,
+   "section_a": "introduction",
+   "section_b": "recommendations",
+   "pair_weight": 0.5192673206329346,
+   "pair_score": 0.35995755592981976,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 74,
+   "words_b": 35,
+   "scores": {
+    "objectives_alignment": 0.3685154616832733,
+    "methodology_fit": 0.33038419485092163,
+    "numeric_consistency": 0.494152307510376,
+    "claim_support": 0.3809730112552643,
+    "overall_coherence": 0.4026496112346649
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"introduction\" is the introduction and \"recommendations\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusion answers the problem raised in the introduction.",
+   "roles": {
+    "section_a": "introduction",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P12",
+   "compared_passages": {
+    "section_a": {
+     "section": "introduction",
+     "part": "start",
+     "text": "School canteens in the Philippines serve food that is high in sugar and salt, and many students buy snacks instead of eating a balanced lunch. Malnutrition and obesity both affect children's health and their attendance in class. This study looks at the eating habits of students and at how canteen menus could be improved. Teachers have also complained about students who are sleepy in the afternoon, which they link to heavy meals at noon.",
+     "paragraph_start": 1,
+     "paragraph_end": 2,
+     "char_start": 0,
+     "char_end": 440
+    },
+    "section_b": {
+     "section": "recommendations",
+     "part": "start",
+     "text": "The school canteen should offer vegetables every day. The Department of Education should raise teachers' salaries and build more classrooms. Future researchers may study the effect of music on the sleep of Grade 12 students.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 224
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.40, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.3685,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Introduction",
+      "represented_by": "P10"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.3304,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Introduction",
+      "represented_by": "P10"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.4942,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.381,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Introduction",
+      "represented_by": "P10"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 13,
+   "index_a": 2,
+   "index_b": 3,
+   "adjacent": true,
+   "section_a": "statement of the problem",
+   "section_b": "research methodology",
+   "pair_weight": 0.7362629771232605,
+   "pair_score": 0.7930010557174683,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 52,
+   "words_b": 64,
+   "scores": {
+    "objectives_alignment": 0.7856847047805786,
+    "methodology_fit": 0.7924415469169617,
+    "numeric_consistency": 0.8413046002388,
+    "claim_support": 0.8008769154548645,
+    "overall_coherence": 0.8538163900375366
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"research methodology\" comes right after \"statement of the problem\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The methodology sets out how the objectives will be met.",
+   "roles": {
+    "section_a": "objectives",
+    "section_b": "methodology"
+   },
+   "pair_id": "P13",
+   "compared_passages": {
+    "section_a": {
+     "section": "statement of the problem",
+     "part": "end",
+     "text": "The study aimed to determine the level of job satisfaction of mathematics teachers and its relationship to the number of years of teaching experience. Specifically, it sought to answer: (1) What is the level of job satisfaction of the teachers? ( 2) Is there a significant relationship between job satisfaction and teaching experience?",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 334
+    },
+    "section_b": {
+     "section": "research methodology",
+     "part": "start",
+     "text": "Research Design. The study used a descriptive survey design. A questionnaire was given to 40 mathematics teachers from one public high school, and the answers were analyzed using frequency and percentage. Respondents. The respondents were 40 teachers. No students took part in the study and no tests were given. Procedure. The questionnaire was distributed during a faculty meeting and collected on the same day.",
+     "paragraph_start": 1,
+     "paragraph_end": 3,
+     "char_start": 0,
+     "char_end": 412
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.85, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7857,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7924,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.8413,
+      "kind": "flow",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.8009,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 14,
+   "index_a": 2,
+   "index_b": 4,
+   "adjacent": false,
+   "section_a": "statement of the problem",
+   "section_b": "results and discussion",
+   "pair_weight": 0.5975139737129211,
+   "pair_score": 0.5916272401809692,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 52,
+   "words_b": 90,
+   "scores": {
+    "objectives_alignment": 0.5799785256385803,
+    "methodology_fit": 0.5872271656990051,
+    "numeric_consistency": 0.6926941871643066,
+    "claim_support": 0.6076760292053223,
+    "overall_coherence": 0.6615346074104309
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"statement of the problem\" is the objectives and \"results and discussion\" is the results. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The results report on each objective the paper set.",
+   "roles": {
+    "section_a": "objectives",
+    "section_b": "results"
+   },
+   "pair_id": "P14",
+   "compared_passages": {
+    "section_a": {
+     "section": "statement of the problem",
+     "part": "start",
+     "text": "The study aimed to determine the level of job satisfaction of mathematics teachers and its relationship to the number of years of teaching experience. Specifically, it sought to answer: (1) What is the level of job satisfaction of the teachers? ( 2) Is there a significant relationship between job satisfaction and teaching experience?",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 334
+    },
+    "section_b": {
+     "section": "results and discussion",
+     "part": "start",
+     "text": "Posttest scores. The students in the experimental group had a mean posttest score of 62.3 and the comparison group had a mean of 63.0. The difference was not significant (p = .81), which shows that spaced review had no effect on achievement. Respondents. The 1,200 students who answered the survey were mostly from Grade 10, and 70 percent of them said they were satisfied with the canteen menu. Teacher satisfaction. Most of the 40 teachers rated their satisfaction as high, and 90 percent had taught for less than two years.",
+     "paragraph_start": 1,
+     "paragraph_end": 3,
+     "char_start": 0,
+     "char_end": 526
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "This is a key far-apart pair (such as objectives and conclusion), so the AI always reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.58,
+      "kind": "cross",
+      "counted": true,
+      "group": "Objectives vs Results",
+      "group_size": 2,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5872,
+      "kind": "cross",
+      "counted": true,
+      "group": "Objectives vs Results",
+      "group_size": 2,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.6927,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6077,
+      "kind": "cross",
+      "counted": true,
+      "group": "Objectives vs Results",
+      "group_size": 2,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 15,
+   "index_a": 2,
+   "index_b": 5,
+   "adjacent": false,
+   "section_a": "statement of the problem",
+   "section_b": "summary",
+   "pair_weight": 0.602645993232727,
+   "pair_score": 0.43222445249557495,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 52,
+   "words_b": 22,
+   "scores": {
+    "objectives_alignment": 0.4345288574695587,
+    "methodology_fit": 0.4076750576496124,
+    "numeric_consistency": 0.5524104833602905,
+    "claim_support": 0.4544694423675537,
+    "overall_coherence": 0.4459457993507385
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"statement of the problem\" is the objectives and \"summary\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusion answers the objectives the paper set out.",
+   "roles": {
+    "section_a": "objectives",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P15",
+   "compared_passages": {
+    "section_a": {
+     "section": "statement of the problem",
+     "part": "start",
+     "text": "The study aimed to determine the level of job satisfaction of mathematics teachers and its relationship to the number of years of teaching experience. Specifically, it sought to answer: (1) What is the level of job satisfaction of the teachers? ( 2) Is there a significant relationship between job satisfaction and teaching experience?",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 334
+    },
+    "section_b": {
+     "section": "summary",
+     "part": "start",
+     "text": "This study determined the effect of a new school canteen menu on the health of Grade 5 pupils in one elementary school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 119
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.45, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4345,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Objectives",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4077,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Objectives",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.5524,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4545,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Objectives",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 16,
+   "index_a": 2,
+   "index_b": 6,
+   "adjacent": false,
+   "section_a": "statement of the problem",
+   "section_b": "findings",
+   "pair_weight": 0.6525478959083557,
+   "pair_score": 0.6042039394378662,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 52,
+   "words_b": 34,
+   "scores": {
+    "objectives_alignment": 0.6007233262062073,
+    "methodology_fit": 0.5989866256713867,
+    "numeric_consistency": 0.6889720559120178,
+    "claim_support": 0.6129018664360046,
+    "overall_coherence": 0.6754756569862366
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"statement of the problem\" is the objectives and \"findings\" is the results. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The results report on each objective the paper set.",
+   "roles": {
+    "section_a": "objectives",
+    "section_b": "results"
+   },
+   "pair_id": "P16",
+   "compared_passages": {
+    "section_a": {
+     "section": "statement of the problem",
+     "part": "start",
+     "text": "The study aimed to determine the level of job satisfaction of mathematics teachers and its relationship to the number of years of teaching experience. Specifically, it sought to answer: (1) What is the level of job satisfaction of the teachers? ( 2) Is there a significant relationship between job satisfaction and teaching experience?",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 334
+    },
+    "section_b": {
+     "section": "findings",
+     "part": "start",
+     "text": "The results showed a significant improvement in the posttest scores of the experimental group, which was twice as high as that of the comparison group, and the improvement was the same in every school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 201
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.68, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6007,
+      "kind": "cross",
+      "counted": false,
+      "group": "Objectives vs Results",
+      "represented_by": "P14"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.599,
+      "kind": "cross",
+      "counted": false,
+      "group": "Objectives vs Results",
+      "represented_by": "P14"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.689,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6129,
+      "kind": "cross",
+      "counted": false,
+      "group": "Objectives vs Results",
+      "represented_by": "P14"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 17,
+   "index_a": 2,
+   "index_b": 7,
+   "adjacent": false,
+   "section_a": "statement of the problem",
+   "section_b": "conclusion",
+   "pair_weight": 0.6412436962127686,
+   "pair_score": 0.6632814606030782,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 52,
+   "words_b": 38,
+   "scores": {
+    "objectives_alignment": 0.6494889259338379,
+    "methodology_fit": 0.653925359249115,
+    "numeric_consistency": 0.7336623668670654,
+    "claim_support": 0.6864300966262817,
+    "overall_coherence": 0.7249945998191833
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"statement of the problem\" is the objectives and \"conclusion\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusion answers the objectives the paper set out.",
+   "roles": {
+    "section_a": "objectives",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P17",
+   "compared_passages": {
+    "section_a": {
+     "section": "statement of the problem",
+     "part": "start",
+     "text": "The study aimed to determine the level of job satisfaction of mathematics teachers and its relationship to the number of years of teaching experience. Specifically, it sought to answer: (1) What is the level of job satisfaction of the teachers? ( 2) Is there a significant relationship between job satisfaction and teaching experience?",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 334
+    },
+    "section_b": {
+     "section": "conclusion",
+     "part": "start",
+     "text": "Based on the findings, job satisfaction of teachers has no relationship with their years of teaching, and therefore the algebra scores of Grade 8 students improved because of weekly spaced review. Teacher satisfaction was low in all schools.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 241
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "This is a key far-apart pair (such as objectives and conclusion), so the AI always reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6495,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Objectives",
+      "represented_by": "P15"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6539,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Objectives",
+      "represented_by": "P15"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.7337,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6864,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Objectives",
+      "represented_by": "P15"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 18,
+   "index_a": 2,
+   "index_b": 8,
+   "adjacent": false,
+   "section_a": "statement of the problem",
+   "section_b": "recommendations",
+   "pair_weight": 0.4730302691459656,
+   "pair_score": 0.2540866782267888,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 52,
+   "words_b": 35,
+   "scores": {
+    "objectives_alignment": 0.25219687819480896,
+    "methodology_fit": 0.22540326416492462,
+    "numeric_consistency": 0.4394780695438385,
+    "claim_support": 0.28465989232063293,
+    "overall_coherence": 0.2728608548641205
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "subject_checked": false,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"statement of the problem\" is the objectives and \"recommendations\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusion answers the objectives the paper set out.",
+   "roles": {
+    "section_a": "objectives",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P18",
+   "compared_passages": {
+    "section_a": {
+     "section": "statement of the problem",
+     "part": "start",
+     "text": "The study aimed to determine the level of job satisfaction of mathematics teachers and its relationship to the number of years of teaching experience. Specifically, it sought to answer: (1) What is the level of job satisfaction of the teachers? ( 2) Is there a significant relationship between job satisfaction and teaching experience?",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 334
+    },
+    "section_b": {
+     "section": "recommendations",
+     "part": "start",
+     "text": "The school canteen should offer vegetables every day. The Department of Education should raise teachers' salaries and build more classrooms. Future researchers may study the effect of music on the sleep of Grade 12 students.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 224
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.27, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2522,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Objectives",
+      "represented_by": "P15"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2254,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Objectives",
+      "represented_by": "P15"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.4395,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2847,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Objectives",
+      "represented_by": "P15"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 19,
+   "index_a": 3,
+   "index_b": 4,
+   "adjacent": true,
+   "section_a": "research methodology",
+   "section_b": "results and discussion",
+   "pair_weight": 0.6349334716796875,
+   "pair_score": 0.6901739835739136,
+   "numeric_applicable": true,
+   "figures_in_sections": true,
+   "words_a": 64,
+   "words_b": 90,
+   "scores": {
+    "objectives_alignment": 0.6686602830886841,
+    "methodology_fit": 0.657589316368103,
+    "numeric_consistency": 0.7515791654586792,
+    "claim_support": 0.682867169380188,
+    "overall_coherence": 0.7379976511001587
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"results and discussion\" comes right after \"research methodology\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The results follow from the methods just described.",
+   "roles": {
+    "section_a": "methodology",
+    "section_b": "results"
+   },
+   "pair_id": "P19",
+   "compared_passages": {
+    "section_a": {
+     "section": "research methodology",
+     "part": "end",
+     "text": "Research Design. The study used a descriptive survey design. A questionnaire was given to 40 mathematics teachers from one public high school, and the answers were analyzed using frequency and percentage. Respondents. The respondents were 40 teachers. No students took part in the study and no tests were given. Procedure. The questionnaire was distributed during a faculty meeting and collected on the same day.",
+     "paragraph_start": 1,
+     "paragraph_end": 3,
+     "char_start": 0,
+     "char_end": 412
+    },
+    "section_b": {
+     "section": "results and discussion",
+     "part": "start",
+     "text": "Posttest scores. The students in the experimental group had a mean posttest score of 62.3 and the comparison group had a mean of 63.0. The difference was not significant (p = .81), which shows that spaced review had no effect on achievement. Respondents. The 1,200 students who answered the survey were mostly from Grade 10, and 70 percent of them said they were satisfied with the canteen menu. Teacher satisfaction. Most of the 40 teachers rated their satisfaction as high, and 90 percent had taught for less than two years.",
+     "paragraph_start": 1,
+     "paragraph_end": 3,
+     "char_start": 0,
+     "char_end": 526
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.74, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6687,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6576,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7516,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 20.0,
+      "overall_points_lost": 0.0
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6829,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 20,
+   "index_a": 3,
+   "index_b": 5,
+   "adjacent": false,
+   "section_a": "research methodology",
+   "section_b": "summary",
+   "pair_weight": 0.6246016621589661,
+   "pair_score": 0.49687933921813965,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 64,
+   "words_b": 22,
+   "scores": {
+    "objectives_alignment": 0.5279988646507263,
+    "methodology_fit": 0.45511293411254883,
+    "numeric_consistency": 0.5967696905136108,
+    "claim_support": 0.5075262188911438,
+    "overall_coherence": 0.49824976921081543
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"research methodology\" is the methodology and \"summary\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusions are supported by the methods that were used.",
+   "roles": {
+    "section_a": "methodology",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P20",
+   "compared_passages": {
+    "section_a": {
+     "section": "research methodology",
+     "part": "start",
+     "text": "Research Design. The study used a descriptive survey design. A questionnaire was given to 40 mathematics teachers from one public high school, and the answers were analyzed using frequency and percentage. Respondents. The respondents were 40 teachers. No students took part in the study and no tests were given. Procedure. The questionnaire was distributed during a faculty meeting and collected on the same day.",
+     "paragraph_start": 1,
+     "paragraph_end": 3,
+     "char_start": 0,
+     "char_end": 412
+    },
+    "section_b": {
+     "section": "summary",
+     "part": "start",
+     "text": "This study determined the effect of a new school canteen menu on the health of Grade 5 pupils in one elementary school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 119
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.50, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.528,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Methodology",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4551,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Methodology",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.5968,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5075,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Methodology",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 21,
+   "index_a": 3,
+   "index_b": 6,
+   "adjacent": false,
+   "section_a": "research methodology",
+   "section_b": "findings",
+   "pair_weight": 0.6791020631790161,
+   "pair_score": 0.6351556976636251,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 64,
+   "words_b": 34,
+   "scores": {
+    "objectives_alignment": 0.6460813879966736,
+    "methodology_fit": 0.6164201498031616,
+    "numeric_consistency": 0.7146204710006714,
+    "claim_support": 0.64296555519104,
+    "overall_coherence": 0.7030605673789978
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"research methodology\" is the methodology and \"findings\" is the results. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The results come from the methods described: the same design, participants, instruments and analysis.",
+   "roles": {
+    "section_a": "methodology",
+    "section_b": "results"
+   },
+   "pair_id": "P21",
+   "compared_passages": {
+    "section_a": {
+     "section": "research methodology",
+     "part": "start",
+     "text": "Research Design. The study used a descriptive survey design. A questionnaire was given to 40 mathematics teachers from one public high school, and the answers were analyzed using frequency and percentage. Respondents. The respondents were 40 teachers. No students took part in the study and no tests were given. Procedure. The questionnaire was distributed during a faculty meeting and collected on the same day.",
+     "paragraph_start": 1,
+     "paragraph_end": 3,
+     "char_start": 0,
+     "char_end": 412
+    },
+    "section_b": {
+     "section": "findings",
+     "part": "start",
+     "text": "The results showed a significant improvement in the posttest scores of the experimental group, which was twice as high as that of the comparison group, and the improvement was the same in every school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 201
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.70, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6461,
+      "kind": "cross",
+      "counted": true,
+      "group": "Methodology vs Results",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6164,
+      "kind": "cross",
+      "counted": true,
+      "group": "Methodology vs Results",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.7146,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.643,
+      "kind": "cross",
+      "counted": true,
+      "group": "Methodology vs Results",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 22,
+   "index_a": 3,
+   "index_b": 7,
+   "adjacent": false,
+   "section_a": "research methodology",
+   "section_b": "conclusion",
+   "pair_weight": 0.6316351294517517,
+   "pair_score": 0.5750711957613627,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 64,
+   "words_b": 38,
+   "scores": {
+    "objectives_alignment": 0.5711562037467957,
+    "methodology_fit": 0.5585324764251709,
+    "numeric_consistency": 0.6712548732757568,
+    "claim_support": 0.5955249071121216,
+    "overall_coherence": 0.6214442849159241
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"research methodology\" is the methodology and \"conclusion\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusions are supported by the methods that were used.",
+   "roles": {
+    "section_a": "methodology",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P22",
+   "compared_passages": {
+    "section_a": {
+     "section": "research methodology",
+     "part": "start",
+     "text": "Research Design. The study used a descriptive survey design. A questionnaire was given to 40 mathematics teachers from one public high school, and the answers were analyzed using frequency and percentage. Respondents. The respondents were 40 teachers. No students took part in the study and no tests were given. Procedure. The questionnaire was distributed during a faculty meeting and collected on the same day.",
+     "paragraph_start": 1,
+     "paragraph_end": 3,
+     "char_start": 0,
+     "char_end": 412
+    },
+    "section_b": {
+     "section": "conclusion",
+     "part": "start",
+     "text": "Based on the findings, job satisfaction of teachers has no relationship with their years of teaching, and therefore the algebra scores of Grade 8 students improved because of weekly spaced review. Teacher satisfaction was low in all schools.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 241
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "This is a key far-apart pair (such as objectives and conclusion), so the AI always reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5712,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Methodology",
+      "represented_by": "P20"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5585,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Methodology",
+      "represented_by": "P20"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.6713,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5955,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Methodology",
+      "represented_by": "P20"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 23,
+   "index_a": 3,
+   "index_b": 8,
+   "adjacent": false,
+   "section_a": "research methodology",
+   "section_b": "recommendations",
+   "pair_weight": 0.4726327955722809,
+   "pair_score": 0.29844702780246735,
+   "numeric_applicable": true,
+   "figures_in_sections": true,
+   "words_a": 64,
+   "words_b": 35,
+   "scores": {
+    "objectives_alignment": 0.2746063768863678,
+    "methodology_fit": 0.22868633270263672,
+    "numeric_consistency": 0.42979830503463745,
+    "claim_support": 0.2606970965862274,
+    "overall_coherence": 0.2554985284805298
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "subject_checked": false,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"research methodology\" is the methodology and \"recommendations\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusions are supported by the methods that were used.",
+   "roles": {
+    "section_a": "methodology",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P23",
+   "compared_passages": {
+    "section_a": {
+     "section": "research methodology",
+     "part": "start",
+     "text": "Research Design. The study used a descriptive survey design. A questionnaire was given to 40 mathematics teachers from one public high school, and the answers were analyzed using frequency and percentage. Respondents. The respondents were 40 teachers. No students took part in the study and no tests were given. Procedure. The questionnaire was distributed during a faculty meeting and collected on the same day.",
+     "paragraph_start": 1,
+     "paragraph_end": 3,
+     "char_start": 0,
+     "char_end": 412
+    },
+    "section_b": {
+     "section": "recommendations",
+     "part": "start",
+     "text": "The school canteen should offer vegetables every day. The Department of Education should raise teachers' salaries and build more classrooms. Future researchers may study the effect of music on the sleep of Grade 12 students.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 224
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.26, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2746,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Methodology",
+      "represented_by": "P20"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2287,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Methodology",
+      "represented_by": "P20"
+     },
+     "evidence_consistency": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4298,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Methodology",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 20.0,
+      "overall_points_lost": 0.0
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2607,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Methodology",
+      "represented_by": "P20"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 24,
+   "index_a": 4,
+   "index_b": 5,
+   "adjacent": true,
+   "section_a": "results and discussion",
+   "section_b": "summary",
+   "pair_weight": 0.5808635354042053,
+   "pair_score": 0.4410964250564575,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 90,
+   "words_b": 22,
+   "scores": {
+    "objectives_alignment": 0.4413530230522156,
+    "methodology_fit": 0.4233958423137665,
+    "numeric_consistency": 0.5345516800880432,
+    "claim_support": 0.4585404098033905,
+    "overall_coherence": 0.4659757912158966
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [
+     {
+      "sentence": "Most of the 40 teachers rated their satisfaction as high, and 90 percent had taught for less than two years.",
+      "delta": 0.0241
+     },
+     {
+      "sentence": "Posttest scores.",
+      "delta": 0.0087
+     }
+    ],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"summary\" comes right after \"results and discussion\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The conclusion follows from the results just reported.",
+   "roles": {
+    "section_a": "results",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P24",
+   "compared_passages": {
+    "section_a": {
+     "section": "results and discussion",
+     "part": "end",
+     "text": "Posttest scores. The students in the experimental group had a mean posttest score of 62.3 and the comparison group had a mean of 63.0. The difference was not significant (p = .81), which shows that spaced review had no effect on achievement. Respondents. The 1,200 students who answered the survey were mostly from Grade 10, and 70 percent of them said they were satisfied with the canteen menu. Teacher satisfaction. Most of the 40 teachers rated their satisfaction as high, and 90 percent had taught for less than two years.",
+     "paragraph_start": 1,
+     "paragraph_end": 3,
+     "char_start": 0,
+     "char_end": 526
+    },
+    "section_b": {
+     "section": "summary",
+     "part": "start",
+     "text": "This study determined the effect of a new school canteen menu on the health of Grade 5 pupils in one elementary school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 119
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.47, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4414,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4234,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.5346,
+      "kind": "flow",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4585,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 25,
+   "index_a": 5,
+   "index_b": 6,
+   "adjacent": true,
+   "section_a": "summary",
+   "section_b": "findings",
+   "pair_weight": 0.6044378280639648,
+   "pair_score": 0.5136926372845968,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 22,
+   "words_b": 34,
+   "scores": {
+    "objectives_alignment": 0.524401843547821,
+    "methodology_fit": 0.5069946646690369,
+    "numeric_consistency": 0.5917275547981262,
+    "claim_support": 0.5096814036369324,
+    "overall_coherence": 0.5389153361320496
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"findings\" comes right after \"summary\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The second section continues from where the first one ends, without a gap or contradiction in aims, methods, claims or figures.",
+   "roles": {
+    "section_a": "conclusion",
+    "section_b": "results"
+   },
+   "pair_id": "P25",
+   "compared_passages": {
+    "section_a": {
+     "section": "summary",
+     "part": "end",
+     "text": "This study determined the effect of a new school canteen menu on the health of Grade 5 pupils in one elementary school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 119
+    },
+    "section_b": {
+     "section": "findings",
+     "part": "start",
+     "text": "The results showed a significant improvement in the posttest scores of the experimental group, which was twice as high as that of the comparison group, and the improvement was the same in every school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 201
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.54, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5244,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.507,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.5917,
+      "kind": "flow",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5097,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 26,
+   "index_a": 6,
+   "index_b": 7,
+   "adjacent": true,
+   "section_a": "findings",
+   "section_b": "conclusion",
+   "pair_weight": 0.5725361108779907,
+   "pair_score": 0.4754147231578827,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 34,
+   "words_b": 38,
+   "scores": {
+    "objectives_alignment": 0.47781604528427124,
+    "methodology_fit": 0.4660889804363251,
+    "numeric_consistency": 0.571772575378418,
+    "claim_support": 0.48233914375305176,
+    "overall_coherence": 0.5155800580978394
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": [
+     {
+      "sentence": "Teacher satisfaction was low in all schools.",
+      "delta": 0.0026
+     }
+    ]
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"conclusion\" comes right after \"findings\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The conclusion follows from the results just reported.",
+   "roles": {
+    "section_a": "results",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P26",
+   "compared_passages": {
+    "section_a": {
+     "section": "findings",
+     "part": "end",
+     "text": "The results showed a significant improvement in the posttest scores of the experimental group, which was twice as high as that of the comparison group, and the improvement was the same in every school.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 201
+    },
+    "section_b": {
+     "section": "conclusion",
+     "part": "start",
+     "text": "Based on the findings, job satisfaction of teachers has no relationship with their years of teaching, and therefore the algebra scores of Grade 8 students improved because of weekly spaced review. Teacher satisfaction was low in all schools.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 241
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.52, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4778,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4661,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.5718,
+      "kind": "flow",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4823,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 27,
+   "index_a": 7,
+   "index_b": 8,
+   "adjacent": true,
+   "section_a": "conclusion",
+   "section_b": "recommendations",
+   "pair_weight": 0.45597389340400696,
+   "pair_score": 0.2766612122456233,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 38,
+   "words_b": 35,
+   "scores": {
+    "objectives_alignment": 0.2683635652065277,
+    "methodology_fit": 0.24953271448612213,
+    "numeric_consistency": 0.45558875799179077,
+    "claim_support": 0.31208735704421997,
+    "overall_coherence": 0.32157135009765625
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [
+     {
+      "sentence": "Teacher satisfaction was low in all schools.",
+      "delta": 0.0032
+     }
+    ],
+    "section_b": [
+     {
+      "sentence": "The school canteen should offer vegetables every day.",
+      "delta": 0.0311
+     }
+    ]
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": {
+    "severity": "None",
+    "failed_dimension": "none",
+    "coherence_scores": {},
+    "link_summary": "The two parts follow on from each other.",
+    "also_failed": {},
+    "comparison": {
+     "a_says": "",
+     "b_says": ""
+    },
+    "highlighted_inconsistencies": [],
+    "recommendations": [],
+    "reference_list": [],
+    "bridges": [],
+    "severity_rule": "None: No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+   },
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"recommendations\" comes right after \"conclusion\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The second section continues from where the first one ends, without a gap or contradiction in aims, methods, claims or figures.",
+   "roles": {
+    "section_a": "conclusion",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P27",
+   "compared_passages": {
+    "section_a": {
+     "section": "conclusion",
+     "part": "end",
+     "text": "Based on the findings, job satisfaction of teachers has no relationship with their years of teaching, and therefore the algebra scores of Grade 8 students improved because of weekly spaced review. Teacher satisfaction was low in all schools.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 241
+    },
+    "section_b": {
+     "section": "recommendations",
+     "part": "start",
+     "text": "The school canteen should offer vegetables every day. The Department of Education should raise teachers' salaries and build more classrooms. Future researchers may study the effect of music on the sleep of Grade 12 students.",
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 224
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.32, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2684,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2495,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.4556,
+      "kind": "flow",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.3121,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  }
+ ],
+ "inconsistencies_found": 0,
+ "inconsistencies": [],
+ "recommendations": [
+  {
+   "recommendation_id": "17a6bca5-4427-45f5-ab8d-d50783b3a3c0",
+   "id": "r-9-1",
+   "section_a": "introduction",
+   "section_b": "statement of the problem",
+   "pair_order": 9,
+   "original_sentence": null,
+   "issue": "",
+   "kind": "add",
+   "found_by": "AI review: a linking sentence between the two parts",
+   "placement": "end",
+   "anchor_sentence": "Teachers have also complained about students who are sleepy in the afternoon, which they link to heavy meals at noon.",
+   "section": "introduction",
+   "category": "methodology",
+   "title": "Link \"introduction\" to \"statement of the problem\"",
+   "severity": "Suggestion",
+   "sections": [
+    "introduction",
+    "statement of the problem"
+   ],
+   "problem": "",
+   "why_it_matters": "A clear link between neighbouring sections helps the reader follow the argument. Without it, Logical Support loses 3 points.",
+   "action": "Add the suggested sentence after the last sentence of \"introduction\".",
+   "passages": [
+    {
+     "role": "anchor",
+     "section": "introduction",
+     "text": "Teachers have also complained about students who are sleepy in the afternoon, which they link to heavy meals at noon.",
+     "paragraph": 2,
+     "char_start": 323,
+     "char_end": 440
+    }
+   ],
+   "recommended_revision": "This leads into the next part of the study.",
+   "recommendation_text": "This leads into the next part of the study.",
+   "recommendation_priority": "High",
+   "target_section_name": "introduction"
+  },
+  {
+   "recommendation_id": "a1f34661-7740-45dd-bec5-5dbc8b2446c2",
+   "id": "r-9-2",
+   "section_a": "introduction",
+   "section_b": "statement of the problem",
+   "pair_order": 9,
+   "original_sentence": null,
+   "issue": "",
+   "kind": "add",
+   "found_by": "AI review: a linking sentence between the two parts",
+   "placement": "start",
+   "anchor_sentence": "The study aimed to determine the level of job satisfaction of mathematics teachers and its relationship to the number of years of teaching experience.",
+   "section": "statement of the problem",
+   "category": "methodology",
+   "title": "Link \"introduction\" to \"statement of the problem\"",
+   "severity": "Suggestion",
+   "sections": [
+    "introduction",
+    "statement of the problem"
+   ],
+   "problem": "",
+   "why_it_matters": "A clear link between neighbouring sections helps the reader follow the argument. Without it, Logical Support loses 3 points.",
+   "action": "Add the suggested sentence before the first sentence of \"statement of the problem\".",
+   "passages": [
+    {
+     "role": "anchor",
+     "section": "statement of the problem",
+     "text": "The study aimed to determine the level of job satisfaction of mathematics teachers and its relationship to the number of years of teaching experience.",
+     "paragraph": 1,
+     "char_start": 0,
+     "char_end": 150
+    }
+   ],
+   "recommended_revision": "Building on the previous part, this section continues the study.",
+   "recommendation_text": "Building on the previous part, this section continues the study.",
+   "recommendation_priority": "High",
+   "target_section_name": "statement of the problem"
+  }
+ ],
+ "ai_synthesis": {
+  "summary": "A made-up summary for tests.",
+  "strongest_pair": {
+   "order": 13,
+   "section_a": "statement of the problem",
+   "section_b": "research methodology",
+   "overall_coherence": 0.8538163900375366,
+   "score": 79.3
+  },
+  "weakest_pair": {
+   "order": 18,
+   "section_a": "statement of the problem",
+   "section_b": "recommendations",
+   "overall_coherence": 0.2728608548641205,
+   "score": 25.41
+  },
+  "review_status": {
+   "status": "complete",
+   "unreviewed": 0,
+   "analysis": "complete",
+   "needs_review": 27,
+   "reviewed": 27,
+   "basis": "ai_verified",
+   "whole_paper_check": "ran",
+   "unverified": 0
+  },
+  "unverified_findings": []
+ },
+ "citations_audited": 0,
+ "citations": [],
+ "score_breakdown": {
+  "overall_score": 97.0,
+  "band": "Strong",
+  "cross_chapter_coherence_score": 97.0,
+  "citation_integrity_score": null,
+  "dimensions": {
+   "objectives_alignment": 0.6086,
+   "methodology_fit": 0.5837,
+   "numeric_consistency": 0.7642,
+   "claim_support": 0.6251
+  },
+  "dimension_weights": {
+   "objectives_alignment": 0.25,
+   "methodology_fit": 0.25,
+   "numeric_consistency": 0.25,
+   "claim_support": 0.25
+  },
+  "dimension_breakdown": {
+   "context_alignment": {
+    "score": 95.62,
+    "halves": false,
+    "items": 17,
+    "passed": 16,
+    "issues": 0,
+    "pairs": 17,
+    "failures": [
+     {
+      "order": 9,
+      "section_a": "introduction",
+      "section_b": "statement of the problem",
+      "reason": "estimate",
+      "rule": "subject_not_checked",
+      "severity": null,
+      "rating": 0.2558,
+      "credit": 0.2558,
+      "kind": "flow"
+     }
+    ],
+    "flow": {
+     "items": 8,
+     "passed": 7,
+     "credit": 7.26
+    },
+    "cross": {
+     "items": 9,
+     "passed": 9,
+     "credit": 9.0,
+     "pairs": 19,
+     "groups": 9
+    },
+    "points": {
+     "perfect": 16,
+     "partial": 1,
+     "zero": 0,
+     "earned": 16.26,
+     "total": 17
+    },
+    "basis": "fixed_cost",
+    "limited": false,
+    "estimated": 1,
+    "baseline": 100,
+    "penalty": 4.38,
+    "deductions": []
+   },
+   "operational_alignment": {
+    "score": 95.61,
+    "halves": false,
+    "items": 17,
+    "passed": 16,
+    "issues": 0,
+    "pairs": 17,
+    "failures": [
+     {
+      "order": 9,
+      "section_a": "introduction",
+      "section_b": "statement of the problem",
+      "reason": "estimate",
+      "rule": "subject_not_checked",
+      "severity": null,
+      "rating": 0.253,
+      "credit": 0.253,
+      "kind": "flow"
+     }
+    ],
+    "flow": {
+     "items": 8,
+     "passed": 7,
+     "credit": 7.25
+    },
+    "cross": {
+     "items": 9,
+     "passed": 9,
+     "credit": 9.0,
+     "pairs": 19,
+     "groups": 9
+    },
+    "points": {
+     "perfect": 16,
+     "partial": 1,
+     "zero": 0,
+     "earned": 16.25,
+     "total": 17
+    },
+    "basis": "fixed_cost",
+    "limited": false,
+    "estimated": 1,
+    "baseline": 100,
+    "penalty": 4.39,
+    "deductions": []
+   },
+   "evidence_consistency": {
+    "score": 100.0,
+    "halves": false,
+    "items": 5,
+    "passed": 5,
+    "issues": 0,
+    "pairs": 5,
+    "failures": [],
+    "flow": {
+     "items": 1,
+     "passed": 1,
+     "credit": 1.0
+    },
+    "cross": {
+     "items": 4,
+     "passed": 4,
+     "credit": 4.0,
+     "pairs": 4,
+     "groups": 4
+    },
+    "points": {
+     "perfect": 5,
+     "partial": 0,
+     "zero": 0,
+     "earned": 5.0,
+     "total": 5
+    },
+    "basis": "fixed_cost",
+    "limited": false,
+    "estimated": 0,
+    "baseline": 100,
+    "penalty": 0.0,
+    "deductions": []
+   },
+   "logical_support": {
+    "score": 95.67,
+    "halves": false,
+    "items": 17,
+    "passed": 16,
+    "issues": 0,
+    "pairs": 17,
+    "failures": [
+     {
+      "order": 9,
+      "section_a": "introduction",
+      "section_b": "statement of the problem",
+      "reason": "estimate",
+      "rule": "subject_not_checked",
+      "severity": null,
+      "rating": 0.2634,
+      "credit": 0.2634,
+      "kind": "flow"
+     }
+    ],
+    "flow": {
+     "items": 8,
+     "passed": 7,
+     "credit": 7.26
+    },
+    "cross": {
+     "items": 9,
+     "passed": 9,
+     "credit": 9.0,
+     "pairs": 19,
+     "groups": 9
+    },
+    "points": {
+     "perfect": 16,
+     "partial": 1,
+     "zero": 0,
+     "earned": 16.26,
+     "total": 17
+    },
+    "basis": "fixed_cost",
+    "limited": false,
+    "estimated": 1,
+    "baseline": 100,
+    "penalty": 4.33,
+    "deductions": []
+   }
+  },
+  "citation_detail": {
+   "well_formed_ratio": 0,
+   "link_resolution_rate": 0,
+   "cross_match_score": 0,
+   "total_entries": 0
+  }
+ },
+ "dimension_breakdown": {
+  "context_alignment": {
+   "score": 95.62,
+   "halves": false,
+   "items": 17,
+   "passed": 16,
+   "issues": 0,
+   "pairs": 17,
+   "failures": [
+    {
+     "order": 9,
+     "section_a": "introduction",
+     "section_b": "statement of the problem",
+     "reason": "estimate",
+     "rule": "subject_not_checked",
+     "severity": null,
+     "rating": 0.2558,
+     "credit": 0.2558,
+     "kind": "flow"
+    }
+   ],
+   "flow": {
+    "items": 8,
+    "passed": 7,
+    "credit": 7.26
+   },
+   "cross": {
+    "items": 9,
+    "passed": 9,
+    "credit": 9.0,
+    "pairs": 19,
+    "groups": 9
+   },
+   "points": {
+    "perfect": 16,
+    "partial": 1,
+    "zero": 0,
+    "earned": 16.26,
+    "total": 17
+   },
+   "basis": "fixed_cost",
+   "limited": false,
+   "estimated": 1,
+   "baseline": 100,
+   "penalty": 4.38,
+   "deductions": []
+  },
+  "operational_alignment": {
+   "score": 95.61,
+   "halves": false,
+   "items": 17,
+   "passed": 16,
+   "issues": 0,
+   "pairs": 17,
+   "failures": [
+    {
+     "order": 9,
+     "section_a": "introduction",
+     "section_b": "statement of the problem",
+     "reason": "estimate",
+     "rule": "subject_not_checked",
+     "severity": null,
+     "rating": 0.253,
+     "credit": 0.253,
+     "kind": "flow"
+    }
+   ],
+   "flow": {
+    "items": 8,
+    "passed": 7,
+    "credit": 7.25
+   },
+   "cross": {
+    "items": 9,
+    "passed": 9,
+    "credit": 9.0,
+    "pairs": 19,
+    "groups": 9
+   },
+   "points": {
+    "perfect": 16,
+    "partial": 1,
+    "zero": 0,
+    "earned": 16.25,
+    "total": 17
+   },
+   "basis": "fixed_cost",
+   "limited": false,
+   "estimated": 1,
+   "baseline": 100,
+   "penalty": 4.39,
+   "deductions": []
+  },
+  "evidence_consistency": {
+   "score": 100.0,
+   "halves": false,
+   "items": 5,
+   "passed": 5,
+   "issues": 0,
+   "pairs": 5,
+   "failures": [],
+   "flow": {
+    "items": 1,
+    "passed": 1,
+    "credit": 1.0
+   },
+   "cross": {
+    "items": 4,
+    "passed": 4,
+    "credit": 4.0,
+    "pairs": 4,
+    "groups": 4
+   },
+   "points": {
+    "perfect": 5,
+    "partial": 0,
+    "zero": 0,
+    "earned": 5.0,
+    "total": 5
+   },
+   "basis": "fixed_cost",
+   "limited": false,
+   "estimated": 0,
+   "baseline": 100,
+   "penalty": 0.0,
+   "deductions": []
+  },
+  "logical_support": {
+   "score": 95.67,
+   "halves": false,
+   "items": 17,
+   "passed": 16,
+   "issues": 0,
+   "pairs": 17,
+   "failures": [
+    {
+     "order": 9,
+     "section_a": "introduction",
+     "section_b": "statement of the problem",
+     "reason": "estimate",
+     "rule": "subject_not_checked",
+     "severity": null,
+     "rating": 0.2634,
+     "credit": 0.2634,
+     "kind": "flow"
+    }
+   ],
+   "flow": {
+    "items": 8,
+    "passed": 7,
+    "credit": 7.26
+   },
+   "cross": {
+    "items": 9,
+    "passed": 9,
+    "credit": 9.0,
+    "pairs": 19,
+    "groups": 9
+   },
+   "points": {
+    "perfect": 16,
+    "partial": 1,
+    "zero": 0,
+    "earned": 16.26,
+    "total": 17
+   },
+   "basis": "fixed_cost",
+   "limited": false,
+   "estimated": 1,
+   "baseline": 100,
+   "penalty": 4.33,
+   "deductions": []
+  }
+ },
+ "structure_note": null,
+ "pairing": {
+  "rules_version": "pairing-2026-11-28.2",
+  "chosen_by": "fixed rules (not by the model, not by spaCy)",
+  "neighbour_rule": "Every two sections that follow each other in the paper are compared, because the text should flow from one to the next.",
+  "cross_section_rule": "Two sections that are far apart are compared only when their roles must agree (for example objectives and conclusion).",
+  "cross_section_grouping": "Far-apart pairs are scored per role pair. When a paper has several sections with the same role (for example three methodology subsections and two results subsections), all their pairs form one group that counts as ONE check, scored at the lowest score in the group, so subsections do not inflate the number of checks.",
+  "cross_section_pairs": [
+   {
+    "roles": [
+     "abstract",
+     "conclusion"
+    ],
+    "checks": "The abstract's conclusion matches the paper's conclusion."
+   },
+   {
+    "roles": [
+     "abstract",
+     "methodology"
+    ],
+    "checks": "The abstract describes the same methods as the methodology section."
+   },
+   {
+    "roles": [
+     "abstract",
+     "objectives"
+    ],
+    "checks": "The abstract states the same aims as the objectives."
+   },
+   {
+    "roles": [
+     "abstract",
+     "results"
+    ],
+    "checks": "The abstract reports the same results as the results section."
+   },
+   {
+    "roles": [
+     "conclusion",
+     "discussion"
+    ],
+    "checks": "The conclusion agrees with how the discussion interpreted the results."
+   },
+   {
+    "roles": [
+     "conclusion",
+     "introduction"
+    ],
+    "checks": "The conclusion answers the problem raised in the introduction."
+   },
+   {
+    "roles": [
+     "conclusion",
+     "methodology"
+    ],
+    "checks": "The conclusions are supported by the methods that were used."
+   },
+   {
+    "roles": [
+     "conclusion",
+     "objectives"
+    ],
+    "checks": "The conclusion answers the objectives the paper set out."
+   },
+   {
+    "roles": [
+     "conclusion",
+     "results"
+    ],
+    "checks": "The conclusion only claims what the results show."
+   },
+   {
+    "roles": [
+     "discussion",
+     "methodology"
+    ],
+    "checks": "The discussion stays within what the methods can support."
+   },
+   {
+    "roles": [
+     "discussion",
+     "objectives"
+    ],
+    "checks": "The discussion interprets the results against the stated objectives."
+   },
+   {
+    "roles": [
+     "methodology",
+     "objectives"
+    ],
+    "checks": "The methods described can actually answer the stated objectives."
+   },
+   {
+    "roles": [
+     "methodology",
+     "results"
+    ],
+    "checks": "The results come from the methods described: the same design, participants, instruments and analysis."
+   },
+   {
+    "roles": [
+     "objectives",
+     "results"
+    ],
+    "checks": "The results report on each objective the paper set."
+   }
+  ],
+  "no_roles_rule": "When no section role is recognised, every pair of sections is compared.",
+  "user_rule": "You can add up to 10 pairs of your own and remove any pair before scanning; changed pairs are marked.",
+  "compared_text": "The model reads about 170 words of each section: the END of the first and the START of the second for neighbours, the START of both for far-apart pairs.",
+  "roles": "A section's role comes from its heading, matched against the known academic headings (Introduction, Methodology, ...).",
+  "model": "The PyTorch model rates every compared pair from 0 to 1 in four categories. It does not choose the pairs.",
+  "spacy": "spaCy only splits text into sentences, so the compared text starts and ends on a sentence.",
+  "ai_review": "The AI (Gemini) reviews every pair the model rated below 0.95, the key far-apart pairs, and every pair you added.",
+  "sections_compared": [
+   {
+    "name": "abstract",
+    "role": "abstract"
+   },
+   {
+    "name": "introduction",
+    "role": "introduction"
+   },
+   {
+    "name": "statement of the problem",
+    "role": "objectives"
+   },
+   {
+    "name": "research methodology",
+    "role": "methodology"
+   },
+   {
+    "name": "results and discussion",
+    "role": "results"
+   },
+   {
+    "name": "summary",
+    "role": "conclusion"
+   },
+   {
+    "name": "findings",
+    "role": "results"
+   },
+   {
+    "name": "conclusion",
+    "role": "conclusion"
+   },
+   {
+    "name": "recommendations",
+    "role": "conclusion"
+   }
+  ],
+  "excluded_sections": [
+   {
+    "name": "references",
+    "reason": "Reference list: its entries are checked in the citation audit, not compared with other sections."
+   }
+  ],
+  "pairs_compared": 27,
+  "pairs_by_type": {
+   "neighbour": 8,
+   "cross_section": 19,
+   "user": 0,
+   "whole_paper": 0
+  },
+  "neighbour_pairs": 8,
+  "pairs_not_compared": [
+   {
+    "section_a": "introduction",
+    "section_b": "research methodology",
+    "reason": "Not neighbours, and their roles (Introduction and Methodology) are not roles that must agree."
+   },
+   {
+    "section_a": "introduction",
+    "section_b": "results and discussion",
+    "reason": "Not neighbours, and their roles (Introduction and Results) are not roles that must agree."
+   },
+   {
+    "section_a": "introduction",
+    "section_b": "findings",
+    "reason": "Not neighbours, and their roles (Introduction and Results) are not roles that must agree."
+   },
+   {
+    "section_a": "results and discussion",
+    "section_b": "findings",
+    "reason": "Not neighbours, and their roles (Results and Results) are not roles that must agree."
+   },
+   {
+    "section_a": "results and discussion",
+    "section_b": "conclusion",
+    "reason": "Left out of this report."
+   },
+   {
+    "section_a": "results and discussion",
+    "section_b": "recommendations",
+    "reason": "Left out of this report."
+   },
+   {
+    "section_a": "summary",
+    "section_b": "conclusion",
+    "reason": "Not neighbours, and their roles (Conclusion and Conclusion) are not roles that must agree."
+   },
+   {
+    "section_a": "summary",
+    "section_b": "recommendations",
+    "reason": "Not neighbours, and their roles (Conclusion and Conclusion) are not roles that must agree."
+   },
+   {
+    "section_a": "findings",
+    "section_b": "recommendations",
+    "reason": "Left out of this report."
+   }
+  ],
+  "user_changes": {
+   "added": [],
+   "removed": [],
+   "notes": [],
+   "warnings": []
+  },
+  "general_objective": {
+   "section": "statement of the problem",
+   "sentence": "The study aimed to determine the level of job satisfaction of mathematics teachers and its relationship to the number of years of teaching experience."
+  },
+  "objective_trace": {
+   "sections": {
+    "methods": [
+     "research methodology"
+    ],
+    "results": [
+     "results and discussion",
+     "findings"
+    ],
+    "conclusion": [
+     "summary",
+     "conclusion",
+     "recommendations"
+    ]
+   },
+   "aims": [
+    {
+     "kind": "general",
+     "number": null,
+     "text": "The study aimed to determine the level of job satisfaction of mathematics teachers and its relationship to the number of years of teaching experience.",
+     "section": "statement of the problem",
+     "terms": [
+      "job",
+      "satisf",
+      "mathem",
+      "teache",
+      "number",
+      "teachi",
+      "experi"
+     ],
+     "found": {
+      "methods": false,
+      "results": true,
+      "conclusion": true
+     },
+     "answered": true
+    },
+    {
+     "kind": "abstract",
+     "number": null,
+     "text": "This study determined the effect of weekly spaced review practice on the algebra achievement of 300 Grade 8 students from five private schools using a true experimental design with random assignment.",
+     "section": "abstract",
+     "terms": [
+      "effect",
+      "weekly",
+      "spaced",
+      "review",
+      "practi",
+      "algebr",
+      "achiev",
+      "privat",
+      "school",
+      "true",
+      "experi",
+      "design",
+      "random",
+      "assign"
+     ],
+     "found": {
+      "methods": false,
+      "results": true,
+      "conclusion": true
+     },
+     "answered": true
+    }
+   ]
+  }
+ },
+ "scoring": {
+  "scoring_version": "scoring-2026-11-30.4",
+  "no_score": false,
+  "severity_rulebook": {
+   "Critical": "Both sections are quoted and the two statements cannot both be true about the same study (for example a different sample size, design or answer to an objective), or the two sections are about different studies. Costs its area 30 points.",
+   "Moderate": "A specific claim, method, aim or figure is quoted from one section and is clearly inconsistent with, or unsupported by, what the other section says or promises. Costs its area 15 points.",
+   "Minor": "A small but real difference in a quoted figure, term or name between the two sections. Costs its area 5 points.",
+   "None": "No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+  },
+  "check_rules": {
+   "contradiction": "An inconsistency was quoted in this category; it costs the area a fixed amount by grade (Critical 30, Moderate 15, Minor 5).",
+   "pass_reviewed": "The AI reviewed the pair and found nothing it could quote in this category: full point.",
+   "pass_model": "The model rated the pair 0.95 or more, so it counts as consistent without an AI review: full point.",
+   "loose_link": "The two neighbouring sections (each at least 40 words) are only loosely linked as a whole (overall model rating below 0.5) and no transition joins them. Recorded in Logical Support only, where it costs 3 points (at most 3 missing links are charged, the weakest-rated first). A linking sentence to add is suggested.",
+   "no_figure_conflict": "Both sections hold figures, but not where the model reads. The headcount comparison, the AI review and the whole-paper check found no conflicting figures: full point.",
+   "ai_failed": "The AI review did not finish, so the check rests on the model's rating alone: full point at 0.5 or more, otherwise the rating itself. Marked as an estimate.",
+   "subject_not_checked": "The neighbouring sections are very loosely linked (model rating below 0.30), and the check that the two sections are about the same study did not run, so the check rests on the model's rating. Marked as an estimate.",
+   "no_figures": "Not applicable: one or both sections hold no numerical data.",
+   "whole_paper_other_category": "Not applicable: this pair was found by the whole-paper check and counts only in the category it contradicts.",
+   "no_rating": "Insufficient evidence: the model could not rate this part, and there is no AI verdict to fall back on.",
+   "not_rated": "Insufficient evidence: one of the sections has too little text to rate.",
+   "same_issue": "Not counted: the same quoted sentence is already counted for another pair."
+  },
+  "check_statuses": {
+   "evaluated": "Judged and counted in the score.",
+   "ai_failed": "Counted, but on the model's rating alone because the AI review did not finish.",
+   "not_applicable": "This category does not apply to this pair. Not counted, so it neither lowers nor raises the score.",
+   "insufficient_evidence": "There was not enough to judge. Not counted.",
+   "same_issue": "Already counted for another pair. Not counted again."
+  },
+  "status_counts": {
+   "evaluated": 83,
+   "not_applicable": 22,
+   "ai_failed": 3
+  },
+  "grouped_checks": 30,
+  "not_applicable_categories": {},
+  "limitations": [],
+  "score_cap": {
+   "score": 97.0,
+   "uncapped": 97.0,
+   "applied": false,
+   "grade": null,
+   "ceiling": null,
+   "band": null,
+   "pairs": [],
+   "note": "Overall Score: 97% (no Critical or Moderate finding, so no ceiling)"
+  },
+  "caps": [
+   {
+    "grade": "Critical",
+    "ceiling": 69.0,
+    "band": "Needs Revision"
+   },
+   {
+    "grade": "Moderate",
+    "ceiling": 84.0,
+    "band": "Solid"
+   }
+  ],
+  "formula": "Each category = points earned / checks counted x 100 (far-apart pairs with the same two roles count as one check, at their lowest score). Overall = average of the applicable categories, rounded up, then capped: at most 69 with any verified Critical finding, at most 84 with any verified Moderate finding."
+ },
+ "rescan_unchanged": false,
+ "ai_text_indicator": null,
+ "credits_remaining": 13,
+ "db_save_status": "success",
+ "notification_dispatched": false
+}

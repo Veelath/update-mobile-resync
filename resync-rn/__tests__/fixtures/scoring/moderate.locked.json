@@ -1,0 +1,3929 @@
+{
+ "status": "completed",
+ "analysis_run_id": "fixture-moderate",
+ "user_id": "fixture-user",
+ "manuscript_id": "fixture-moderate-manuscript",
+ "doc_url": "MODERATE-expected_three-contradictions.docx",
+ "manuscript_title": "MODERATE-expected_three-contradictions",
+ "result_version": "v7",
+ "overall_coherence_score": 100.0,
+ "sections_analyzed": [
+  "abstract",
+  "introduction",
+  "statement of the problem",
+  "research methodology",
+  "results and discussion",
+  "summary",
+  "findings",
+  "conclusion",
+  "recommendations"
+ ],
+ "manuscript_sections": [
+  {
+   "name": "abstract",
+   "text": "This study determined whether weekly spaced review practice improves the algebra achievement of Grade 8 students. A quasi-experimental pretest-posttest design was used with 120 students from two intact sections of one public high school. The experimental group scored higher on the posttest (M = 78.4) than the comparison group (M = 71.2), and the difference was statistically significant (p = .003). The study concludes that spaced review practice improved algebra achievement and recommends weekly reviews.",
+   "display_name": "ABSTRACT",
+   "blocks": null
+  },
+  {
+   "name": "introduction",
+   "text": null,
+   "display_name": "INTRODUCTION",
+   "placeholder": {
+    "heading": "clear clear ",
+    "paragraphs": [
+     "open quiet pale quiet open quiet light plain soft plain quiet pale quiet open open calm light pale quiet light calm open clear calm quiet pale calm pale open soft quiet quiet light plain pale plain clear pale quiet quiet soft calm plain soft calm clear light light soft soft soft calm pale quiet calm plain plain soft pale quiet plain open quiet quiet open clear soft quiet light calm plain open ligh",
+     "open plain quiet light open pale plain clear pale plain calm light quiet calm open quiet open light quiet light clear quiet soft light open quiet soft pale plai"
+    ]
+   }
+  },
+  {
+   "name": "statement of the problem",
+   "text": null,
+   "display_name": "STATEMENT OF THE PROBLEM",
+   "placeholder": {
+    "heading": "plain plain calm plain p",
+    "paragraphs": [
+     "pale soft calm pale pale calm open plain quiet light pale pale soft clear clear soft plain plain clear quiet quiet soft soft quiet open soft calm quiet pale open clear calm quiet clear quiet calm light pale clear calm pale quiet calm quiet calm clear plain plain light quiet plain open quiet calm clear calm light plain pale soft light open pale soft clear pale clear pale clear quiet quiet plain ope"
+    ]
+   }
+  },
+  {
+   "name": "research methodology",
+   "text": null,
+   "display_name": "RESEARCH METHODOLOGY",
+   "placeholder": {
+    "heading": "pale quiet soft soft",
+    "paragraphs": [
+     "light plain calm soft plain plain light calm light clear open pale soft light clear calm quiet clear pale open open pale",
+     "plain light open clear open quiet plain pale soft calm soft clear plain calm open calm open open plain plain light quiet plain plain light plain clear plain open soft calm plain calm quiet light calm ",
+     "soft open pale open light pale plain pale pale plain clear soft light pale calm quiet open clear clear quiet clear soft ",
+     "open plain open pale calm plain clear open open calm pale quiet soft soft pale clear light open quiet pale plain soft open quiet calm calm open soft plain quiet calm soft quiet open open calm light plain light plain clear pale calm plain light open open soft plain clear pale pale"
+    ]
+   }
+  },
+  {
+   "name": "results and discussion",
+   "text": null,
+   "display_name": "RESULTS AND DISCUSSION",
+   "placeholder": {
+    "heading": "light open calm plain ",
+    "paragraphs": [
+     "quiet clear pale plain plain calm plain open soft open light calm open plain pale light quiet open plain quiet pale soft open quiet plain plain quiet calm clear soft light clear soft plain clear clear",
+     "quiet soft plain plain clear quiet light calm light open clear clear light soft plain soft light light quiet plain quiet pale quiet soft light pale light calm o",
+     "calm open open soft soft calm soft calm quiet quiet calm plain quiet calm quiet quiet clear quiet light soft calm clear calm calm pale plain calm open soft plai",
+     "pale plain plain quiet soft calm light quiet plain clear soft quiet open plain soft clear calm calm pale calm soft quiet calm pale quiet open light light clear "
+    ]
+   }
+  },
+  {
+   "name": "summary",
+   "text": null,
+   "display_name": "SUMMARY",
+   "placeholder": {
+    "heading": "quiet c",
+    "paragraphs": [
+     "open clear soft clear light soft plain open plain calm pale calm clear plain clear open quiet light quiet quiet plain calm clear plain quiet plain clear pale soft plain soft open clear plain calm clea"
+    ]
+   }
+  },
+  {
+   "name": "findings",
+   "text": null,
+   "display_name": "FINDINGS",
+   "placeholder": {
+    "heading": "calm pla",
+    "paragraphs": [
+     "clear quiet open plain calm pale light soft quiet clear soft quiet light light open soft quiet light plain soft calm soft light quiet pale plain calm soft calm "
+    ]
+   }
+  },
+  {
+   "name": "conclusion",
+   "text": null,
+   "display_name": "CONCLUSION",
+   "placeholder": {
+    "heading": "quiet calm",
+    "paragraphs": [
+     "pale quiet clear pale calm light open pale calm soft calm light soft pale plain calm clear soft clear quiet open quiet quiet clear light plain plain soft open pale pale plain quiet open calm open pale light open open calm plain soft plain pale open clear quiet clear clear light s"
+    ]
+   }
+  },
+  {
+   "name": "recommendations",
+   "text": null,
+   "display_name": "RECOMMENDATIONS",
+   "placeholder": {
+    "heading": "plain quiet ope",
+    "paragraphs": [
+     "plain clear pale pale plain calm quiet open plain soft pale light soft plain soft calm plain soft soft quiet light plain clear plain pale pale open clear clear "
+    ]
+   }
+  }
+ ],
+ "access": {
+  "unlocked": false,
+  "unlock_cost": 1,
+  "locked_counts": {
+   "sections": 8,
+   "recommendations": 0,
+   "citations": 0,
+   "all_clear": 27,
+   "minor_points": 0
+  }
+ },
+ "manuscript_flow": [
+  {
+   "order": 1,
+   "index_a": 0,
+   "index_b": 1,
+   "adjacent": true,
+   "section_a": "abstract",
+   "section_b": "introduction",
+   "pair_weight": 0.6302444338798523,
+   "pair_score": 0.6309606234232584,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 75,
+   "words_b": 87,
+   "scores": {
+    "objectives_alignment": 0.6417259573936462,
+    "methodology_fit": 0.6098330616950989,
+    "numeric_consistency": 0.6931038498878479,
+    "claim_support": 0.6413228511810303,
+    "overall_coherence": 0.7199297547340393
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"introduction\" comes right after \"abstract\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The introduction opens the study the abstract summarised.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "introduction"
+   },
+   "pair_id": "P1",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "end",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 508
+    },
+    "section_b": {
+     "section": "introduction",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 2,
+     "char_start": 0,
+     "char_end": 555
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.72, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6417,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6098,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.6931,
+      "kind": "flow",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6413,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 2,
+   "index_a": 0,
+   "index_b": 2,
+   "adjacent": false,
+   "section_a": "abstract",
+   "section_b": "statement of the problem",
+   "pair_weight": 0.5455880165100098,
+   "pair_score": 0.47695042689641315,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 75,
+   "words_b": 65,
+   "scores": {
+    "objectives_alignment": 0.49814486503601074,
+    "methodology_fit": 0.46316054463386536,
+    "numeric_consistency": 0.563453197479248,
+    "claim_support": 0.4695458710193634,
+    "overall_coherence": 0.548380434513092
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"abstract\" is the abstract and \"statement of the problem\" is the objectives. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The abstract states the same aims as the objectives.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "objectives"
+   },
+   "pair_id": "P2",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 508
+    },
+    "section_b": {
+     "section": "statement of the problem",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 407
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.55, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4981,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Objectives",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4632,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Objectives",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.5635,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4695,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Objectives",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 3,
+   "index_a": 0,
+   "index_b": 3,
+   "adjacent": false,
+   "section_a": "abstract",
+   "section_b": "research methodology",
+   "pair_weight": 0.7075628042221069,
+   "pair_score": 0.7863007485866547,
+   "numeric_applicable": true,
+   "figures_in_sections": true,
+   "words_a": 75,
+   "words_b": 111,
+   "scores": {
+    "objectives_alignment": 0.772930383682251,
+    "methodology_fit": 0.774641215801239,
+    "numeric_consistency": 0.8148210644721985,
+    "claim_support": 0.7828103303909302,
+    "overall_coherence": 0.837848424911499
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"abstract\" is the abstract and \"research methodology\" is the methodology. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The abstract describes the same methods as the methodology section.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "methodology"
+   },
+   "pair_id": "P3",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 508
+    },
+    "section_b": {
+     "section": "research methodology",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 4,
+     "char_start": 0,
+     "char_end": 715
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.84, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7729,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Methodology",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7746,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Methodology",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.8148,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Methodology",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 16.6667,
+      "overall_points_lost": 0.0
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7828,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Methodology",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 4,
+   "index_a": 0,
+   "index_b": 4,
+   "adjacent": false,
+   "section_a": "abstract",
+   "section_b": "results and discussion",
+   "pair_weight": 0.6826715469360352,
+   "pair_score": 0.7092255055904388,
+   "numeric_applicable": true,
+   "figures_in_sections": true,
+   "words_a": 75,
+   "words_b": 110,
+   "scores": {
+    "objectives_alignment": 0.6965204477310181,
+    "methodology_fit": 0.6892849802970886,
+    "numeric_consistency": 0.7671301364898682,
+    "claim_support": 0.6839664578437805,
+    "overall_coherence": 0.7660700082778931
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"abstract\" is the abstract and \"results and discussion\" is the results. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The abstract reports the same results as the results section.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "results"
+   },
+   "pair_id": "P4",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 508
+    },
+    "section_b": {
+     "section": "results and discussion",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 4,
+     "char_start": 0,
+     "char_end": 683
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "This is a key far-apart pair (such as objectives and conclusion), so the AI always reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6965,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Results",
+      "group_size": 2,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6893,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Results",
+      "group_size": 2,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7671,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Results",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 16.6667,
+      "overall_points_lost": 0.0
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.684,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Results",
+      "group_size": 2,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 5,
+   "index_a": 0,
+   "index_b": 5,
+   "adjacent": false,
+   "section_a": "abstract",
+   "section_b": "summary",
+   "pair_weight": 0.6939386129379272,
+   "pair_score": 0.8010771870613098,
+   "numeric_applicable": true,
+   "figures_in_sections": true,
+   "words_a": 75,
+   "words_b": 29,
+   "scores": {
+    "objectives_alignment": 0.7953177690505981,
+    "methodology_fit": 0.7777416110038757,
+    "numeric_consistency": 0.821031391620636,
+    "claim_support": 0.8102179765701294,
+    "overall_coherence": 0.8694669008255005
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"abstract\" is the abstract and \"summary\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The abstract's conclusion matches the paper's conclusion.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P5",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 508
+    },
+    "section_b": {
+     "section": "summary",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 184
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.87, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7953,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Conclusion",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7777,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Conclusion",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.821,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Conclusion",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 16.6667,
+      "overall_points_lost": 0.0
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.8102,
+      "kind": "cross",
+      "counted": true,
+      "group": "Abstract vs Conclusion",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 6,
+   "index_a": 0,
+   "index_b": 6,
+   "adjacent": false,
+   "section_a": "abstract",
+   "section_b": "findings",
+   "pair_weight": 0.5201045870780945,
+   "pair_score": 0.29216862718264264,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 75,
+   "words_b": 23,
+   "scores": {
+    "objectives_alignment": 0.2919188439846039,
+    "methodology_fit": 0.2913534939289093,
+    "numeric_consistency": 0.42428892850875854,
+    "claim_support": 0.2932335436344147,
+    "overall_coherence": 0.35339823365211487
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"abstract\" is the abstract and \"findings\" is the results. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The abstract reports the same results as the results section.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "results"
+   },
+   "pair_id": "P6",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 508
+    },
+    "section_b": {
+     "section": "findings",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 155
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.35, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2919,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Results",
+      "represented_by": "P4"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2914,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Results",
+      "represented_by": "P4"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.4243,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2932,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Results",
+      "represented_by": "P4"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 7,
+   "index_a": 0,
+   "index_b": 7,
+   "adjacent": false,
+   "section_a": "abstract",
+   "section_b": "conclusion",
+   "pair_weight": 0.65568608045578,
+   "pair_score": 0.6727888186772665,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 75,
+   "words_b": 43,
+   "scores": {
+    "objectives_alignment": 0.6748179197311401,
+    "methodology_fit": 0.6647694110870361,
+    "numeric_consistency": 0.7086108326911926,
+    "claim_support": 0.678779125213623,
+    "overall_coherence": 0.7546420097351074
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"abstract\" is the abstract and \"conclusion\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The abstract's conclusion matches the paper's conclusion.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P7",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 508
+    },
+    "section_b": {
+     "section": "conclusion",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 268
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "This is a key far-apart pair (such as objectives and conclusion), so the AI always reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6748,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Conclusion",
+      "represented_by": "P5"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6648,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Conclusion",
+      "represented_by": "P5"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.7086,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6788,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Conclusion",
+      "represented_by": "P5"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 8,
+   "index_a": 0,
+   "index_b": 8,
+   "adjacent": false,
+   "section_a": "abstract",
+   "section_b": "recommendations",
+   "pair_weight": 0.5867767930030823,
+   "pair_score": 0.5022640029589335,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 75,
+   "words_b": 21,
+   "scores": {
+    "objectives_alignment": 0.5012615919113159,
+    "methodology_fit": 0.5113182067871094,
+    "numeric_consistency": 0.5858847498893738,
+    "claim_support": 0.49421221017837524,
+    "overall_coherence": 0.5758899450302124
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"abstract\" is the abstract and \"recommendations\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The abstract's conclusion matches the paper's conclusion.",
+   "roles": {
+    "section_a": "abstract",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P8",
+   "compared_passages": {
+    "section_a": {
+     "section": "abstract",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 508
+    },
+    "section_b": {
+     "section": "recommendations",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 147
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.58, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5013,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Conclusion",
+      "represented_by": "P5"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5113,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Conclusion",
+      "represented_by": "P5"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.5859,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4942,
+      "kind": "cross",
+      "counted": false,
+      "group": "Abstract vs Conclusion",
+      "represented_by": "P5"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 9,
+   "index_a": 1,
+   "index_b": 2,
+   "adjacent": true,
+   "section_a": "introduction",
+   "section_b": "statement of the problem",
+   "pair_weight": 0.5564344525337219,
+   "pair_score": 0.5771402915318807,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 87,
+   "words_b": 65,
+   "scores": {
+    "objectives_alignment": 0.5882230401039124,
+    "methodology_fit": 0.5565996766090393,
+    "numeric_consistency": 0.65486079454422,
+    "claim_support": 0.5865981578826904,
+    "overall_coherence": 0.6599275469779968
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"statement of the problem\" comes right after \"introduction\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The objectives follow from the problem the introduction describes.",
+   "roles": {
+    "section_a": "introduction",
+    "section_b": "objectives"
+   },
+   "pair_id": "P9",
+   "compared_passages": {
+    "section_a": {
+     "section": "introduction",
+     "part": "end",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 2,
+     "char_start": 0,
+     "char_end": 555
+    },
+    "section_b": {
+     "section": "statement of the problem",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 407
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.66, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5882,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5566,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.6549,
+      "kind": "flow",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5866,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 10,
+   "index_a": 1,
+   "index_b": 5,
+   "adjacent": false,
+   "section_a": "introduction",
+   "section_b": "summary",
+   "pair_weight": 0.6529949307441711,
+   "pair_score": 0.7453240752220154,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 87,
+   "words_b": 29,
+   "scores": {
+    "objectives_alignment": 0.7454527616500854,
+    "methodology_fit": 0.7245936989784241,
+    "numeric_consistency": 0.7824327945709229,
+    "claim_support": 0.7659257650375366,
+    "overall_coherence": 0.8255600929260254
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"introduction\" is the introduction and \"summary\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusion answers the problem raised in the introduction.",
+   "roles": {
+    "section_a": "introduction",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P10",
+   "compared_passages": {
+    "section_a": {
+     "section": "introduction",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 2,
+     "char_start": 0,
+     "char_end": 555
+    },
+    "section_b": {
+     "section": "summary",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 184
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.83, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7455,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Introduction",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7246,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Introduction",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.7824,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7659,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Introduction",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 11,
+   "index_a": 1,
+   "index_b": 7,
+   "adjacent": false,
+   "section_a": "introduction",
+   "section_b": "conclusion",
+   "pair_weight": 0.6265934705734253,
+   "pair_score": 0.6785738269488016,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 87,
+   "words_b": 43,
+   "scores": {
+    "objectives_alignment": 0.6960496306419373,
+    "methodology_fit": 0.6612837314605713,
+    "numeric_consistency": 0.7262055277824402,
+    "claim_support": 0.6783881187438965,
+    "overall_coherence": 0.7626252770423889
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"introduction\" is the introduction and \"conclusion\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusion answers the problem raised in the introduction.",
+   "roles": {
+    "section_a": "introduction",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P11",
+   "compared_passages": {
+    "section_a": {
+     "section": "introduction",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 2,
+     "char_start": 0,
+     "char_end": 555
+    },
+    "section_b": {
+     "section": "conclusion",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 268
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "This is a key far-apart pair (such as objectives and conclusion), so the AI always reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.696,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Introduction",
+      "represented_by": "P10"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6613,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Introduction",
+      "represented_by": "P10"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.7262,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6784,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Introduction",
+      "represented_by": "P10"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 12,
+   "index_a": 1,
+   "index_b": 8,
+   "adjacent": false,
+   "section_a": "introduction",
+   "section_b": "recommendations",
+   "pair_weight": 0.5773509740829468,
+   "pair_score": 0.5722754200299581,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 87,
+   "words_b": 21,
+   "scores": {
+    "objectives_alignment": 0.5746396780014038,
+    "methodology_fit": 0.5641577243804932,
+    "numeric_consistency": 0.6595291495323181,
+    "claim_support": 0.5780288577079773,
+    "overall_coherence": 0.6580950021743774
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"introduction\" is the introduction and \"recommendations\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusion answers the problem raised in the introduction.",
+   "roles": {
+    "section_a": "introduction",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P12",
+   "compared_passages": {
+    "section_a": {
+     "section": "introduction",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 2,
+     "char_start": 0,
+     "char_end": 555
+    },
+    "section_b": {
+     "section": "recommendations",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 147
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.66, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5746,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Introduction",
+      "represented_by": "P10"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5642,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Introduction",
+      "represented_by": "P10"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.6595,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.578,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Introduction",
+      "represented_by": "P10"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 13,
+   "index_a": 2,
+   "index_b": 3,
+   "adjacent": true,
+   "section_a": "statement of the problem",
+   "section_b": "research methodology",
+   "pair_weight": 0.5927361249923706,
+   "pair_score": 0.6028349796930949,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 65,
+   "words_b": 111,
+   "scores": {
+    "objectives_alignment": 0.5925406217575073,
+    "methodology_fit": 0.5992243885993958,
+    "numeric_consistency": 0.6734238862991333,
+    "claim_support": 0.6167399287223816,
+    "overall_coherence": 0.6424506306648254
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"research methodology\" comes right after \"statement of the problem\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The methodology sets out how the objectives will be met.",
+   "roles": {
+    "section_a": "objectives",
+    "section_b": "methodology"
+   },
+   "pair_id": "P13",
+   "compared_passages": {
+    "section_a": {
+     "section": "statement of the problem",
+     "part": "end",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 407
+    },
+    "section_b": {
+     "section": "research methodology",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 4,
+     "char_start": 0,
+     "char_end": 715
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.64, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5925,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5992,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.6734,
+      "kind": "flow",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6167,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 14,
+   "index_a": 2,
+   "index_b": 4,
+   "adjacent": false,
+   "section_a": "statement of the problem",
+   "section_b": "results and discussion",
+   "pair_weight": 0.5811609029769897,
+   "pair_score": 0.5246241291364034,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 65,
+   "words_b": 110,
+   "scores": {
+    "objectives_alignment": 0.5315420031547546,
+    "methodology_fit": 0.517564058303833,
+    "numeric_consistency": 0.6240578293800354,
+    "claim_support": 0.5247663259506226,
+    "overall_coherence": 0.5396642088890076
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"statement of the problem\" is the objectives and \"results and discussion\" is the results. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The results report on each objective the paper set.",
+   "roles": {
+    "section_a": "objectives",
+    "section_b": "results"
+   },
+   "pair_id": "P14",
+   "compared_passages": {
+    "section_a": {
+     "section": "statement of the problem",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 407
+    },
+    "section_b": {
+     "section": "results and discussion",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 4,
+     "char_start": 0,
+     "char_end": 683
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "This is a key far-apart pair (such as objectives and conclusion), so the AI always reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5315,
+      "kind": "cross",
+      "counted": true,
+      "group": "Objectives vs Results",
+      "group_size": 2,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5176,
+      "kind": "cross",
+      "counted": true,
+      "group": "Objectives vs Results",
+      "group_size": 2,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.6241,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5248,
+      "kind": "cross",
+      "counted": true,
+      "group": "Objectives vs Results",
+      "group_size": 2,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 15,
+   "index_a": 2,
+   "index_b": 5,
+   "adjacent": false,
+   "section_a": "statement of the problem",
+   "section_b": "summary",
+   "pair_weight": 0.59419184923172,
+   "pair_score": 0.6334418654441833,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 65,
+   "words_b": 29,
+   "scores": {
+    "objectives_alignment": 0.6334216594696045,
+    "methodology_fit": 0.621243953704834,
+    "numeric_consistency": 0.6834216117858887,
+    "claim_support": 0.6456599831581116,
+    "overall_coherence": 0.7019447684288025
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"statement of the problem\" is the objectives and \"summary\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusion answers the objectives the paper set out.",
+   "roles": {
+    "section_a": "objectives",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P15",
+   "compared_passages": {
+    "section_a": {
+     "section": "statement of the problem",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 407
+    },
+    "section_b": {
+     "section": "summary",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 184
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.70, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6334,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Objectives",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6212,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Objectives",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.6834,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6457,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Objectives",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 16,
+   "index_a": 2,
+   "index_b": 6,
+   "adjacent": false,
+   "section_a": "statement of the problem",
+   "section_b": "findings",
+   "pair_weight": 0.4803774058818817,
+   "pair_score": 0.31208624442418414,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 65,
+   "words_b": 23,
+   "scores": {
+    "objectives_alignment": 0.31552398204803467,
+    "methodology_fit": 0.29889407753944397,
+    "numeric_consistency": 0.43678414821624756,
+    "claim_support": 0.32184067368507385,
+    "overall_coherence": 0.3482913374900818
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"statement of the problem\" is the objectives and \"findings\" is the results. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The results report on each objective the paper set.",
+   "roles": {
+    "section_a": "objectives",
+    "section_b": "results"
+   },
+   "pair_id": "P16",
+   "compared_passages": {
+    "section_a": {
+     "section": "statement of the problem",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 407
+    },
+    "section_b": {
+     "section": "findings",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 155
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.35, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.3155,
+      "kind": "cross",
+      "counted": false,
+      "group": "Objectives vs Results",
+      "represented_by": "P14"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2989,
+      "kind": "cross",
+      "counted": false,
+      "group": "Objectives vs Results",
+      "represented_by": "P14"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.4368,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.3218,
+      "kind": "cross",
+      "counted": false,
+      "group": "Objectives vs Results",
+      "represented_by": "P14"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 17,
+   "index_a": 2,
+   "index_b": 7,
+   "adjacent": false,
+   "section_a": "statement of the problem",
+   "section_b": "conclusion",
+   "pair_weight": 0.5520045161247253,
+   "pair_score": 0.5177918076515198,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 65,
+   "words_b": 43,
+   "scores": {
+    "objectives_alignment": 0.531402587890625,
+    "methodology_fit": 0.5154047608375549,
+    "numeric_consistency": 0.5887781977653503,
+    "claim_support": 0.5065680742263794,
+    "overall_coherence": 0.5781668424606323
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"statement of the problem\" is the objectives and \"conclusion\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusion answers the objectives the paper set out.",
+   "roles": {
+    "section_a": "objectives",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P17",
+   "compared_passages": {
+    "section_a": {
+     "section": "statement of the problem",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 407
+    },
+    "section_b": {
+     "section": "conclusion",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 268
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "This is a key far-apart pair (such as objectives and conclusion), so the AI always reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5314,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Objectives",
+      "represented_by": "P15"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5154,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Objectives",
+      "represented_by": "P15"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.5888,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5066,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Objectives",
+      "represented_by": "P15"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 18,
+   "index_a": 2,
+   "index_b": 8,
+   "adjacent": false,
+   "section_a": "statement of the problem",
+   "section_b": "recommendations",
+   "pair_weight": 0.5142550468444824,
+   "pair_score": 0.42301998535792035,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 65,
+   "words_b": 21,
+   "scores": {
+    "objectives_alignment": 0.4154619574546814,
+    "methodology_fit": 0.4310234785079956,
+    "numeric_consistency": 0.5272600650787354,
+    "claim_support": 0.422574520111084,
+    "overall_coherence": 0.4744565486907959
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"statement of the problem\" is the objectives and \"recommendations\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusion answers the objectives the paper set out.",
+   "roles": {
+    "section_a": "objectives",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P18",
+   "compared_passages": {
+    "section_a": {
+     "section": "statement of the problem",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 407
+    },
+    "section_b": {
+     "section": "recommendations",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 147
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.47, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4155,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Objectives",
+      "represented_by": "P15"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.431,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Objectives",
+      "represented_by": "P15"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.5273,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4226,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Objectives",
+      "represented_by": "P15"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 19,
+   "index_a": 3,
+   "index_b": 4,
+   "adjacent": true,
+   "section_a": "research methodology",
+   "section_b": "results and discussion",
+   "pair_weight": 0.7323840260505676,
+   "pair_score": 0.7994655072689056,
+   "numeric_applicable": true,
+   "figures_in_sections": true,
+   "words_a": 111,
+   "words_b": 110,
+   "scores": {
+    "objectives_alignment": 0.787126362323761,
+    "methodology_fit": 0.775937557220459,
+    "numeric_consistency": 0.8371002078056335,
+    "claim_support": 0.797697901725769,
+    "overall_coherence": 0.8382638692855835
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"results and discussion\" comes right after \"research methodology\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The results follow from the methods just described.",
+   "roles": {
+    "section_a": "methodology",
+    "section_b": "results"
+   },
+   "pair_id": "P19",
+   "compared_passages": {
+    "section_a": {
+     "section": "research methodology",
+     "part": "end",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 4,
+     "char_start": 0,
+     "char_end": 715
+    },
+    "section_b": {
+     "section": "results and discussion",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 4,
+     "char_start": 0,
+     "char_end": 683
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.84, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7871,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7759,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.8371,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 16.6667,
+      "overall_points_lost": 0.0
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7977,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 20,
+   "index_a": 3,
+   "index_b": 5,
+   "adjacent": false,
+   "section_a": "research methodology",
+   "section_b": "summary",
+   "pair_weight": 0.6689421534538269,
+   "pair_score": 0.7370376884937286,
+   "numeric_applicable": true,
+   "figures_in_sections": true,
+   "words_a": 111,
+   "words_b": 29,
+   "scores": {
+    "objectives_alignment": 0.720091700553894,
+    "methodology_fit": 0.7076184153556824,
+    "numeric_consistency": 0.779674768447876,
+    "claim_support": 0.7407658696174622,
+    "overall_coherence": 0.7844765186309814
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"research methodology\" is the methodology and \"summary\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusions are supported by the methods that were used.",
+   "roles": {
+    "section_a": "methodology",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P20",
+   "compared_passages": {
+    "section_a": {
+     "section": "research methodology",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 4,
+     "char_start": 0,
+     "char_end": 715
+    },
+    "section_b": {
+     "section": "summary",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 184
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.78, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7201,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Methodology",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7076,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Methodology",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7797,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Methodology",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 16.6667,
+      "overall_points_lost": 0.0
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7408,
+      "kind": "cross",
+      "counted": true,
+      "group": "Conclusion vs Methodology",
+      "group_size": 3,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 21,
+   "index_a": 3,
+   "index_b": 6,
+   "adjacent": false,
+   "section_a": "research methodology",
+   "section_b": "findings",
+   "pair_weight": 0.5754532814025879,
+   "pair_score": 0.4334342877070109,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 111,
+   "words_b": 23,
+   "scores": {
+    "objectives_alignment": 0.42847543954849243,
+    "methodology_fit": 0.4256613254547119,
+    "numeric_consistency": 0.553135097026825,
+    "claim_support": 0.44616609811782837,
+    "overall_coherence": 0.5052857398986816
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"research methodology\" is the methodology and \"findings\" is the results. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The results come from the methods described: the same design, participants, instruments and analysis.",
+   "roles": {
+    "section_a": "methodology",
+    "section_b": "results"
+   },
+   "pair_id": "P21",
+   "compared_passages": {
+    "section_a": {
+     "section": "research methodology",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 4,
+     "char_start": 0,
+     "char_end": 715
+    },
+    "section_b": {
+     "section": "findings",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 155
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.51, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4285,
+      "kind": "cross",
+      "counted": true,
+      "group": "Methodology vs Results",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4257,
+      "kind": "cross",
+      "counted": true,
+      "group": "Methodology vs Results",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.5531,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.4462,
+      "kind": "cross",
+      "counted": true,
+      "group": "Methodology vs Results",
+      "group_size": 1,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 22,
+   "index_a": 3,
+   "index_b": 7,
+   "adjacent": false,
+   "section_a": "research methodology",
+   "section_b": "conclusion",
+   "pair_weight": 0.6225247383117676,
+   "pair_score": 0.6041252414385477,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 111,
+   "words_b": 43,
+   "scores": {
+    "objectives_alignment": 0.6013621091842651,
+    "methodology_fit": 0.6033312082290649,
+    "numeric_consistency": 0.6791935563087463,
+    "claim_support": 0.6076824069023132,
+    "overall_coherence": 0.6554512977600098
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"research methodology\" is the methodology and \"conclusion\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusions are supported by the methods that were used.",
+   "roles": {
+    "section_a": "methodology",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P22",
+   "compared_passages": {
+    "section_a": {
+     "section": "research methodology",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 4,
+     "char_start": 0,
+     "char_end": 715
+    },
+    "section_b": {
+     "section": "conclusion",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 268
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "This is a key far-apart pair (such as objectives and conclusion), so the AI always reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6014,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Methodology",
+      "represented_by": "P20"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6033,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Methodology",
+      "represented_by": "P20"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.6792,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6077,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Methodology",
+      "represented_by": "P20"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 23,
+   "index_a": 3,
+   "index_b": 8,
+   "adjacent": false,
+   "section_a": "research methodology",
+   "section_b": "recommendations",
+   "pair_weight": 0.6279084086418152,
+   "pair_score": 0.5978221297264099,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 111,
+   "words_b": 21,
+   "scores": {
+    "objectives_alignment": 0.6015922427177429,
+    "methodology_fit": 0.5946220755577087,
+    "numeric_consistency": 0.6909564137458801,
+    "claim_support": 0.5972520709037781,
+    "overall_coherence": 0.6535559296607971
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "cross_section",
+   "pair_reason": "\"research methodology\" is the methodology and \"recommendations\" is the conclusion. These must agree however far apart they are in the paper.",
+   "relationship_checked": "The conclusions are supported by the methods that were used.",
+   "roles": {
+    "section_a": "methodology",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P23",
+   "compared_passages": {
+    "section_a": {
+     "section": "research methodology",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 4,
+     "char_start": 0,
+     "char_end": 715
+    },
+    "section_b": {
+     "section": "recommendations",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 147
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.65, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6016,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Methodology",
+      "represented_by": "P20"
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5946,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Methodology",
+      "represented_by": "P20"
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.691,
+      "kind": "cross",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5973,
+      "kind": "cross",
+      "counted": false,
+      "group": "Conclusion vs Methodology",
+      "represented_by": "P20"
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 24,
+   "index_a": 4,
+   "index_b": 5,
+   "adjacent": true,
+   "section_a": "results and discussion",
+   "section_b": "summary",
+   "pair_weight": 0.6249563694000244,
+   "pair_score": 0.6528688818216324,
+   "numeric_applicable": true,
+   "figures_in_sections": true,
+   "words_a": 110,
+   "words_b": 29,
+   "scores": {
+    "objectives_alignment": 0.6428144574165344,
+    "methodology_fit": 0.6308087110519409,
+    "numeric_consistency": 0.700886607170105,
+    "claim_support": 0.6369657516479492,
+    "overall_coherence": 0.7050374746322632
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"summary\" comes right after \"results and discussion\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The conclusion follows from the results just reported.",
+   "roles": {
+    "section_a": "results",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P24",
+   "compared_passages": {
+    "section_a": {
+     "section": "results and discussion",
+     "part": "end",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 4,
+     "char_start": 0,
+     "char_end": 683
+    },
+    "section_b": {
+     "section": "summary",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 184
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.71, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6428,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.6308,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.7009,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 16.6667,
+      "overall_points_lost": 0.0
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.637,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 25,
+   "index_a": 5,
+   "index_b": 6,
+   "adjacent": true,
+   "section_a": "summary",
+   "section_b": "findings",
+   "pair_weight": 0.5031984448432922,
+   "pair_score": 0.2822044889132182,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 29,
+   "words_b": 23,
+   "scores": {
+    "objectives_alignment": 0.2803340256214142,
+    "methodology_fit": 0.28150153160095215,
+    "numeric_consistency": 0.4214232265949249,
+    "claim_support": 0.2847779095172882,
+    "overall_coherence": 0.3338995575904846
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"findings\" comes right after \"summary\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The second section continues from where the first one ends, without a gap or contradiction in aims, methods, claims or figures.",
+   "roles": {
+    "section_a": "conclusion",
+    "section_b": "results"
+   },
+   "pair_id": "P25",
+   "compared_passages": {
+    "section_a": {
+     "section": "summary",
+     "part": "end",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 184
+    },
+    "section_b": {
+     "section": "findings",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 155
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.33, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2803,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2815,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.4214,
+      "kind": "flow",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2848,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 26,
+   "index_a": 6,
+   "index_b": 7,
+   "adjacent": true,
+   "section_a": "findings",
+   "section_b": "conclusion",
+   "pair_weight": 0.4187573194503784,
+   "pair_score": 0.2833097279071808,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 23,
+   "words_b": 43,
+   "scores": {
+    "objectives_alignment": 0.27041447162628174,
+    "methodology_fit": 0.2940105199813843,
+    "numeric_consistency": 0.360209584236145,
+    "claim_support": 0.28550419211387634,
+    "overall_coherence": 0.2598511576652527
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "subject_checked": false,
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"conclusion\" comes right after \"findings\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The conclusion follows from the results just reported.",
+   "roles": {
+    "section_a": "results",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P26",
+   "compared_passages": {
+    "section_a": {
+     "section": "findings",
+     "part": "end",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 155
+    },
+    "section_b": {
+     "section": "conclusion",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 268
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.26, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2704,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.294,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.3602,
+      "kind": "flow",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.2855,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  },
+  {
+   "order": 27,
+   "index_a": 7,
+   "index_b": 8,
+   "adjacent": true,
+   "section_a": "conclusion",
+   "section_b": "recommendations",
+   "pair_weight": 0.5717520117759705,
+   "pair_score": 0.5291154980659485,
+   "numeric_applicable": false,
+   "figures_in_sections": false,
+   "words_a": 43,
+   "words_b": 21,
+   "scores": {
+    "objectives_alignment": 0.5341455936431885,
+    "methodology_fit": 0.5207494497299194,
+    "numeric_consistency": 0.6015573143959045,
+    "claim_support": 0.5324514508247375,
+    "overall_coherence": 0.6128303408622742
+   },
+   "skipped_reason": null,
+   "culprit_sentences": {
+    "section_a": [],
+    "section_b": []
+   },
+   "severity": "None",
+   "failed_dimension": "none",
+   "explanation": null,
+   "recommendations_dropped": 0,
+   "pair_type": "neighbour",
+   "pair_reason": "\"recommendations\" comes right after \"conclusion\" in the paper, so the text should flow from one to the other.",
+   "relationship_checked": "The second section continues from where the first one ends, without a gap or contradiction in aims, methods, claims or figures.",
+   "roles": {
+    "section_a": "conclusion",
+    "section_b": "conclusion"
+   },
+   "pair_id": "P27",
+   "compared_passages": {
+    "section_a": {
+     "section": "conclusion",
+     "part": "end",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 268
+    },
+    "section_b": {
+     "section": "recommendations",
+     "part": "start",
+     "text": null,
+     "paragraph_start": 1,
+     "paragraph_end": 1,
+     "char_start": 0,
+     "char_end": 147
+    }
+   },
+   "ai_review": {
+    "reviewed": true,
+    "reason": "The model rated it 0.61, below 0.95, so the AI reviews it."
+   },
+   "user_modified": null,
+   "score_trace": {
+    "checks": {
+     "context_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5341,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "operational_alignment": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5207,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     },
+     "evidence_consistency": {
+      "status": "not_applicable",
+      "rule": "no_figures",
+      "credit": null,
+      "severity": null,
+      "rating": 0.6016,
+      "kind": "flow",
+      "counted": false
+     },
+     "logical_support": {
+      "status": "evaluated",
+      "rule": "pass_reviewed",
+      "credit": 1.0,
+      "severity": null,
+      "rating": 0.5325,
+      "kind": "flow",
+      "counted": true,
+      "category_points_lost": 0.0,
+      "category_points": 5.8824,
+      "overall_points_lost": 0.0
+     }
+    },
+    "points_lost": 0
+   }
+  }
+ ],
+ "inconsistencies_found": 0,
+ "inconsistencies": [],
+ "recommendations": [],
+ "ai_synthesis": {
+  "summary": null,
+  "strongest_pair": {
+   "order": 5,
+   "section_a": "abstract",
+   "section_b": "summary",
+   "overall_coherence": 0.8694669008255005,
+   "score": 80.11
+  },
+  "weakest_pair": {
+   "order": 25,
+   "section_a": "summary",
+   "section_b": "findings",
+   "overall_coherence": 0.3338995575904846,
+   "score": 28.22
+  },
+  "review_status": {
+   "status": "complete",
+   "unreviewed": 0,
+   "analysis": "complete",
+   "needs_review": 27,
+   "reviewed": 27,
+   "basis": "ai_verified",
+   "whole_paper_check": "ran",
+   "unverified": 0
+  },
+  "unverified_findings": []
+ },
+ "citations_audited": 0,
+ "citations": [],
+ "score_breakdown": {
+  "overall_score": 100.0,
+  "band": "Strong",
+  "cross_chapter_coherence_score": 100.0,
+  "citation_integrity_score": null,
+  "dimensions": {
+   "objectives_alignment": 0.7245,
+   "methodology_fit": 0.7146,
+   "numeric_consistency": 0.9701,
+   "claim_support": 0.7282
+  },
+  "dimension_weights": {
+   "objectives_alignment": 0.25,
+   "methodology_fit": 0.25,
+   "numeric_consistency": 0.25,
+   "claim_support": 0.25
+  },
+  "dimension_breakdown": {
+   "context_alignment": {
+    "score": 100.0,
+    "halves": false,
+    "items": 17,
+    "passed": 17,
+    "issues": 0,
+    "pairs": 17,
+    "failures": [],
+    "flow": {
+     "items": 8,
+     "passed": 8,
+     "credit": 8.0
+    },
+    "cross": {
+     "items": 9,
+     "passed": 9,
+     "credit": 9.0,
+     "pairs": 19,
+     "groups": 9
+    },
+    "points": {
+     "perfect": 17,
+     "partial": 0,
+     "zero": 0,
+     "earned": 17.0,
+     "total": 17
+    },
+    "basis": "fixed_cost",
+    "limited": false,
+    "estimated": 0,
+    "baseline": 100,
+    "penalty": 0.0,
+    "deductions": []
+   },
+   "operational_alignment": {
+    "score": 100.0,
+    "halves": false,
+    "items": 17,
+    "passed": 17,
+    "issues": 0,
+    "pairs": 17,
+    "failures": [],
+    "flow": {
+     "items": 8,
+     "passed": 8,
+     "credit": 8.0
+    },
+    "cross": {
+     "items": 9,
+     "passed": 9,
+     "credit": 9.0,
+     "pairs": 19,
+     "groups": 9
+    },
+    "points": {
+     "perfect": 17,
+     "partial": 0,
+     "zero": 0,
+     "earned": 17.0,
+     "total": 17
+    },
+    "basis": "fixed_cost",
+    "limited": false,
+    "estimated": 0,
+    "baseline": 100,
+    "penalty": 0.0,
+    "deductions": []
+   },
+   "evidence_consistency": {
+    "score": 100.0,
+    "halves": false,
+    "items": 6,
+    "passed": 6,
+    "issues": 0,
+    "pairs": 6,
+    "failures": [],
+    "flow": {
+     "items": 2,
+     "passed": 2,
+     "credit": 2.0
+    },
+    "cross": {
+     "items": 4,
+     "passed": 4,
+     "credit": 4.0,
+     "pairs": 4,
+     "groups": 4
+    },
+    "points": {
+     "perfect": 6,
+     "partial": 0,
+     "zero": 0,
+     "earned": 6.0,
+     "total": 6
+    },
+    "basis": "fixed_cost",
+    "limited": false,
+    "estimated": 0,
+    "baseline": 100,
+    "penalty": 0.0,
+    "deductions": []
+   },
+   "logical_support": {
+    "score": 100.0,
+    "halves": false,
+    "items": 17,
+    "passed": 17,
+    "issues": 0,
+    "pairs": 17,
+    "failures": [],
+    "flow": {
+     "items": 8,
+     "passed": 8,
+     "credit": 8.0
+    },
+    "cross": {
+     "items": 9,
+     "passed": 9,
+     "credit": 9.0,
+     "pairs": 19,
+     "groups": 9
+    },
+    "points": {
+     "perfect": 17,
+     "partial": 0,
+     "zero": 0,
+     "earned": 17.0,
+     "total": 17
+    },
+    "basis": "fixed_cost",
+    "limited": false,
+    "estimated": 0,
+    "baseline": 100,
+    "penalty": 0.0,
+    "deductions": []
+   }
+  },
+  "citation_detail": {
+   "well_formed_ratio": 0,
+   "link_resolution_rate": 0,
+   "cross_match_score": 0,
+   "total_entries": 0
+  }
+ },
+ "dimension_breakdown": {
+  "context_alignment": {
+   "score": 100.0,
+   "halves": false,
+   "items": 17,
+   "passed": 17,
+   "issues": 0,
+   "pairs": 17,
+   "failures": [],
+   "flow": {
+    "items": 8,
+    "passed": 8,
+    "credit": 8.0
+   },
+   "cross": {
+    "items": 9,
+    "passed": 9,
+    "credit": 9.0,
+    "pairs": 19,
+    "groups": 9
+   },
+   "points": {
+    "perfect": 17,
+    "partial": 0,
+    "zero": 0,
+    "earned": 17.0,
+    "total": 17
+   },
+   "basis": "fixed_cost",
+   "limited": false,
+   "estimated": 0,
+   "baseline": 100,
+   "penalty": 0.0,
+   "deductions": []
+  },
+  "operational_alignment": {
+   "score": 100.0,
+   "halves": false,
+   "items": 17,
+   "passed": 17,
+   "issues": 0,
+   "pairs": 17,
+   "failures": [],
+   "flow": {
+    "items": 8,
+    "passed": 8,
+    "credit": 8.0
+   },
+   "cross": {
+    "items": 9,
+    "passed": 9,
+    "credit": 9.0,
+    "pairs": 19,
+    "groups": 9
+   },
+   "points": {
+    "perfect": 17,
+    "partial": 0,
+    "zero": 0,
+    "earned": 17.0,
+    "total": 17
+   },
+   "basis": "fixed_cost",
+   "limited": false,
+   "estimated": 0,
+   "baseline": 100,
+   "penalty": 0.0,
+   "deductions": []
+  },
+  "evidence_consistency": {
+   "score": 100.0,
+   "halves": false,
+   "items": 6,
+   "passed": 6,
+   "issues": 0,
+   "pairs": 6,
+   "failures": [],
+   "flow": {
+    "items": 2,
+    "passed": 2,
+    "credit": 2.0
+   },
+   "cross": {
+    "items": 4,
+    "passed": 4,
+    "credit": 4.0,
+    "pairs": 4,
+    "groups": 4
+   },
+   "points": {
+    "perfect": 6,
+    "partial": 0,
+    "zero": 0,
+    "earned": 6.0,
+    "total": 6
+   },
+   "basis": "fixed_cost",
+   "limited": false,
+   "estimated": 0,
+   "baseline": 100,
+   "penalty": 0.0,
+   "deductions": []
+  },
+  "logical_support": {
+   "score": 100.0,
+   "halves": false,
+   "items": 17,
+   "passed": 17,
+   "issues": 0,
+   "pairs": 17,
+   "failures": [],
+   "flow": {
+    "items": 8,
+    "passed": 8,
+    "credit": 8.0
+   },
+   "cross": {
+    "items": 9,
+    "passed": 9,
+    "credit": 9.0,
+    "pairs": 19,
+    "groups": 9
+   },
+   "points": {
+    "perfect": 17,
+    "partial": 0,
+    "zero": 0,
+    "earned": 17.0,
+    "total": 17
+   },
+   "basis": "fixed_cost",
+   "limited": false,
+   "estimated": 0,
+   "baseline": 100,
+   "penalty": 0.0,
+   "deductions": []
+  }
+ },
+ "structure_note": null,
+ "pairing": {
+  "rules_version": "pairing-2026-11-28.2",
+  "chosen_by": "fixed rules (not by the model, not by spaCy)",
+  "neighbour_rule": "Every two sections that follow each other in the paper are compared, because the text should flow from one to the next.",
+  "cross_section_rule": "Two sections that are far apart are compared only when their roles must agree (for example objectives and conclusion).",
+  "cross_section_grouping": "Far-apart pairs are scored per role pair. When a paper has several sections with the same role (for example three methodology subsections and two results subsections), all their pairs form one group that counts as ONE check, scored at the lowest score in the group, so subsections do not inflate the number of checks.",
+  "cross_section_pairs": [
+   {
+    "roles": [
+     "abstract",
+     "conclusion"
+    ],
+    "checks": "The abstract's conclusion matches the paper's conclusion."
+   },
+   {
+    "roles": [
+     "abstract",
+     "methodology"
+    ],
+    "checks": "The abstract describes the same methods as the methodology section."
+   },
+   {
+    "roles": [
+     "abstract",
+     "objectives"
+    ],
+    "checks": "The abstract states the same aims as the objectives."
+   },
+   {
+    "roles": [
+     "abstract",
+     "results"
+    ],
+    "checks": "The abstract reports the same results as the results section."
+   },
+   {
+    "roles": [
+     "conclusion",
+     "discussion"
+    ],
+    "checks": "The conclusion agrees with how the discussion interpreted the results."
+   },
+   {
+    "roles": [
+     "conclusion",
+     "introduction"
+    ],
+    "checks": "The conclusion answers the problem raised in the introduction."
+   },
+   {
+    "roles": [
+     "conclusion",
+     "methodology"
+    ],
+    "checks": "The conclusions are supported by the methods that were used."
+   },
+   {
+    "roles": [
+     "conclusion",
+     "objectives"
+    ],
+    "checks": "The conclusion answers the objectives the paper set out."
+   },
+   {
+    "roles": [
+     "conclusion",
+     "results"
+    ],
+    "checks": "The conclusion only claims what the results show."
+   },
+   {
+    "roles": [
+     "discussion",
+     "methodology"
+    ],
+    "checks": "The discussion stays within what the methods can support."
+   },
+   {
+    "roles": [
+     "discussion",
+     "objectives"
+    ],
+    "checks": "The discussion interprets the results against the stated objectives."
+   },
+   {
+    "roles": [
+     "methodology",
+     "objectives"
+    ],
+    "checks": "The methods described can actually answer the stated objectives."
+   },
+   {
+    "roles": [
+     "methodology",
+     "results"
+    ],
+    "checks": "The results come from the methods described: the same design, participants, instruments and analysis."
+   },
+   {
+    "roles": [
+     "objectives",
+     "results"
+    ],
+    "checks": "The results report on each objective the paper set."
+   }
+  ],
+  "no_roles_rule": "When no section role is recognised, every pair of sections is compared.",
+  "user_rule": "You can add up to 10 pairs of your own and remove any pair before scanning; changed pairs are marked.",
+  "compared_text": "The model reads about 170 words of each section: the END of the first and the START of the second for neighbours, the START of both for far-apart pairs.",
+  "roles": "A section's role comes from its heading, matched against the known academic headings (Introduction, Methodology, ...).",
+  "model": "The PyTorch model rates every compared pair from 0 to 1 in four categories. It does not choose the pairs.",
+  "spacy": "spaCy only splits text into sentences, so the compared text starts and ends on a sentence.",
+  "ai_review": "The AI (Gemini) reviews every pair the model rated below 0.95, the key far-apart pairs, and every pair you added.",
+  "sections_compared": [
+   {
+    "name": "abstract",
+    "role": "abstract"
+   },
+   {
+    "name": "introduction",
+    "role": "introduction"
+   },
+   {
+    "name": "statement of the problem",
+    "role": "objectives"
+   },
+   {
+    "name": "research methodology",
+    "role": "methodology"
+   },
+   {
+    "name": "results and discussion",
+    "role": "results"
+   },
+   {
+    "name": "summary",
+    "role": "conclusion"
+   },
+   {
+    "name": "findings",
+    "role": "results"
+   },
+   {
+    "name": "conclusion",
+    "role": "conclusion"
+   },
+   {
+    "name": "recommendations",
+    "role": "conclusion"
+   }
+  ],
+  "excluded_sections": [
+   {
+    "name": "references",
+    "reason": "Reference list: its entries are checked in the citation audit, not compared with other sections."
+   }
+  ],
+  "pairs_compared": 27,
+  "pairs_by_type": {
+   "neighbour": 8,
+   "cross_section": 19,
+   "user": 0,
+   "whole_paper": 0
+  },
+  "neighbour_pairs": 8,
+  "pairs_not_compared": [
+   {
+    "section_a": "introduction",
+    "section_b": "research methodology",
+    "reason": "Not neighbours, and their roles (Introduction and Methodology) are not roles that must agree."
+   },
+   {
+    "section_a": "introduction",
+    "section_b": "results and discussion",
+    "reason": "Not neighbours, and their roles (Introduction and Results) are not roles that must agree."
+   },
+   {
+    "section_a": "introduction",
+    "section_b": "findings",
+    "reason": "Not neighbours, and their roles (Introduction and Results) are not roles that must agree."
+   },
+   {
+    "section_a": "results and discussion",
+    "section_b": "findings",
+    "reason": "Not neighbours, and their roles (Results and Results) are not roles that must agree."
+   },
+   {
+    "section_a": "results and discussion",
+    "section_b": "conclusion",
+    "reason": "Left out of this report."
+   },
+   {
+    "section_a": "results and discussion",
+    "section_b": "recommendations",
+    "reason": "Left out of this report."
+   },
+   {
+    "section_a": "summary",
+    "section_b": "conclusion",
+    "reason": "Not neighbours, and their roles (Conclusion and Conclusion) are not roles that must agree."
+   },
+   {
+    "section_a": "summary",
+    "section_b": "recommendations",
+    "reason": "Not neighbours, and their roles (Conclusion and Conclusion) are not roles that must agree."
+   },
+   {
+    "section_a": "findings",
+    "section_b": "recommendations",
+    "reason": "Left out of this report."
+   }
+  ],
+  "user_changes": {
+   "added": [],
+   "removed": [],
+   "notes": [],
+   "warnings": []
+  },
+  "general_objective": {
+   "section": "statement of the problem",
+   "sentence": "The study aimed to determine the effect of weekly spaced review practice on the algebra achievement and the retention of Grade 8 students."
+  },
+  "objective_trace": {
+   "sections": {
+    "methods": [
+     "research methodology"
+    ],
+    "results": [
+     "results and discussion",
+     "findings"
+    ],
+    "conclusion": [
+     "summary",
+     "conclusion",
+     "recommendations"
+    ]
+   },
+   "aims": [
+    {
+     "kind": "general",
+     "number": null,
+     "text": "The study aimed to determine the effect of weekly spaced review practice on the algebra achievement and the retention of Grade 8 students.",
+     "section": "statement of the problem",
+     "terms": [
+      "effect",
+      "weekly",
+      "spaced",
+      "review",
+      "practi",
+      "algebr",
+      "achiev",
+      "retent"
+     ],
+     "found": {
+      "methods": true,
+      "results": false,
+      "conclusion": true
+     },
+     "answered": true
+    },
+    {
+     "kind": "abstract",
+     "number": null,
+     "text": "This study determined whether weekly spaced review practice improves the algebra achievement of Grade 8 students.",
+     "section": "abstract",
+     "terms": [
+      "weekly",
+      "spaced",
+      "review",
+      "practi",
+      "improv",
+      "algebr",
+      "achiev"
+     ],
+     "found": {
+      "methods": true,
+      "results": false,
+      "conclusion": true
+     },
+     "answered": true
+    }
+   ]
+  }
+ },
+ "scoring": {
+  "scoring_version": "scoring-2026-11-30.4",
+  "no_score": false,
+  "severity_rulebook": {
+   "Critical": "Both sections are quoted and the two statements cannot both be true about the same study (for example a different sample size, design or answer to an objective), or the two sections are about different studies. Costs its area 30 points.",
+   "Moderate": "A specific claim, method, aim or figure is quoted from one section and is clearly inconsistent with, or unsupported by, what the other section says or promises. Costs its area 15 points.",
+   "Minor": "A small but real difference in a quoted figure, term or name between the two sections. Costs its area 5 points.",
+   "None": "No quotable inconsistency. A low model rating alone is not an inconsistency. A missing transition between neighbouring sections is not graded either: it costs Logical Support 3 points (at most 3 charged), with a linking sentence to add."
+  },
+  "check_rules": {
+   "contradiction": "An inconsistency was quoted in this category; it costs the area a fixed amount by grade (Critical 30, Moderate 15, Minor 5).",
+   "pass_reviewed": "The AI reviewed the pair and found nothing it could quote in this category: full point.",
+   "pass_model": "The model rated the pair 0.95 or more, so it counts as consistent without an AI review: full point.",
+   "loose_link": "The two neighbouring sections (each at least 40 words) are only loosely linked as a whole (overall model rating below 0.5) and no transition joins them. Recorded in Logical Support only, where it costs 3 points (at most 3 missing links are charged, the weakest-rated first). A linking sentence to add is suggested.",
+   "no_figure_conflict": "Both sections hold figures, but not where the model reads. The headcount comparison, the AI review and the whole-paper check found no conflicting figures: full point.",
+   "ai_failed": "The AI review did not finish, so the check rests on the model's rating alone: full point at 0.5 or more, otherwise the rating itself. Marked as an estimate.",
+   "subject_not_checked": "The neighbouring sections are very loosely linked (model rating below 0.30), and the check that the two sections are about the same study did not run, so the check rests on the model's rating. Marked as an estimate.",
+   "no_figures": "Not applicable: one or both sections hold no numerical data.",
+   "whole_paper_other_category": "Not applicable: this pair was found by the whole-paper check and counts only in the category it contradicts.",
+   "no_rating": "Insufficient evidence: the model could not rate this part, and there is no AI verdict to fall back on.",
+   "not_rated": "Insufficient evidence: one of the sections has too little text to rate.",
+   "same_issue": "Not counted: the same quoted sentence is already counted for another pair."
+  },
+  "check_statuses": {
+   "evaluated": "Judged and counted in the score.",
+   "ai_failed": "Counted, but on the model's rating alone because the AI review did not finish.",
+   "not_applicable": "This category does not apply to this pair. Not counted, so it neither lowers nor raises the score.",
+   "insufficient_evidence": "There was not enough to judge. Not counted.",
+   "same_issue": "Already counted for another pair. Not counted again."
+  },
+  "status_counts": {
+   "evaluated": 87,
+   "not_applicable": 21
+  },
+  "grouped_checks": 30,
+  "not_applicable_categories": {},
+  "limitations": [],
+  "score_cap": {
+   "score": 100.0,
+   "uncapped": 100.0,
+   "applied": false,
+   "grade": null,
+   "ceiling": null,
+   "band": null,
+   "pairs": [],
+   "note": "Overall Score: 100% (no Critical or Moderate finding, so no ceiling)"
+  },
+  "caps": [
+   {
+    "grade": "Critical",
+    "ceiling": 69.0,
+    "band": "Needs Revision"
+   },
+   {
+    "grade": "Moderate",
+    "ceiling": 84.0,
+    "band": "Solid"
+   }
+  ],
+  "formula": "Each category = points earned / checks counted x 100 (far-apart pairs with the same two roles count as one check, at their lowest score). Overall = average of the applicable categories, rounded up, then capped: at most 69 with any verified Critical finding, at most 84 with any verified Moderate finding."
+ },
+ "rescan_unchanged": false,
+ "ai_text_indicator": null,
+ "credits_remaining": 13,
+ "db_save_status": "success",
+ "notification_dispatched": false,
+ "display_counts": {
+  "recommendations": 0,
+  "all_clear": 27,
+  "minor_points": 0,
+  "citations": 0
+ }
+}
