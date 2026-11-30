@@ -3,7 +3,7 @@ import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { UploadScreen } from '../src/screens/UploadScreen';
 import { getManuscriptOutline } from '../src/services/api';
-import { readTemplateToc } from '../src/services/wordDoc';
+import { readTemplateFile } from '../src/services/templates';
 
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn(), push: jest.fn() }),
@@ -16,7 +16,12 @@ jest.mock('@react-native-documents/picker', () => ({
   pick: jest.fn(async () => [{ uri: 'file://paper', name: 'paper.docx', type: 'application/docx', size: 100 }]),
 }));
 jest.mock('../src/services/api', () => ({ getManuscriptOutline: jest.fn() }));
-jest.mock('../src/services/wordDoc', () => ({ readWordFile: jest.fn(async () => ({ blocks: [], sections: [{ title: 'Methods', words: 10 }], words: 10 })), readTemplateToc: jest.fn() }));
+jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
+jest.mock('../src/services/wordDoc', () => ({
+  ...jest.requireActual<object>('../src/services/wordDoc'),
+  readWordFile: jest.fn(async () => ({ blocks: [], sections: [{ title: 'Methods', words: 10 }], words: 10 })),
+}));
+jest.mock('../src/services/templates', () => ({ ...jest.requireActual<object>('../src/services/templates'), readTemplateFile: jest.fn() }));
 jest.mock('../src/services/session', () => ({ getSession: jest.fn(async () => ({ hasSeenScanTour: true })), saveSession: jest.fn() }));
 jest.mock('../src/services/credits', () => ({ useCreditBalance: () => [0] }));
 jest.mock('../src/services/scanRepository', () => ({ getPendingScan: jest.fn(async () => null) }));
@@ -27,7 +32,7 @@ jest.mock('../src/components/scan/ScanTour', () => ({ ScanTour: () => null, TOUR
 jest.mock('../src/components/scan/AnalyzingView', () => ({ AnalyzingView: () => null }));
 
 const outline = jest.mocked(getManuscriptOutline);
-const toc = jest.mocked(readTemplateToc);
+const readTemplate = jest.mocked(readTemplateFile);
 let screen: ReactTestRenderer;
 
 const button = (label: string) => screen.root.findAll((node) => node.props.label === label && typeof node.props.onPress === 'function')[0];
@@ -35,14 +40,14 @@ const drop = () => screen.root.findAll((node) => typeof node.type === 'function'
 const enterConfirm = async (template = false) => {
   await act(async () => { screen = create(<UploadScreen />); });
   if (template) await act(async () => { await drop().props.onPress(); });
-  await act(async () => { button('Continue to upload').props.onPress(); });
+  await act(async () => { button('Continue to upload manuscript').props.onPress(); });
   await act(async () => { await drop().props.onPress(); });
   await act(async () => { button('Continue').props.onPress(); });
 };
 
 beforeEach(() => {
   jest.clearAllMocks();
-  toc.mockResolvedValue(['Methods', 'References']);
+  readTemplate.mockResolvedValue({ status: 'ok', chapters: [{ title: 'CHAPTER III METHODOLOGY', sections: ['Methods'] }] });
 });
 
 describe('outline on confirm', () => {
@@ -65,6 +70,34 @@ describe('outline on confirm', () => {
     outline.mockRejectedValue(new Error('offline'));
     await enterConfirm();
     expect(button('Yes, run coherence scan').props.disabled).toBe(false);
+    screen.unmount();
+  });
+
+  it('sends edited template sections with the outline check', async () => {
+    outline.mockResolvedValue({ looks_like_paper: true });
+    await act(async () => { screen = create(<UploadScreen />); });
+    await act(async () => { await drop().props.onPress(); });
+    const byName = (name: string) => screen.root.findAll((node) => (node.type as any)?.name === name)[0];
+    await act(async () => { byName('ChapterCard').props.onAdd(); });
+    await act(async () => { byName('HeadingDialog').props.onSave('Data Analysis'); });
+    await act(async () => { button('Continue to upload manuscript').props.onPress(); });
+    await act(async () => { await drop().props.onPress(); });
+    await act(async () => { button('Continue').props.onPress(); });
+    expect(outline).toHaveBeenLastCalledWith(expect.anything(), ['Methods', 'Data Analysis', 'References']);
+    screen.unmount();
+  });
+
+  it('explains why a two-column template is not supported', async () => {
+    readTemplate.mockResolvedValue({ status: 'two-column' });
+    await act(async () => { screen = create(<UploadScreen />); });
+    await act(async () => { await drop().props.onPress(); });
+    const dialog = screen.root.findAll((node) => (node.type as any)?.name === 'ProblemDialog')[0];
+    expect(dialog.props).toMatchObject({
+      visible: true,
+      title: 'Document not supported',
+      note: 'Resync reads single-column documents only',
+      actionLabel: 'Choose a different document',
+    });
     screen.unmount();
   });
 

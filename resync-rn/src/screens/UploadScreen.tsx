@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -31,7 +31,20 @@ import { ApiError, ScanProgress, getManuscriptOutline } from '../services/api';
 import { GoogleDoc, GoogleDocResult, fetchGoogleDoc } from '../services/googleDocs';
 import { clearActiveScan, startActiveScan, updateActiveScan } from '../services/activeScan';
 import { trackScan } from '../services/notifications';
-import { readTemplateToc, readWordFile } from '../services/wordDoc';
+import { readWordFile, tocFromChapters } from '../services/wordDoc';
+import {
+  SavedTemplate,
+  SchoolTemplate,
+  TemplateChapter,
+  TemplateProblem,
+  countSections,
+  fetchGoogleTemplate,
+  getSavedTemplates,
+  plural,
+  readTemplateFile,
+  saveTemplate,
+} from '../services/templates';
+import { ChapterCard, HeadingDialog, SavedTemplatesSheet, TemplateViewer } from '../components/scan/TemplateParts';
 import { AppHeader, initialsOf } from '../components/AppHeader';
 import { LineIcon, LineIconName } from '../components/LineIcon';
 import { PressableScale } from '../components/PressableScale';
@@ -45,7 +58,7 @@ type Phase = 'template' | 'upload' | 'confirm' | 'analyzing';
 type Source = 'file' | 'gdocs';
 type PickedFile = { name: string; sizeMb: number; uri: string; type: string };
 type GdocsStatus = 'idle' | 'checking' | GoogleDocResult['status'];
-type Problem = { title: string; message: string; actionLabel?: string; onAction?: () => void };
+type Problem = { title: string; message: string; note?: string; actionLabel?: string; onAction?: () => void };
 
 const MAX_MB = 25;
 const WORD_TYPES = [
@@ -88,6 +101,25 @@ const checkGdocsLink = (text: string): Promise<GoogleDocResult> =>
   text.includes('demo') ? Promise.resolve({ status: 'ok', doc: SAMPLE_DOC }) : fetchGoogleDoc(text);
 
 const formatMb = (mb: number) => `${(mb > 0 ? mb : 0.1).toFixed(1)} MB`;
+
+const TEMPLATE_PROBLEMS: Record<TemplateProblem, Problem> = {
+  'two-column': {
+    title: 'Document not supported',
+    message: 'Could not read this document because it contains a two-column structure.',
+    note: 'Resync reads single-column documents only',
+  },
+  language: {
+    title: 'Document not supported',
+    message: 'Could not read this document because it contains an unsupported language.',
+    note: 'Resync reads English documents only',
+  },
+  empty: { title: 'We could not read this document', message: 'No headings found in this template. Choose another template or continue without one.' },
+  unreadable: { title: 'We could not read this document', message: 'Use a Word .docx file or a Google Docs link, or continue without a template.' },
+};
+const isTemplateProblem = (status: string): status is TemplateProblem => status in TEMPLATE_PROBLEMS;
+
+// docs.google.com/document/d/1xK9…/edit
+const shortDocUrl = (url = '') => url.replace(/^https?:\/\//, '').replace(/(\/d\/[\w-]{4})[\w-]+/, '$1…');
 
 const gdocsProblemMessage = (status: Exclude<GdocsStatus, 'idle' | 'checking' | 'ok'>) => ({
   invalid: 'Please provide a valid Google Docs link.',
@@ -138,7 +170,7 @@ const DropZone: React.FC<{ onPress: () => void; height?: number; children: React
   </PressableScale>
 );
 
-const Callout: React.FC<{ tone: 'warn' | 'ok' | 'info'; text: string }> = ({ tone, text }) => {
+const Callout: React.FC<{ tone: 'warn' | 'ok' | 'info'; lead?: string; text: string }> = ({ tone, lead, text }) => {
   const t = {
     warn: { bg: '#FFF8E6', border: '#F7E2A8', icon: '#B7791F', text: '#8A5A12' },
     ok: { bg: '#F1FAF5', border: '#CDEBD9', icon: brand.success, text: '#1F6B45' },
@@ -147,7 +179,10 @@ const Callout: React.FC<{ tone: 'warn' | 'ok' | 'info'; text: string }> = ({ ton
   return (
     <View style={[styles.callout, { backgroundColor: t.bg, borderColor: t.border }]}>
       <LineIcon name="info" size={17} color={t.icon} />
-      <Text style={[styles.calloutText, { color: t.text }]}>{text}</Text>
+      <Text style={[styles.calloutText, { color: t.text }]}>
+        {!!lead && <Text style={styles.bold}>{lead} </Text>}
+        {text}
+      </Text>
     </View>
   );
 };
@@ -165,9 +200,18 @@ export const UploadScreen: React.FC = () => {
   const [session, setSession] = useState<UserSession | null>(null);
   const [credits] = useCreditBalance();
   const [phase, setPhase] = useState<Phase>('template');
-  const [template, setTemplate] = useState<PickedFile | null>(null);
-  const [templateToc, setTemplateToc] = useState<string[]>([]);
-  const [templateError, setTemplateError] = useState('');
+  const [template, setTemplate] = useState<SchoolTemplate | null>(null);
+  const templateToc = useMemo(() => (template ? tocFromChapters(template.chapters) : []), [template]);
+  const sectionCount = template ? countSections(template.chapters) : 0;
+  const [templateSaved, setTemplateSaved] = useState(false);
+  const [savedTemplates, setSavedTemplates] = useState<SavedTemplate[]>([]);
+  const [templateSheet, setTemplateSheet] = useState<'saved' | 'view' | null>(null);
+  const [templateLink, setTemplateLink] = useState('');
+  const [templateLinkBusy, setTemplateLinkBusy] = useState(false);
+  const templateLinkInput = useRef<TextInput>(null);
+  // Chapters showing all their sections instead of the first few
+  const [expanded, setExpanded] = useState<number[]>([]);
+  const [headingEdit, setHeadingEdit] = useState<{ chapter: number; section: number | null } | null>(null);
   const [outline, setOutline] = useState<{ looks_like_paper?: boolean; paper_problem?: string | null } | null>(null);
   const [outlineLoading, setOutlineLoading] = useState(false);
   const [source, setSource] = useState<Source>('file');
@@ -213,6 +257,7 @@ export const UploadScreen: React.FC = () => {
   useFocusEffect(
     useCallback(() => {
       backgrounded.current = false;
+      void getSavedTemplates().then(setSavedTemplates);
       getSession().then((s) => {
         setSession(s);
         if (!s.hasSeenScanTour) {
@@ -226,8 +271,10 @@ export const UploadScreen: React.FC = () => {
   const resetFlow = () => {
     setPhase('template');
     setTemplate(null);
-    setTemplateToc([]);
-    setTemplateError('');
+    setTemplateSaved(false);
+    setTemplateSheet(null);
+    setTemplateLink('');
+    setExpanded([]);
     setSource('file');
     setFile(null);
     setFileError(null);
@@ -288,21 +335,79 @@ export const UploadScreen: React.FC = () => {
   };
 
   // --- Template ---
+  const applyTemplate = (next: SchoolTemplate) => {
+    setTemplate(next);
+    setTemplateSaved(false);
+    setExpanded([]);
+    setTemplateLink('');
+  };
+
+  // A template that can't be used leaves the current one in place
   const attachTemplate = async () => {
     const res = await pickWordFile();
     if (res === 'too-big') setProblem({ title: 'Template too large', message: `This file is larger than ${MAX_MB} MB. Please upload a smaller Word document.` });
     else if (res === 'unsupported') setProblem({ title: 'We could not read this document', message: 'Only Word .docx files are accepted.' });
     else if (res) {
-      const headings = await readTemplateToc(res);
-      if (!headings.length) {
-        setTemplate(null);
-        setTemplateToc([]);
-        setProblem({ title: 'We could not read this document', message: 'No headings found in this template. Choose another template or continue without one.' });
-        return;
-      }
-      setTemplateError('');
-      setTemplate(res);
-      setTemplateToc(headings);
+      const read = await readTemplateFile(res);
+      if (read.status === 'ok') applyTemplate({ name: res.name, source: 'file', chapters: read.chapters });
+      else setProblem({ ...TEMPLATE_PROBLEMS[read.status], actionLabel: 'Choose a different document', onAction: () => { setProblem(null); void attachTemplate(); } });
+    }
+  };
+
+  const readTemplateLink = async () => {
+    const url = templateLink.trim();
+    if (!url || templateLinkBusy) return;
+    setTemplateLinkBusy(true);
+    const read = await fetchGoogleTemplate(url);
+    setTemplateLinkBusy(false);
+    if (read.status === 'ok') applyTemplate({ name: read.name, source: 'gdocs', url, chapters: read.chapters });
+    else if (isTemplateProblem(read.status)) {
+      setProblem({
+        ...TEMPLATE_PROBLEMS[read.status],
+        actionLabel: 'Choose a different document',
+        onAction: () => {
+          setProblem(null);
+          setTemplateLink('');
+          templateLinkInput.current?.focus();
+        },
+      });
+    } else setProblem({ title: read.status === 'invalid' ? 'Check your Google Docs link' : 'We could not read this document', message: gdocsProblemMessage(read.status) });
+  };
+
+  const editChapters = (change: (chapters: TemplateChapter[]) => TemplateChapter[]) => {
+    setTemplate((t) => (t ? { ...t, chapters: change(t.chapters) } : t));
+    setTemplateSaved(false);
+  };
+
+  const removeSection = (chapter: number, section: number) =>
+    editChapters((chapters) => chapters.map((c, i) => (i === chapter ? { ...c, sections: c.sections.filter((_, j) => j !== section) } : c)));
+
+  const saveHeading = (text: string) => {
+    if (!headingEdit || !text) return;
+    const { chapter, section } = headingEdit;
+    editChapters((chapters) =>
+      chapters.map((c, i) =>
+        i !== chapter ? c : { ...c, sections: section === null ? [...c.sections, text] : c.sections.map((s, j) => (j === section ? text : s)) },
+      ),
+    );
+    setHeadingEdit(null);
+  };
+
+  const clearTemplate = () => {
+    setTemplate(null);
+    setTemplateSaved(false);
+    setExpanded([]);
+    notify({ kind: 'success', title: 'Template removed', message: 'Template and its sections removed.', durationMs: 2000 });
+  };
+
+  const saveCurrentTemplate = async () => {
+    if (!template) return;
+    try {
+      setSavedTemplates(await saveTemplate(template));
+      setTemplateSaved(true);
+      notify({ kind: 'success', title: 'Template saved', message: 'Use it next time with “Use saved template”.', durationMs: 3200 });
+    } catch {
+      notify({ kind: 'error', title: 'Couldn’t save the template', message: 'Please try again.' });
     }
   };
 
@@ -542,7 +647,7 @@ export const UploadScreen: React.FC = () => {
             {phase !== 'confirm' && (
               <Text style={styles.sub}>
                 {phase === 'template'
-                  ? 'Attach a template if you need specific headings, or skip to use headings detected from your manuscript.'
+                  ? 'Attach your school’s template. Resync reads it, finds the chapters and sections, and checks your manuscript against them. Or skip this step.'
                   : 'Add a Word file or a Google Docs link. Resync detects sections if you skipped the template.'}
               </Text>
             )}
@@ -551,58 +656,148 @@ export const UploadScreen: React.FC = () => {
 
         {phase === 'template' && (
           <StepFade key="template">
+            <View style={styles.toolbar}>
+              <View style={styles.toolRow}>
+                <ToolButton
+                  icon={templateSaved ? 'check' : 'save'}
+                  label={templateSaved ? 'Saved' : 'Save template'}
+                  done={templateSaved}
+                  disabled={!sectionCount}
+                  onPress={saveCurrentTemplate}
+                />
+                <ToolButton icon="folder" label="Use saved template" disabled={!savedTemplates.length} onPress={() => setTemplateSheet('saved')} />
+              </View>
+              <View style={styles.toolRow}>
+                <ToolButton
+                  icon="trash"
+                  label="Remove all sections"
+                  danger
+                  disabled={!sectionCount}
+                  onPress={() => editChapters((chapters) => chapters.map((c) => ({ ...c, sections: [] })))}
+                />
+                <ToolButton icon="reset" label="Clear" disabled={!template} onPress={clearTemplate} />
+              </View>
+            </View>
+
+            {template && (
+              <View style={styles.readNote}>
+                <LineIcon name="check" size={18} color={brand.success} strokeWidth={2.6} />
+                <View style={styles.flex1}>
+                  <Text style={styles.readTitle}>Template read</Text>
+                  <Text style={styles.readText}>
+                    Found <Text style={styles.bold}>{plural(template.chapters.length, 'chapter')}</Text> and{' '}
+                    <Text style={styles.bold}>{plural(sectionCount, 'section')}</Text>. Tap a heading to rename it, or × to remove it.
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            {template?.chapters.map((chapter, c) => (
+              <ChapterCard
+                key={`${c}-${chapter.title}`}
+                number={c + 1}
+                chapter={chapter}
+                expanded={expanded.includes(c)}
+                onToggle={() => setExpanded((open) => (open.includes(c) ? open.filter((i) => i !== c) : [...open, c]))}
+                onRename={(section) => setHeadingEdit({ chapter: c, section })}
+                onRemove={(section) => removeSection(c, section)}
+                onAdd={() => setHeadingEdit({ chapter: c, section: null })}
+              />
+            ))}
+
             <View ref={targets.templateCard} collapsable={false} style={[cardStyle, styles.cardPad]}>
               <View style={styles.cardHead}>
                 <View style={[styles.ic, { width: 40, height: 40 }]}>
                   <LineIcon name="docLines" size={20} color={brand.primary} />
                 </View>
                 <View style={styles.flex1}>
-                  <Text style={styles.cardTitle}>Have a school template?</Text>
-                  <Text style={styles.cardSub}>.doc or .docx syllabus or format file</Text>
+                  <Text style={styles.cardTitle}>Have an institutional Word template?</Text>
+                  <Text style={styles.cardSub}>Resync checks that your manuscript follows its headings.</Text>
                 </View>
               </View>
               {template ? (
-                <View style={styles.attached}>
-                  <View style={[styles.ic, { width: 40, height: 40 }]}>
-                    <LineIcon name="doc" size={19} color={brand.primary} />
+                <PressableScale
+                  onPress={template.source === 'gdocs' ? () => templateLinkInput.current?.focus() : attachTemplate}
+                  pressedScale={0.985}
+                  style={styles.loaded}
+                >
+                  <View style={[styles.dzIcon, styles.loadedIcon]}>
+                    <LineIcon name={template.source === 'gdocs' ? 'link' : 'upload'} size={20} color={template.source === 'gdocs' ? '#1A73E8' : brand.primary} />
                   </View>
-                  <View style={styles.flex1}>
-                    <Text style={styles.attachedName} numberOfLines={1}>
-                      {template.name}
-                    </Text>
-                    <Text style={styles.attachedMeta}>{formatMb(template.sizeMb)} · Template</Text>
-                  </View>
-                  <Pressable onPress={() => { setTemplate(null); setTemplateToc([]); notify({ kind: 'success', title: 'Template removed', message: 'Template and its sections removed.', durationMs: 2000 }); }} hitSlop={10} style={styles.removeBtn} accessibilityLabel="Remove template">
-                    <LineIcon name="close" size={16} color={brand.sub} />
-                  </Pressable>
-                </View>
+                  <Text style={styles.loadedTitle} numberOfLines={2}>
+                    {template.source === 'gdocs' ? 'Google Docs link' : template.name}
+                  </Text>
+                  {template.source === 'gdocs' && !!template.url && (
+                    <Text style={styles.loadedUrl} numberOfLines={1}>{shortDocUrl(template.url)}</Text>
+                  )}
+                  <Text style={styles.dzSub}>{template.source === 'gdocs' ? 'Tap to replace this link' : 'Tap to replace this file'}</Text>
+                </PressableScale>
               ) : (
-                <DropZone onPress={attachTemplate}>
-                  <FloatingIcon icon="upload" />
-                  <Text style={styles.dzTitle}>Attach your school's template</Text>
-                  <Text style={styles.dzSub}>Syllabus or format document · .doc or .docx</Text>
-                </DropZone>
+                <>
+                  <DropZone onPress={attachTemplate} height={168}>
+                    <FloatingIcon icon="upload" />
+                    <Text style={styles.dzTitle}>Attach your school’s template</Text>
+                    <Text style={styles.dzSub}>Tap to choose a .doc or .docx file</Text>
+                  </DropZone>
+                  <View style={styles.divider}>
+                    <View style={styles.dividerLine} />
+                    <Text style={styles.dividerText}>or use a link</Text>
+                    <View style={styles.dividerLine} />
+                  </View>
+                </>
+              )}
+              <View style={styles.linkRow}>
+                <View style={styles.linkField}>
+                  <LineIcon name="link" size={16} color={brand.icon} />
+                  <TextInput
+                    ref={templateLinkInput}
+                    value={templateLink}
+                    onChangeText={setTemplateLink}
+                    onSubmitEditing={readTemplateLink}
+                    placeholder={template ? 'Or paste a Google Docs link' : 'Paste a Google Docs link'}
+                    placeholderTextColor={brand.placeholder}
+                    accessibilityLabel="Google Docs link"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="url"
+                    returnKeyType="go"
+                    style={styles.linkText}
+                  />
+                </View>
+                <PressableScale
+                  onPress={readTemplateLink}
+                  disabled={!templateLink.trim() || templateLinkBusy}
+                  style={[styles.useLink, !templateLink.trim() && styles.btnOff]}
+                >
+                  {templateLinkBusy ? <ActivityIndicator size="small" color={brand.primary} /> : <Text style={styles.useLinkText}>Use link</Text>}
+                </PressableScale>
+              </View>
+              {template ? (
+                <PressableScale onPress={() => setTemplateSheet('view')} style={styles.viewTemplate}>
+                  <Text style={styles.useLinkText}>{template.source === 'gdocs' ? 'View linked template' : 'View uploaded template'}</Text>
+                </PressableScale>
+              ) : (
+                <Text style={styles.linkHint}>Set sharing to “Anyone with the link can view” so Resync can read it.</Text>
               )}
             </View>
-
-            {!!templateError && <Text accessibilityRole="alert" style={styles.error}>{templateError}</Text>}
 
             <View style={[cardStyle, styles.summary]}>
               <View style={styles.summaryHead}>
                 <Text style={[styles.eyebrow, { color: brand.muted }]}>TEMPLATE SUMMARY</Text>
                 <Text style={styles.pill}>{template ? 'Custom' : 'Auto-detect'}</Text>
               </View>
-              <SummaryRow label="Chapters" value={template ? 'From template' : 'Auto-detected'} />
-              <SummaryRow label="Sections" value={template ? 'From template' : 'Auto-detected'} />
-              <SummaryRow label="Full report unlock" value="Shown on your report" />
+              <SummaryRow label="Chapters" value={template ? plural(template.chapters.length, 'chapter') : '0'} />
+              <SummaryRow label="Total sections" value={plural(sectionCount, 'heading')} />
+              <SummaryRow label="Scan preview" value="Free" valueColor="#0B9F6E" />
             </View>
 
             <Callout
-              tone={template ? 'ok' : 'warn'}
+              tone="warn"
+              lead={template ? 'Template tip.' : 'Supported files:'}
               text={
                 template
-                  ? 'Template attached. Resync will follow its chapter headings.'
-                  : 'No template selected. Resync will detect sections from your manuscript.'
+                  ? 'Your manuscript must have most of these headings to be scanned. Save the template to reuse it next time.'
+                  : 'English, single-column Word documents. Other files can’t be read.'
               }
             />
           </StepFade>
@@ -822,13 +1017,12 @@ export const UploadScreen: React.FC = () => {
       <View style={[styles.sbar, { paddingBottom: 18 + insets.bottom }]}>
         {phase === 'template' && (
           <>
-            <PrimaryButton label="Continue to upload" onPress={() => goTo('upload')} />
+            <PrimaryButton label="Continue to upload manuscript" onPress={() => goTo('upload')} />
             <GhostButton
               label="Skip, use detected headings"
               onPress={() => {
                 setTemplate(null);
-                setTemplateToc([]);
-                setTemplateError('');
+                setTemplateSaved(false);
                 goTo('upload');
               }}
             />
@@ -860,9 +1054,31 @@ export const UploadScreen: React.FC = () => {
         visible={!!problem}
         title={problem?.title ?? ''}
         message={problem?.message ?? ''}
+        note={problem?.note}
         actionLabel={problem?.actionLabel}
         onAction={problem?.onAction}
         onClose={() => setProblem(null)}
+      />
+      {/* Mounted only while open: a hidden sheet renders nothing but would still run its slide animation */}
+      {templateSheet === 'saved' && (
+        <SavedTemplatesSheet
+          visible
+          templates={savedTemplates}
+          onUse={(saved) => {
+            applyTemplate({ name: saved.name, source: saved.source, url: saved.url, chapters: saved.chapters });
+            setTemplateSaved(true);
+            setTemplateSheet(null);
+          }}
+          onClose={() => setTemplateSheet(null)}
+        />
+      )}
+      {templateSheet === 'view' && <TemplateViewer visible template={template} onClose={() => setTemplateSheet(null)} />}
+      <HeadingDialog
+        visible={!!headingEdit}
+        title={headingEdit?.section === null ? 'Add a section' : 'Rename section'}
+        initial={headingEdit && headingEdit.section !== null ? template?.chapters[headingEdit.chapter]?.sections[headingEdit.section] ?? '' : ''}
+        onSave={saveHeading}
+        onClose={() => setHeadingEdit(null)}
       />
     </KeyboardAvoidingView>
   );
@@ -900,6 +1116,25 @@ const GhostButton: React.FC<{ label: string; onPress: () => void }> = ({ label, 
     <Text style={styles.ghostText}>{label}</Text>
   </PressableScale>
 );
+
+type ToolButtonProps = { icon: LineIconName; label: string; onPress: () => void; disabled?: boolean; danger?: boolean; done?: boolean };
+
+/** One of the small template actions above the chapters. */
+const ToolButton: React.FC<ToolButtonProps> = ({ icon, label, onPress, disabled, danger, done }) => {
+  const color = done ? brand.success : danger ? brand.danger : brand.ink;
+  return (
+    <PressableScale
+      onPress={onPress}
+      disabled={disabled || done}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: disabled || done }}
+      style={[styles.tool, danger && styles.toolDanger, done && styles.toolDone, disabled && !done && styles.btnOff]}
+    >
+      <LineIcon name={icon} size={15} color={color} strokeWidth={done ? 2.6 : 2} />
+      <Text style={[styles.toolText, { color }]} numberOfLines={1}>{label}</Text>
+    </PressableScale>
+  );
+};
 
 const styles = StyleSheet.create({
   page: {
@@ -1029,34 +1264,163 @@ const styles = StyleSheet.create({
     color: brand.muted,
     textAlign: 'center',
   },
-  attached: {
+  bold: {
+    fontFamily: fonts.sans[700],
+  },
+
+  // Template
+  toolbar: {
+    gap: 8,
+  },
+  toolRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  tool: {
+    flex: 1,
+    minWidth: 0,
+    height: 38,
+    paddingHorizontal: 8,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: brand.border,
+    backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    borderRadius: 16,
-    backgroundColor: '#F3F2FF',
-    borderWidth: 1.5,
-    borderColor: brand.primary,
+    justifyContent: 'center',
+    gap: 6,
   },
-  attachedName: {
+  toolDanger: {
+    borderColor: brand.dangerBorder,
+  },
+  toolDone: {
+    borderColor: '#BFEBD9',
+    backgroundColor: '#F1FBF6',
+  },
+  toolText: {
+    flexShrink: 1,
     fontFamily: fonts.sans[700],
+    fontSize: 12.5,
+  },
+  readNote: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#BFEBD9',
+    backgroundColor: '#E8F8F0',
+  },
+  readTitle: {
+    fontFamily: fonts.sans[700],
+    fontSize: 14,
+    color: '#0A6B4B',
+  },
+  readText: {
+    marginTop: 3,
+    fontFamily: fonts.sans[400],
+    fontSize: 12.5,
+    lineHeight: 19,
+    color: '#2C7A5E',
+  },
+  loaded: {
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 22,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: brand.primary,
+    backgroundColor: brand.tint,
+  },
+  loadedIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+  },
+  loadedTitle: {
+    fontFamily: fonts.sans[700],
+    fontSize: 15.5,
+    color: brand.ink,
+    textAlign: 'center',
+  },
+  loadedUrl: {
+    fontFamily: fonts.sans[400],
+    fontSize: 12.5,
+    color: brand.muted,
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: brand.line,
+  },
+  dividerText: {
+    fontFamily: fonts.sans[700],
+    fontSize: 12,
+    color: '#9391B8',
+  },
+  linkRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  linkField: {
+    flex: 1,
+    minWidth: 0,
+    height: 46,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: brand.border,
+    backgroundColor: '#FFFFFF',
+  },
+  linkText: {
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: 0,
+    fontFamily: fonts.sans[400],
     fontSize: 14,
     color: brand.ink,
   },
-  attachedMeta: {
-    marginTop: 2,
-    fontFamily: fonts.mono[400],
-    fontSize: 11,
-    color: brand.muted,
-  },
-  removeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
+  useLink: {
+    height: 46,
+    minWidth: 82,
+    paddingHorizontal: 14,
+    borderRadius: 11,
     borderWidth: 1,
     borderColor: brand.border,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  useLinkText: {
+    fontFamily: fonts.sans[700],
+    fontSize: 13,
+    color: brand.ink,
+  },
+  linkHint: {
+    fontFamily: fonts.sans[400],
+    fontSize: 12,
+    lineHeight: 18,
+    color: brand.muted,
+  },
+  viewTemplate: {
+    alignSelf: 'flex-start',
+    height: 42,
+    paddingHorizontal: 16,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: brand.border,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { UploadScreen } from '../src/screens/UploadScreen';
 import { executeScan } from '../src/services/scanRepository';
 import { getManuscriptOutline, ApiError } from '../src/services/api';
-import { readTemplateToc } from '../src/services/wordDoc';
 import { notify } from '../src/services/notify';
 
 const mockPick = jest.fn<(...a: unknown[]) => Promise<unknown>>();
@@ -19,7 +18,11 @@ jest.mock('../src/services/api', () => {
   class ApiError extends Error { status: number; constructor(m: string, status: number) { super(m); this.status = status; } }
   return { ApiError, getManuscriptOutline: jest.fn() };
 });
-jest.mock('../src/services/wordDoc', () => ({ readWordFile: jest.fn(async () => ({ blocks: [], sections: [{ title: 'Methods', words: 10 }], words: 10 })), readTemplateToc: jest.fn() }));
+jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
+jest.mock('../src/services/wordDoc', () => ({
+  ...jest.requireActual<object>('../src/services/wordDoc'),
+  readWordFile: jest.fn(async () => ({ blocks: [], sections: [{ title: 'Methods', words: 10 }], words: 10 })),
+}));
 jest.mock('../src/services/session', () => ({ getSession: jest.fn(async () => ({ hasSeenScanTour: true, emailAlerts: true })), saveSession: jest.fn() }));
 jest.mock('../src/services/credits', () => ({ useCreditBalance: () => [1] }));
 jest.mock('../src/services/scanRepository', () => ({
@@ -44,7 +47,7 @@ const drop = () => screen.root.findAll((n) => typeof n.type === 'function' && (n
 const dialog = () => screen.root.findAll((n) => (n.type as any)?.name === 'ProblemDialog')[0];
 const goConfirm = async () => {
   await act(async () => { screen = create(<UploadScreen />); });
-  await act(async () => { button('Continue to upload').props.onPress(); });
+  await act(async () => { button('Continue to upload manuscript').props.onPress(); });
   await act(async () => { await drop().props.onPress(); });
   await act(async () => { button('Continue').props.onPress(); });
 };
@@ -52,7 +55,6 @@ const startScan = async () => { await act(async () => { button('Yes, run coheren
 
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.mocked(readTemplateToc).mockResolvedValue([]);
   outline.mockResolvedValue({ looks_like_paper: true } as any);
   mockPick.mockResolvedValue([{ uri: 'file://paper', name: 'paper.docx', type: 'application/docx', size: 100 }]);
 });
@@ -105,7 +107,7 @@ describe('scan complete', () => {
 describe('upload problems', () => {
   it('asks for a file first', async () => {
     await act(async () => { screen = create(<UploadScreen />); });
-    await act(async () => { button('Continue to upload').props.onPress(); });
+    await act(async () => { button('Continue to upload manuscript').props.onPress(); });
     await act(async () => { button('Continue').props.onPress(); });
     expect(dialog().props).toMatchObject({ visible: true, title: 'Choose a file first', message: 'Please select a manuscript file to upload.' });
     screen.unmount();
@@ -114,7 +116,7 @@ describe('upload problems', () => {
   it('rejects an oversize file', async () => {
     mockPick.mockResolvedValue([{ uri: 'file://big', name: 'big.docx', type: 'application/docx', size: 30 * 1024 * 1024 }]);
     await act(async () => { screen = create(<UploadScreen />); });
-    await act(async () => { button('Continue to upload').props.onPress(); });
+    await act(async () => { button('Continue to upload manuscript').props.onPress(); });
     await act(async () => { await drop().props.onPress(); });
     expect(dialog().props).toMatchObject({ visible: true, title: 'File too large' });
     screen.unmount();
