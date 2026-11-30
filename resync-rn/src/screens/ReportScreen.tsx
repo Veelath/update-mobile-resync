@@ -72,6 +72,7 @@ import { saveReportPdf, shareReportPdf } from '../services/reportPdfFile';
 import { LeaveReportDialog } from '../components/LeaveReportDialog';
 import { leaveReport } from '../services/leaveReport';
 import { FixCard as FixCardView } from '../components/report/FixCard';
+import { CheckedTab } from '../components/report/CheckedTab';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Report'>;
 type ReportView = 'report' | 'manuscript';
@@ -626,6 +627,13 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
     setView('manuscript');
   };
 
+  // "Show me where" in "What we checked": the paragraph that holds the passage, else the start of its section
+  const showPassage = (section: string, text: string) => {
+    const at = placeInPaper(manuscriptBlocks, { section, quote: text.split('\n')[0].trim().slice(0, 80), placement: null, kind: 'edit' });
+    scrollTo.current = at === 'withheld' ? null : at;
+    setView('manuscript');
+  };
+
   // The paragraph lands in view once the manuscript has laid out
   useEffect(() => {
     if (view !== 'manuscript' || scrollTo.current === null) return;
@@ -814,19 +822,9 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
 
             {tab === 'clear' && (
               <View style={styles.panel}>
-                {locked && isLiveScan ? <Text style={styles.citeIntro}>Unlock the full report to see the sections with no issues.</Text> :
-                allClear.map((l) => (
-                  <View key={`${l.from}-${l.to}`} style={styles.clearRow}>
-                    <Text style={styles.clearTitle}>
-                      {l.from} <Text style={styles.clearArrow}>↔</Text> {l.to}
-                    </Text>
-                    <View style={styles.clearNote}>
-                      <LineIcon name="checkCircle" size={15} color="#0F7A55" />
-                      <Text style={styles.clearNoteText}>Minor vocabulary difference detected. No action needed.</Text>
-                    </View>
-                  </View>
-                ))}
-                {!(locked && isLiveScan) && small.length > 0 && <SmallIssueList title="Small issues that cost points" items={small} />}
+                {isLiveScan && scan?.result
+                  ? <CheckedTab result={scan.result} onShowPassage={showPassage} />
+                  : <Text style={styles.citeIntro}>The sample report has no pair details.</Text>}
               </View>
             )}
 

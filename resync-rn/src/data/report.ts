@@ -766,3 +766,40 @@ export const unreviewedMessage = (result: BackendScanResult | undefined, count: 
   }
   return `${count} section ${count === 1 ? 'pair' : 'pairs'} could not be reviewed by the AI, so we can’t say whether ${count === 1 ? 'it is' : 'they are'} fine. Scan again to retry.`;
 };
+
+/** "What we checked": how many pairs of each list were rated, reviewed by the AI, with a problem, or need a linking sentence. */
+export function checkedCounts(flow: ManuscriptFlowPair[]) {
+  const rated = flow.filter((pair) => pair.scores?.overall_coherence != null);
+  const looseLink = (pair: ManuscriptFlowPair) => Object.values(pair.score_trace?.checks ?? {}).some((check) => check?.counted && check.rule === 'loose_link');
+  const problem = (pair: ManuscriptFlowPair) => pair.severity === 'Critical' || pair.severity === 'Moderate' || pair.severity === 'Minor';
+  const reviewed = (pair: ManuscriptFlowPair) => pair.ai_review?.reviewed ?? pair.explanation != null;
+  const of = (pairs: ManuscriptFlowPair[]) => ({
+    total: pairs.length,
+    reviewed: pairs.filter(reviewed).length,
+    problems: pairs.filter(problem).length,
+    links: pairs.filter((pair) => !problem(pair) && looseLink(pair)).length,
+  });
+  return { next: of(rated.filter((pair) => pair.adjacent !== false)), far: of(rated.filter((pair) => pair.adjacent === false)) };
+}
+
+const ROLE_NAMES: Record<string, string> = {
+  abstract: 'Abstract', introduction: 'Introduction', objectives: 'Objectives', literature: 'Review of literature', methodology: 'Methodology',
+  results: 'Results', discussion: 'Discussion', conclusion: 'Conclusion', recommendations: 'Recommendations', body: 'Other section',
+};
+
+/** The role pair a far-apart pair is scored in, e.g. "Objectives vs Methodology" (the same name the score trace uses). */
+export function roleGroupOf(pair: ManuscriptFlowPair): string {
+  const traced = Object.values(pair.score_trace?.checks ?? {}).find((check) => check?.group)?.group;
+  if (traced && traced !== 'one pair') { return traced; }
+  const roles = pair.roles;
+  if (roles && roles.section_a !== 'body' && roles.section_b !== 'body' && roles.section_a !== roles.section_b) {
+    return [roles.section_a, roles.section_b].map((role) => ROLE_NAMES[role] ?? role).sort().join(' vs ');
+  }
+  return `${pair.section_a} vs ${pair.section_b}`;
+}
+
+const PAPER_ORDER = ['Abstract', 'Introduction', 'Objectives', 'Review of literature', 'Methodology', 'Results', 'Discussion', 'Conclusion', 'Recommendations'];
+
+/** "Conclusion vs Introduction" -> "Introduction and Conclusion": the two parts in the order they come in a paper. */
+export const groupTitle = (name: string) => name.split(' vs ')
+  .sort((a, b) => (PAPER_ORDER.indexOf(a) + 1 || 99) - (PAPER_ORDER.indexOf(b) + 1 || 99)).join(' and ');
