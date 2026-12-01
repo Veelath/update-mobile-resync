@@ -10,6 +10,8 @@ import { pairPoints, sectionScores } from '../src/data/traceability';
 import sample from './fixtures/sampleResult.json';
 import high from './fixtures/scoring/high.unlocked.json';
 import highLocked from './fixtures/scoring/high.locked.json';
+import current from './fixtures/scoring/2026-12-01/high.unlocked.json';
+import currentLocked from './fixtures/scoring/2026-12-01/high.locked.json';
 
 const result: any = sample;
 const pdfText = (locked = false) => buildReportPdf(result, 'A Sample Thesis', [{ ref: 'Smith (2020). A paper.', status: 'public' }], locked).output();
@@ -95,6 +97,37 @@ describe('report PDF', () => {
     expect(pdf).toContain('caps the overall score at 69');
     expect(pdf).toContain('100 - 15 (Moderate)');
     expect(pdf).toContain('Traceability appendix');
+  });
+
+  it('explains a current report the way the website does, in whole numbers, with points lost', () => {
+    const pdf = readable(buildReportPdf(current as any, 'High', []).output());
+    expect(pdf).toContain('Each of the four areas has 100 points');
+    expect(pdf).toContain('Neighbor Pairs');
+    expect(pdf).toContain('100 - 8 points lost = 92%');
+    expect(pdf).toContain('Capped from 96%');
+    expect(pdf).toContain('Points lost: P');
+    expect(pdf).toContain('-8 points');
+    expect(pdf).not.toContain('Minor contradiction 0.5');
+    expect(pdf).not.toContain('(0.5 of the point)');
+    expect(pdf).not.toContain('Each area starts at 100');
+    expect(pdf).not.toMatch(/\d+\.\d+%/);
+  });
+
+  it('builds the locked current report and says it is a preview', () => {
+    const pdf = readable(buildReportPdf(currentLocked as any, 'High', [], true).output());
+    expect(pdf).toContain('preview');
+    expect(pdf).toContain('Each of the four areas has 100 points');
+  });
+
+  it('puts the pages of a current report in the website order', () => {
+    const pdf = readable(buildReportPdf(current as any, 'High', []).output());
+    const labels = ['Score by category', 'How the score is made', 'Scores by section', 'Findings', 'Recommendations', 'Citations', 'Traceability appendix', 'Manuscript text'];
+    let from = 0;
+    for (const label of labels) {
+      const at = pdf.indexOf(label, from);
+      expect(at).toBeGreaterThanOrEqual(from);
+      from = at;
+    }
   });
 
   it('takes the two cap numbers from the report when it has them', () => {
