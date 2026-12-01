@@ -148,8 +148,8 @@ const CategoryCard: React.FC<{ category: ScoreCategory; open: boolean; onPress?:
         </View>
       )}
       {pct !== null && c.cardLine !== undefined ? (
-        // Live reports: the website's one line (what lost points, counted)
-        c.cardLine ? <Text style={styles.catCaption}>{c.cardLine}</Text> : null
+        // Live reports: no line under the score, only the colour bar (the pop-up keeps the detail)
+        null
       ) : pct !== null && (c.flow || c.cross) ? (
         // One line per check, as the website shows them
         categoryGroups(c).map((g) => (
