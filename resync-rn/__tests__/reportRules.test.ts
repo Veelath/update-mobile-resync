@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
-import { EMPTY_REPORT_TEXT, fixCards, isEmptyReport, lockedSummary, ReportRecommendation, sampleFixCards, smallIssues, toFixCount, unreviewedPairs } from '../src/data/report';
+import { EMPTY_REPORT_TEXT, fixCards, isEmptyReport, linkTag, lockedSummary, manuscriptPosition, ReportRecommendation, sampleFixCards, smallIssues, toFixCount, unreviewedPairs } from '../src/data/report';
 import type { BackendScanResult } from '../src/data/scans';
 import high from './fixtures/scoring/high.unlocked.json';
+import currentHigh from './fixtures/scoring/2026-12-01/high.unlocked.json';
 import moderateLocked from './fixtures/scoring/moderate.locked.json';
 
 const locked = (overrides: Partial<NonNullable<BackendScanResult['access']>> = {}, extra: Partial<BackendScanResult> = {}): BackendScanResult => ({
@@ -103,6 +104,8 @@ describe('smallIssues', () => {
 describe('fixCards', () => {
   const fixture = (value: unknown) => JSON.parse(JSON.stringify(value)) as BackendScanResult;
   const base = fixture(high);
+  // The current scoring format (2026-12-01): every loose link is counted in each area it lost points in
+  const current = fixture(currentHigh);
   const note = {
     recommendation_id: 'n1', section_a: 'abstract', section_b: 'conclusion', pair_order: 7, section: 'conclusion', kind: 'note' as const,
     original_sentence: 'The conclusion is limited to the 120 students of one school.', issue: 'Check the sample.', found_by: 'AI review: a figure in the abstract', recommended_revision: 'Report both samples in the conclusion.', recommendation_priority: 'Medium' as const,
@@ -121,20 +124,32 @@ describe('fixCards', () => {
     expect(cards[0].items[0].revision).toBe('The conclusion is limited to the 60 students of one school.');
   });
 
-  it('sorts by severity before pair order: a graded pair comes first even when a suggestion has a lower pair order', () => {
+  it('sorts the cards by where they sit in the paper, not by severity', () => {
+    // Both of pair 2's sentences go to Conclusion, after pair 7's quote. Pair 27 has no sentence any more: its missing link sits at the start
+    // of its first part (Conclusion), so it comes first.
     const moved = { ...base, recommendations: (base.recommendations ?? []).map((rec) => (rec.pair_order === 27 ? { ...rec, pair_order: 2 } : rec)) };
-    // Pair 27 has no sentence any more, so its missing link comes last
-    expect(fixCards(moved).map((card) => [card.pairOrder, card.level])).toEqual([[7, 'Moderate'], [2, 'Suggestion'], [27, 'Suggestion']]);
+    expect(fixCards(moved).map((card) => [card.pairOrder, card.level])).toEqual([[27, 'Suggestion'], [7, 'Moderate'], [2, 'Suggestion']]);
+  });
+
+  it('numbers each card "n of total" in paper order, with a missing link in its place', () => {
+    // Pair 26 (Findings and Conclusion) gets a counted loose link in one area and no sentence: it sits at the start of Findings, before pair 7's quote.
+    const withLink = { ...current, manuscript_flow: (current.manuscript_flow ?? []).map((pair) => (pair.order === 26
+      ? { ...pair, score_trace: { ...pair.score_trace, checks: { ...pair.score_trace?.checks, context_alignment: { ...pair.score_trace?.checks?.context_alignment, status: 'evaluated', rule: 'loose_link', credit: 0.4, counted: true, category_points_lost: 3 } } } } as typeof pair
+      : pair)) };
+    const cards = fixCards(withLink);
+    expect(cards.map((card) => [card.pairOrder, card.index, card.total])).toEqual([[26, 1, 3], [7, 2, 3], [27, 3, 3]]);
+    expect(cards[0]).toMatchObject({ tag: 'Weak link: Context Alignment', items: [], missingLink: { a: 'Findings', b: 'Conclusion', sectionA: 'findings', sectionB: 'conclusion' } });
   });
 
   it('puts both linking sentences of a suggested pair on one card, with the anchor each goes beside', () => {
-    const [, card] = fixCards(base);
+    const [, card] = fixCards(current);
     expect(card).toMatchObject({
-      tag: 'Missing link (−3 points, Logical Support)',
+      tag: 'Weak link: Context Alignment, Operational Alignment, Logical Support',
       title: 'Conclusion and Recommendations need a clearer connection.',
       why: 'Recommendations comes right after Conclusion, but nothing tells the reader how one leads to the other, so the move between them feels sudden. The sentences below make that step clear.',
-      foundBy: 'AI review: a linking sentence between the two parts',
     });
+    // A linking sentence card never says who found it (the website's RecommendationsList)
+    expect(card.foundBy).toBeUndefined();
     expect(card.items.map((item) => [item.kind, item.placement, item.sectionLabel, item.anchor])).toEqual([
       ['add', 'end', 'Conclusion', 'The conclusion is limited to the 120 students of one school.'],
       ['add', 'start', 'Recommendations', 'Mathematics teachers are encouraged to schedule short weekly reviews of earlier lessons at the start of class.'],
@@ -158,18 +173,36 @@ describe('fixCards', () => {
     expect(card.items[1]).toMatchObject({ section: 'conclusion', quote: note.original_sentence, revision: 'Report both samples in the conclusion.' });
   });
 
-  it('makes a missing-link card for a pair with a counted loose link and no sentence to add, after the others', () => {
-    const noAdvice = { ...base, recommendations: (base.recommendations ?? []).filter((rec) => rec.pair_order !== 27) };
+  it('makes a missing-link card for a pair with a counted loose link and no sentence to add, placed where its first part sits in the paper', () => {
+    const noAdvice = { ...current, recommendations: (current.recommendations ?? []).filter((rec) => rec.pair_order !== 27) };
     const cards = fixCards(noAdvice);
-    expect(cards).toHaveLength(2);
-    expect(cards[1]).toMatchObject({
+    // Conclusion starts before pair 7's quote, so the missing link (Conclusion and Recommendations) comes first
+    expect(cards.map((card) => card.pairOrder)).toEqual([27, 7]);
+    expect(cards[0]).toMatchObject({
       pairOrder: 27,
       level: 'Suggestion',
-      tag: 'Missing link (−3 points, Logical Support)',
+      tag: 'Weak link: Context Alignment, Operational Alignment, Logical Support',
       title: 'Conclusion and Recommendations need a clearer connection.',
       items: [],
-      missingLink: { a: 'Conclusion', b: 'Recommendations' },
+      missingLink: { a: 'Conclusion', b: 'Recommendations', sectionA: 'conclusion', sectionB: 'recommendations' },
     });
+  });
+
+  it('labels a missing link by the areas whose loose link lost points, and by the points lost when no area is named', () => {
+    const pair27 = (current.manuscript_flow ?? []).find((pair) => pair.order === 27)!;
+    const checks = pair27.score_trace!.checks;
+    // Two areas lost points: the third area's loose link cost nothing
+    const twoAreas = { ...pair27, score_trace: { ...pair27.score_trace, checks: { ...checks, logical_support: { ...checks.logical_support, credit: 1 } } } } as typeof pair27;
+    expect(linkTag(twoAreas)).toBe('Weak link: Context Alignment, Operational Alignment');
+    // No area lost anything but the link still cost 3 points
+    const noArea = { ...pair27, score_trace: { ...pair27.score_trace, checks: Object.fromEntries(Object.entries(checks).map(([k, c]) => [k, { ...c, credit: 1 }])) } } as typeof pair27;
+    expect(linkTag(noArea)).toBe('Missing link (−3 points, Logical Support)');
+    const free = { ...pair27, score_trace: { ...pair27.score_trace, checks: Object.fromEntries(Object.entries(checks).map(([k, c]) => [k, { ...c, credit: 1, category_points_lost: 0 }])) } } as typeof pair27;
+    expect(linkTag(free)).toBe('Missing link (no points lost)');
+  });
+
+  it('places a section the report does not hold last', () => {
+    expect(manuscriptPosition({ section_a: 'Nowhere', section_b: 'Elsewhere' }, [], [])).toBe(Number.MAX_SAFE_INTEGER);
   });
 
   it('like the website, a locked report does not list a missing link without advice but still counts it', () => {

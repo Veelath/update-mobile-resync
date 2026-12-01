@@ -49,11 +49,11 @@ const note: FixCardData = {
   items: [{ id: 'n1', kind: 'note', section: 'results and discussion', sectionLabel: 'Results and Discussion', quote: 'The sample had 60 students.', revision: 'Report both group sizes in the results.', placement: null }],
 };
 
-const render = (card: FixCardData) => {
+const render = (card: FixCardData, onShowPlacement?: (section: string, placement: 'start' | 'end') => void) => {
   const onShowWhere = jest.fn();
   let tree!: renderer.ReactTestRenderer;
   act(() => {
-    tree = renderer.create(<FixCard card={card} onShowWhere={onShowWhere} />);
+    tree = renderer.create(<FixCard card={card} onShowWhere={onShowWhere} onShowPlacement={onShowPlacement} />);
   });
   // One press handler per "Show me where" button, in order (the test renderer reports each Pressable at more than one level)
   const showButtons = () => [...new Set(tree.root.findAll((node) => node.props.accessibilityLabel === 'Show me where' && typeof node.props.onPress === 'function').map((node) => node.props.onPress as () => void))]
@@ -104,10 +104,43 @@ describe('FixCard', () => {
 
   it('shows the missing-link text when a pair has no sentence to add', () => {
     const { text } = render({
-      pairOrder: 27, level: 'Suggestion', tag: 'Missing link (no points lost)', title: 'A and B need a clearer connection.', why: 'B comes right after A, but nothing tells the reader how one leads to the other, so the move between them feels sudden.', items: [], missingLink: { a: 'A', b: 'B' },
+      pairOrder: 27, level: 'Suggestion', tag: 'Missing link (no points lost)', title: 'A and B need a clearer connection.', why: 'B comes right after A, but nothing tells the reader how one leads to the other, so the move between them feels sudden.', items: [], missingLink: { a: 'A', b: 'B', sectionA: 'A', sectionB: 'B' },
     });
     expect(text()).toContain('No suggested sentence was written for this pair this time. Scan again to get one.');
     expect(text()).toContain('Add one sentence at the end of A that says what B covers next');
+  });
+
+  it('puts "n of total · " before the tag when the list has more than one card, and not for a single card', () => {
+    expect(render({ ...edit, index: 1, total: 3 }).text()).toContain('1 of 3 · ');
+    expect(render({ ...edit, index: 1, total: 3 }).text()).toContain('Moderate: mismatch to review');
+    expect(render({ ...edit, index: 1, total: 1 }).text()).not.toContain(' of 1 · ');
+  });
+
+  it('shows a missing link with its two "Show me" buttons, which scroll to the end of A and the start of B', () => {
+    const onShowPlacement = jest.fn();
+    const link: FixCardData = {
+      pairOrder: 27, level: 'Suggestion', tag: 'Weak link: Logical Support', title: 'Conclusion and Recommendations need a clearer connection.', why: 'Recommendations comes right after Conclusion.', items: [],
+      missingLink: { a: 'Conclusion', b: 'Recommendations', sectionA: 'conclusion', sectionB: 'recommendations' },
+    };
+    const { showButtons, text, tree } = render(link, onShowPlacement);
+    const shown = text();
+    expect(shown).toContain('Show me the end of Conclusion');
+    expect(shown).toContain('Show me the start of Recommendations');
+    const press = (label: string) => act(() => tree.root.findAll((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === 'function')[0].props.onPress());
+    press('Show me the end of Conclusion');
+    press('Show me the start of Recommendations');
+    expect(onShowPlacement.mock.calls).toEqual([['conclusion', 'end'], ['recommendations', 'start']]);
+    expect(showButtons()).toHaveLength(0);
+  });
+
+  it('hides the "Show me" buttons of a missing link when no handler is given', () => {
+    const { text, tree } = render({
+      pairOrder: 27, level: 'Suggestion', tag: 'Missing link (no points lost)', title: 'A and B need a clearer connection.', why: 'B comes right after A.', items: [],
+      missingLink: { a: 'A', b: 'B', sectionA: 'A', sectionB: 'B' },
+    });
+    expect(text()).toContain('What to do');
+    expect(text()).not.toContain('Show me the end of A');
+    expect(tree.root.findAll((node) => typeof node.props.accessibilityLabel === 'string' && node.props.accessibilityLabel.startsWith('Show me the')).length).toBe(0);
   });
 
   it('passes the item to the handler when its "Show me where" button is pressed', () => {

@@ -9,12 +9,23 @@ const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0
 /** The tag's colour, as the website shows it: red for Critical, orange for Moderate, blue for Minor and suggestions. */
 const TAG_INK: Record<FixLevel, string> = { Critical: '#E11D48', Moderate: '#EA580C', Minor: '#0284C7', Suggestion: '#0284C7' };
 
-/** A card of the "To fix" list: the tag, the heading, one line on why, then each sentence to change, add or report. */
-export const FixCard: React.FC<{ card: FixCardData; onShowWhere: (item: FixItem) => void }> = ({ card, onShowWhere }) => {
+/** A card of the "To fix" list: the tag, the heading, one line on why, then each sentence to change, add or report.
+ *  onShowPlacement scrolls the manuscript to the end of a section (or its start) for a missing link with no sentence; without it those buttons are hidden. */
+export const FixCard: React.FC<{
+  card: FixCardData;
+  onShowWhere: (item: FixItem) => void;
+  onShowPlacement?: (section: string, placement: 'start' | 'end') => void;
+}> = ({ card, onShowWhere, onShowPlacement }) => {
   const adds = card.items.filter((item) => item.kind === 'add');
+  const link = card.missingLink;
   return (
     <View style={styles.card}>
-      <Text style={[styles.tag, { color: TAG_INK[card.level] }]}>{card.tag}</Text>
+      <Text style={[styles.tag, { color: TAG_INK[card.level] }]}>
+        {card.total !== undefined && card.index !== undefined && card.total > 1 ? (
+          <Text style={styles.count}>{`${card.index} of ${card.total} · `}</Text>
+        ) : null}
+        {card.tag}
+      </Text>
       <Text style={styles.title}>{card.title}</Text>
       <Text style={styles.why}>{card.why}</Text>
       {card.foundBy ? (
@@ -23,13 +34,23 @@ export const FixCard: React.FC<{ card: FixCardData; onShowWhere: (item: FixItem)
         </Text>
       ) : null}
 
-      {card.missingLink ? (
+      {link ? (
         <View style={styles.block}>
           <Text style={styles.stepLabel}>What to do</Text>
           <Text style={styles.body}>
-            {`Add one sentence at the end of ${card.missingLink.a} that says what ${card.missingLink.b} covers next, or at the start of ${card.missingLink.b} that says how it follows from ${card.missingLink.a}.`}
+            {`Add one sentence at the end of ${link.a} that says what ${link.b} covers next, or at the start of ${link.b} that says how it follows from ${link.a}.`}
           </Text>
           <Text style={styles.note}>No suggested sentence was written for this pair this time. Scan again to get one.</Text>
+          {onShowPlacement ? (
+            <View style={styles.linkButtons}>
+              <Pressable onPress={() => onShowPlacement(link.sectionA, 'end')} accessibilityRole="button" accessibilityLabel={`Show me the end of ${link.a}`} style={styles.showBtn}>
+                <Text style={styles.showText}>{`Show me the end of ${link.a}`}</Text>
+              </Pressable>
+              <Pressable onPress={() => onShowPlacement(link.sectionB, 'start')} accessibilityRole="button" accessibilityLabel={`Show me the start of ${link.b}`} style={styles.showBtn}>
+                <Text style={styles.showText}>{`Show me the start of ${link.b}`}</Text>
+              </Pressable>
+            </View>
+          ) : null}
         </View>
       ) : null}
 
@@ -92,6 +113,8 @@ const styles = StyleSheet.create({
   why: { fontFamily: fonts.sans[400], fontSize: 14.5, lineHeight: 22, color: '#4B5275' },
   foundBy: { fontFamily: fonts.sans[400], fontSize: 11.5, lineHeight: 16, color: '#6B7280' },
   foundByLabel: { fontFamily: fonts.sans[600], color: '#4B5563' },
+  count: { color: '#6B7280' },
+  linkButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 4 },
   block: { gap: 9, paddingTop: 14, borderTopWidth: 1, borderTopColor: brand.softLine },
   stepLabel: { fontFamily: fonts.sans[800], fontSize: 12.5, lineHeight: 18, color: brand.ink },
   body: { fontFamily: fonts.sans[400], fontSize: 14, lineHeight: 21, color: '#303746' },

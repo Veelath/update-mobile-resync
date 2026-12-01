@@ -1,5 +1,5 @@
 import type { BackendScanResult, CheckCount, DimensionEntry, DimensionFailure, ManuscriptFlowPair } from './scans';
-import { missingLinkPoints } from './traceability';
+import { lostText, missingLinkPoints, weakAreas, wholePercent } from './traceability';
 import { quotesTable, tableTexts } from '../services/tableContent';
 
 export interface Finding {
@@ -480,7 +480,8 @@ export const citationPresentation = (citation: NonNullable<BackendScanResult['ci
   return { text: citation.citation_raw_reference_text, status, accessible: status === 'accessible', url: citation.citation_primary_link || undefined };
 };
 
-export const formatCategoryPercent = (value: number) => String(Number(value.toFixed(2)));
+/** Whole numbers only (owner decision 2026-12-01): 92.31 shows 92, and 99.6 shows 99 rather than 100. */
+export const formatCategoryPercent = (value: number) => wholePercent(value);
 
 export const formatBand = (band?: string) => band ? band.toLowerCase().replace(/^./, (letter) => letter.toUpperCase()) : 'Completed';
 
@@ -621,10 +622,13 @@ export interface FixCard {
   /** Where the findings came from, as the card shows it. */
   foundBy?: string;
   items: FixItem[];
-  missingLink?: { a: string; b: string };
+  /** A missing link with no sentence: the two parts as shown (a, b) and as the manuscript names them (sectionA, sectionB). */
+  missingLink?: { a: string; b: string; sectionA: string; sectionB: string };
+  /** Its place in the list, from 1 (the website's "2 of 5"); the card shows it when total is above 1. */
+  index?: number;
+  total?: number;
 }
 
-const SEVERITY_RANK: Record<string, number> = { Critical: 0, Moderate: 1, Minor: 2, None: 3 };
 const MISMATCH = { Critical: 'serious mismatch', Moderate: 'mismatch to review', Minor: 'small mismatch' } as const;
 const DIMENSION_LABELS: Record<string, string> = {
   objectives_alignment: 'Context alignment', methodology_fit: 'Operational alignment',
@@ -669,12 +673,13 @@ export const missingLinkWithoutAdvice = (pair: ManuscriptFlowPair, hasItems: boo
   return Object.values(pair.score_trace?.checks ?? {}).some((check) => check?.counted && check.rule === 'loose_link');
 };
 
-/** How a missing link is labelled, with what it cost Logical Support in this report. */
+/** A weak link's label: the areas whose loose-link check lost points ("Weak link: Context Alignment"); else the website's missing-link wording. */
 export const linkTag = (pair: ManuscriptFlowPair): string => {
+  const areas = weakAreas(pair);
+  if (areas.length) return `Weak link: ${areas.join(', ')}`;
   const lost = missingLinkPoints(pair);
   if (lost <= 0.005) return 'Missing link (no points lost)';
-  const shown = Number(lost.toFixed(2));
-  return `Missing link (−${shown} ${shown === 1 ? 'point' : 'points'}, Logical Support)`;
+  return `Missing link (${lostText(lost)}, Logical Support)`;
 };
 
 const cardHeading = (a: string, b: string, suggestion: boolean) => `${a} and ${b} ${suggestion ? 'need a clearer connection' : 'may not agree'}.`;
@@ -718,6 +723,23 @@ const toItem = (rec: NonNullable<BackendScanResult['recommendations']>[number], 
   };
 };
 
+/** Where a card sits in the paper, so "To fix" reads from the first page to the last: the section of its first quoted sentence (or of
+ *  its first part), then how far into that section the sentence is. Lower comes first. The website's manuscriptPosition. */
+export const manuscriptPosition = (pair: Pick<ManuscriptFlowPair, 'section_a' | 'section_b'>,
+  items: { section?: string; quote: string | null; placement?: 'start' | 'end' | null }[], sections: NonNullable<BackendScanResult['manuscript_sections']> = []): number => {
+  const names = sections.map((section) => section.name);
+  const at = (name: string, quote: string | null, placement?: 'start' | 'end' | null) => {
+    const index = sectionIndex(names, name);
+    if (index < 0) return Number.MAX_SAFE_INTEGER; // a section the report does not hold (a locked report): last
+    const text = sections[index].text ?? '';
+    const found = quote ? text.indexOf(quote.trim().slice(0, 60)) : -1;
+    const offset = found >= 0 ? found : placement === 'end' ? text.length : 0;
+    return index * 10_000_000 + Math.min(offset, 9_999_999);
+  };
+  const positions = items.filter((item) => item.section).map((item) => at(item.section!, item.quote, item.placement));
+  return Math.min(...(positions.length ? positions : [at(pair.section_a, null), at(pair.section_b, null)]));
+};
+
 /** The "To fix" cards and the pairs the AI could not review, as the website builds them. */
 const buildFix = (result?: BackendScanResult) => {
   const sections = result?.manuscript_sections ?? [];
@@ -726,8 +748,8 @@ const buildFix = (result?: BackendScanResult) => {
   const locked = result?.access?.unlocked === false;
   const pairs = (result?.manuscript_flow ?? []).filter((pair) => usablePair(pair, sections) && pair.scores?.overall_coherence != null);
   const shownOrders = new Set(shown.map((rec) => rec.pair_order));
-  const cards: FixCard[] = [];
-  const links: FixCard[] = [];
+  const cards: { at: number; card: FixCard }[] = [];
+  const links: { at: number; card: FixCard }[] = [];
   const unreviewed: { order: number; a: string; b: string }[] = [];
   for (const pair of pairs) {
     const recs = shown.filter((rec) => rec.pair_order === pair.order);
@@ -740,30 +762,40 @@ const buildFix = (result?: BackendScanResult) => {
       const adds = recs.filter((rec) => rec.kind === 'add').length;
       const items = recs.map((rec) => toItem(rec, sections));
       cards.push({
-        pairOrder: pair.order,
-        level,
-        tag: suggestion ? linkTag(pair) : `${level}: ${MISMATCH[level]}`,
-        title: (!suggestion && headingOf(pair)) || cardHeading(a, b, suggestion),
-        why: suggestion
-          ? `${b} comes right after ${a}, but nothing tells the reader how one leads to the other, so the move between them feels sudden. ${adds > 1 ? 'The sentences below make' : 'The sentence below makes'} that step clear.`
-          : problemOf(pair),
-        foundBy: foundByText(items.map((item) => item.foundBy).find(Boolean)),
-        items,
+        at: manuscriptPosition(pair, items, sections),
+        card: {
+          pairOrder: pair.order,
+          level,
+          tag: suggestion ? linkTag(pair) : `${level}: ${MISMATCH[level]}`,
+          title: (!suggestion && headingOf(pair)) || cardHeading(a, b, suggestion),
+          why: suggestion
+            ? `${b} comes right after ${a}, but nothing tells the reader how one leads to the other, so the move between them feels sudden. ${adds > 1 ? 'The sentences below make' : 'The sentence below makes'} that step clear.`
+            : problemOf(pair),
+          // The website shows no "Found by" on a linking-sentence card.
+          foundBy: suggestion ? undefined : foundByText(items.map((item) => item.foundBy).find(Boolean)),
+          items,
+        },
       });
     }
     if (recs.length === 0 && missingLinkWithoutAdvice(pair, false)) {
       const a = name(pair.section_a), b = name(pair.section_b);
-      links.push({ pairOrder: pair.order, level: 'Suggestion', tag: linkTag(pair), title: cardHeading(a, b, true), why: missingLinkWhy(a, b), items: [], missingLink: { a, b } });
+      links.push({
+        at: manuscriptPosition(pair, [], sections),
+        card: { pairOrder: pair.order, level: 'Suggestion', tag: linkTag(pair), title: cardHeading(a, b, true), why: missingLinkWhy(a, b), items: [],
+          missingLink: { a, b, sectionA: pair.section_a, sectionB: pair.section_b } },
+      });
     }
   }
-  const rank = (level: FixLevel) => SEVERITY_RANK[level === 'Suggestion' ? 'None' : level];
-  cards.sort((x, y) => rank(x.level) - rank(y.level) || x.pairOrder - y.pairOrder);
-  links.sort((x, y) => x.pairOrder - y.pairOrder);
+  cards.sort((x, y) => x.at - y.at || x.card.pairOrder - y.card.pairOrder);
+  links.sort((x, y) => x.card.pairOrder - y.card.pairOrder);
+  // "To fix" runs in the order the problems come in the paper, and a missing link takes its place there too (the website's ordered list).
   // As on the website, a locked report lists only the pairs of its free cards, but the tab still counts every missing link.
-  return { cards: locked ? cards : [...cards, ...links], unreviewed, count: cards.length + links.length };
+  const ordered = [...cards, ...(locked ? [] : links)].sort((x, y) => x.at - y.at).map((entry) => entry.card);
+  const total = ordered.length;
+  return { cards: ordered.map((card, i) => ({ ...card, index: i + 1, total })), unreviewed, count: cards.length + links.length };
 };
 
-/** The cards of the "To fix" tab for a live report, in the website's order: graded and suggested pairs by severity, then missing links. */
+/** The cards of the "To fix" tab for a live report, in the order the problems come in the paper, each numbered "n of total". */
 export const fixCards = (result?: BackendScanResult): FixCard[] => buildFix(result).cards;
 
 /** The built-in sample's recommendations as "To fix" cards: one card each, with its highlight as the quote and its sentences as the revision. */

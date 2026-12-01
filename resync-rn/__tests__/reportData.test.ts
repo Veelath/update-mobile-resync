@@ -131,8 +131,8 @@ it('maps server citation status to public and private groups, preserving legacy 
   expect(citationPresentation({ ...base, citation_is_accessible: false }).status).toBe('inaccessible');
 });
 
-it('formats category scores to two decimals without trailing zeros', () => {
-  expect([91.8, 91.234, 100, 0].map(formatCategoryPercent)).toEqual(['91.8', '91.23', '100', '0']);
+it('formats category scores as whole numbers, and never shows 100 for a paper that lost a point', () => {
+  expect([92.31, 99.6, 100, 0, 91.234].map(formatCategoryPercent)).toEqual(['92', '99', '100', '0', '91']);
 });
 
 it('normalizes the server band without recomputing it', () => {
