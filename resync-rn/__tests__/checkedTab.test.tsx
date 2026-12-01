@@ -1,11 +1,10 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 import { describe, expect, it, jest } from '@jest/globals';
-import { CheckedTab } from '../src/components/report/CheckedTab';
-import { checkedCounts } from '../src/data/report';
+import { CheckedTab, statusText } from '../src/components/report/CheckedTab';
 import type { BackendScanResult } from '../src/data/scans';
-import high from './fixtures/scoring/high.unlocked.json';
-import locked from './fixtures/scoring/high.locked.json';
+import high from './fixtures/scoring/2026-12-01/high.unlocked.json';
+import locked from './fixtures/scoring/2026-12-01/high.locked.json';
 
 const high$ = high as unknown as BackendScanResult;
 const locked$ = locked as unknown as BackendScanResult;
@@ -45,71 +44,127 @@ const press = (tree: renderer.ReactTestRenderer, label: string) => {
   });
 };
 
-describe('What we checked: lists', () => {
-  it('starts with both lists closed: no basis text, no pairs', () => {
+const TITLES = ['Neighbor Pairs', 'Objective Pairs', 'Cross-Section Pairs'];
+
+/** Presses the button whose whole text is `label`. */
+const pressExact = (tree: renderer.ReactTestRenderer, label: string) => {
+  const button = tree.root.findAll((node) => node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function'
+    && textOf(node) === label)[0];
+  if (!button) throw new Error(`No button "${label}"`);
+  act(() => {
+    button.props.onPress();
+  });
+};
+
+/** Opens every list, group and pair once, each on its own (opening one closes the others), and returns the text shown after each step. */
+const openEach = (tree: renderer.ReactTestRenderer) => {
+  const steps: string[] = [];
+  const tried = new Set<string>();
+  const closed = () => [...new Set(tree.root.findAll((node) => node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function'
+    && node.props.accessibilityState?.expanded === false).map(textOf))].filter((label) => !tried.has(label) && !label.includes(' checked'));
+  for (const title of TITLES) {
+    press(tree, title);
+    steps.push(allText(tree));
+    for (let next = closed(); next.length > 0; next = closed()) {
+      tried.add(next[0]);
+      pressExact(tree, next[0]);
+      steps.push(allText(tree));
+    }
+  }
+  return steps;
+};
+
+describe('Pairings: the three lists', () => {
+  it('starts with the three lists closed: titles and counts only, no basis text, no pairs', () => {
     const text = allText(render(high$));
-    expect(text).toContain('Part to next part');
-    expect(text).toContain('Parts that must agree');
+    expect(text).toContain('Neighbor Pairs8 pairs checked · 1 needs a linking sentence');
+    expect(text).toContain('Objective Pairs6 pairs checked · no problems found');
+    expect(text).toContain('Cross-Section Pairs13 pairs checked · 1 with a problem');
     expect(text).not.toContain('How these were checked:');
     expect(text).not.toContain('Abstract ↔ Conclusion');
     expect(text).not.toContain('Abstract and Conclusion (3 parts)');
   });
 
-  it('shows the BASIS text and the far-apart groups when "Parts that must agree" is opened', () => {
+  it('shows the BASIS text of the list opened, and the Cross-Section groups', () => {
     const tree = render(high$);
-    press(tree, 'Parts that must agree');
+    press(tree, 'Cross-Section Pairs');
     const text = allText(tree);
-    expect(text).toContain('How these were checked: Parts far apart that must say the same thing');
-    expect(text).not.toContain('How these were checked: Each part and the part right after it');
+    expect(text).toContain('How these were checked: Parts that are far apart but must say the same thing');
+    expect(text).not.toContain('How these were checked: Your paper is read from its first part');
     expect(text).toContain('Abstract and Conclusion (3 parts)');
   });
 
-  it('gives the counts line of each list from checkedCounts', () => {
-    const counts = checkedCounts(high$.manuscript_flow ?? []);
-    expect(counts.next).toEqual({ total: 8, reviewed: 8, problems: 0, links: 1 });
-    expect(counts.far).toEqual({ total: 19, reviewed: 19, problems: 1, links: 0 });
-    const text = allText(render(high$));
-    expect(text).toContain('8 pairs checked · 1 needs a linking sentence');
-    expect(text).toContain('19 pairs checked · 1 with a problem');
+  it('the Neighbor Pairs basis is the website text, and a weak link reads "Weakly connected: needs a linking sentence"', () => {
+    const tree = render(high$);
+    press(tree, 'Neighbor Pairs');
+    const text = allText(tree);
+    expect(text).toContain('How these were checked: Your paper is read from its first part to its last.');
+    expect(text).toContain('Conclusion → Recommendations');
+    expect(text).toContain('Weakly connected: needs a linking sentence');
   });
 
-  it('closes the other list when one is opened', () => {
+  it('Objective Pairs holds the pairs with an objectives role, and only those', () => {
     const tree = render(high$);
-    press(tree, 'Part to next part');
-    expect(allText(tree)).toContain('How these were checked: Each part and the part right after it');
-    press(tree, 'Parts that must agree');
+    press(tree, 'Objective Pairs');
     const text = allText(tree);
-    expect(text).toContain('How these were checked: Parts far apart');
-    expect(text).not.toContain('How these were checked: Each part and the part right after it');
+    expect(text).toContain('How these were checked: Your objective says what the study set out to do.');
+    expect(text).toContain('Abstract ↔ Statement of the Problem');
+    expect(text).toContain('Statement of the Problem ↔ Results and Discussion');
+    expect(text).not.toContain('Abstract ↔ Conclusion');
+    press(tree, 'Cross-Section Pairs');
+    expect(allText(tree)).not.toContain('Abstract ↔ Statement of the Problem');
+  });
+
+  it('closes the other lists when one is opened', () => {
+    const tree = render(high$);
+    press(tree, 'Neighbor Pairs');
+    expect(allText(tree)).toContain('How these were checked: Your paper is read from its first part');
+    press(tree, 'Cross-Section Pairs');
+    const text = allText(tree);
+    expect(text).toContain('How these were checked: Parts that are far apart');
+    expect(text).not.toContain('How these were checked: Your paper is read from its first part');
   });
 });
 
-describe('What we checked: pairs and the objective', () => {
-  it('shows the general objective box with its sentence and section', () => {
+describe('Pairings: the objective and pairs', () => {
+  it('shows the general objective box with its sentence, section and the website text', () => {
     const text = allText(render(high$));
     expect(text).toContain("Your paper's general objective");
     expect(text).toContain('The study aimed to determine the effect of weekly spaced review practice');
-    expect(text).toContain('Found in Statement of the Problem.');
+    expect(text).toContain('Found in Statement of the Problem. The Methodology, Results, Discussion and Conclusion are each checked against it (see "Objective Pairs").');
   });
 
-  it('shows the cost and the finding when the Moderate abstract and conclusion pair is opened', () => {
+  it('shows the finding of the Moderate abstract and conclusion pair, in Cross-Section Pairs, with "Problem"', () => {
     const onShowPassage = jest.fn();
     const tree = render(high$, onShowPassage);
-    press(tree, 'Parts that must agree');
+    press(tree, 'Cross-Section Pairs');
     press(tree, 'Abstract and Conclusion (3 parts)');
+    expect(allText(tree)).toContain('Abstract and Conclusion (3 parts)!Problem');
     press(tree, 'Abstract ↔ Conclusion');
     const text = allText(tree);
-    expect(text).toContain('Problem');
-    expect(text).toContain('This cost your score 3.75 points.');
+    expect(text).toContain('Abstract ↔ Conclusion!Problem');
+    expect(text).toContain('What was checked:');
     expect(text).toContain('Different number of respondents');
     expect(text).toContain('The text we read');
     press(tree, 'Show me where');
     expect(onShowPassage).toHaveBeenCalledWith('abstract', expect.stringContaining('This study determined whether'), 'start');
   });
 
+  it('shows no point tables and no cost sentence in any step, with every list, group and pair opened in turn', () => {
+    const tree = render(high$);
+    const text = openEach(tree).join('\n');
+    expect(text).toContain('What was checked:');
+    expect(text).toContain('Different number of respondents');
+    expect(text).not.toContain('Show the points in each area');
+    expect(text).not.toContain('This cost your score');
+    expect(text).not.toContain('Part to next part');
+    expect(text).not.toContain('Parts that must agree');
+    expect(text).not.toContain('What we checked:');
+  });
+
   it('shows "The compared text is in the full report." for a locked report', () => {
     const tree = render(locked$);
-    press(tree, 'Parts that must agree');
+    press(tree, 'Cross-Section Pairs');
     press(tree, 'Abstract and Conclusion (3 parts)');
     press(tree, 'Abstract ↔ Conclusion');
     const text = allText(tree);
@@ -119,20 +174,20 @@ describe('What we checked: pairs and the objective', () => {
 
   it('never shows the old "All clear" sentence', () => {
     const tree = render(high$);
-    press(tree, 'Parts that must agree');
-    press(tree, 'Part to next part');
+    press(tree, 'Cross-Section Pairs');
+    press(tree, 'Neighbor Pairs');
     expect(allText(tree)).not.toContain('Minor vocabulary difference');
     const lockedTree = render(locked$);
-    press(lockedTree, 'Parts that must agree');
+    press(lockedTree, 'Cross-Section Pairs');
     expect(allText(lockedTree)).not.toContain('Minor vocabulary difference');
   });
 });
 
 describe('missing link status', () => {
-  it('a pair that lost points for a missing link reads "Needs a linking sentence", never "Fine"', () => {
-    const { statusText } = require('../src/components/report/CheckedTab');
+  it('a link problem reads as the website does, never "Fine"', () => {
     expect(statusText('Missing link')).toBe('Needs a linking sentence');
     expect(statusText('Missing link (tip)')).toBe('Needs a linking sentence');
+    expect(statusText('Weak link')).toBe('Weakly connected: needs a linking sentence');
     expect(statusText('No issue found')).toBe('Fine');
   });
 });

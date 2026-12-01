@@ -1,26 +1,29 @@
-// "What we checked" for a live report: a port of the website's PairAnalysisTab and CheckedSummary. The general objective, the
-// objectives checklist, the two lists of pairs (next part, far-apart parts that must agree) and each pair's result, with the text
-// that was read. Lists and pairs render only when opened, so a long paper (82 pairs) stays light.
+// "What we checked" for a live report: a port of the website's PairAnalysisTab and CheckedSummary (a409bf5). Three lists in the
+// website's order: Neighbor Pairs, Objective Pairs (far-apart pairs that check a part against the objectives) and Cross-Section Pairs
+// (the other far-apart pairs, grouped by the roles they are scored in). Also the general objective, the objectives checklist, and
+// each pair's result with the text that was read. Lists and pairs render only when opened, so a long paper (82 pairs) stays light.
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { fonts } from '../../theme/colors';
 import { brand } from '../../theme/brand';
-import { checkRows, pairVerdict, passageWhere, points, STATUS_LABELS, type Tone } from '../../data/traceability';
-import { checkedCounts, groupTitle, roleGroupOf, sectionDisplayName } from '../../data/report';
+import { pairVerdict, passageWhere, type Tone } from '../../data/traceability';
+import { groupTitle, roleGroupOf, sectionDisplayName } from '../../data/report';
 import type { BackendScanResult, ComparedPassage, ManuscriptFlowPair, ObjectiveAim, ObjectiveTrace } from '../../data/scans';
 
 type Sections = NonNullable<BackendScanResult['manuscript_sections']>;
 type PassageHandler = (section: string, text: string, part: 'start' | 'end') => void;
+type ListKind = 'next' | 'objective' | 'far';
 
-/** The website's PLAIN map. The website (716e60b) has no entry for the newer "Missing link" verdicts, so a pair that lost points for a
- *  missing link reads "Fine" there; the phone gives them the website's own wording for that case instead. */
+/** The website's PLAIN map (a409bf5). Every link verdict has its own entry, so a pair that lost points for a missing or weak link
+ *  never reads "Fine"; a label the map does not know falls back to "Fine", as on the website. */
 const PLAIN: Record<string, { text: string; icon: string; ink: string }> = {
   Critical: { text: 'Serious problem', icon: '✕', ink: '#E11D48' },
   Moderate: { text: 'Problem', icon: '!', ink: '#EA580C' },
-  Minor: { text: 'Small problem', icon: '!', ink: '#0284C7' },
-  'Loose link (Minor)': { text: 'Needs a linking sentence', icon: '!', ink: '#0284C7' },
-  'Missing link': { text: 'Needs a linking sentence', icon: '!', ink: '#0284C7' },
-  'Missing link (tip)': { text: 'Needs a linking sentence', icon: '!', ink: '#0284C7' },
+  Minor: { text: 'Small problem', icon: '●', ink: '#0284C7' },
+  'Missing link': { text: 'Needs a linking sentence', icon: '↔', ink: '#0284C7' },
+  'Weak link': { text: 'Weakly connected: needs a linking sentence', icon: '↔', ink: '#0284C7' },
+  'Missing link (tip)': { text: 'Needs a linking sentence', icon: '↔', ink: '#0284C7' },
+  'Loose link (Minor)': { text: 'Needs a linking sentence', icon: '↔', ink: '#0284C7' },
   'Not AI-reviewed': { text: 'Not fully checked', icon: '?', ink: brand.muted },
   'Not rated': { text: 'Too short to check', icon: '–', ink: brand.hint },
   'No issue found': { text: 'Fine', icon: '✓', ink: brand.success },
@@ -30,12 +33,43 @@ const PLAIN: Record<string, { text: string; icon: string; ink: string }> = {
 export const statusText = (label: string) => (PLAIN[label] ?? PLAIN['No issue found']).text;
 
 const BASIS = {
-  next: 'Each part and the part right after it. The AI read both in full and checked that the first leads into the next, and that nothing in them disagrees. A part with very little text (for example a heading, one line and a table) is not asked for a linking sentence.',
-  far: 'Parts far apart that must say the same thing, such as the objectives and the conclusion, or the results and the discussion. The AI read both in full and looked for goals, methods, numbers or claims that disagree.',
+  next: 'Your paper is read from its first part to its last. Each part is checked with the part right after it: does it lead into the next one, and does anything in the two disagree? Table labels and short statements (funding, consent) are not parts of the argument, so they are left out.',
+  objective: 'Your objective says what the study set out to do. It is checked against every part that must answer it, in the order they come: does the Methodology plan for it, do the Results report on it, do the Discussion and the Conclusion answer it?',
+  far: 'Parts that are far apart but must say the same thing: the Methods and the Results, the Results and the Conclusion, the Abstract and the rest of the paper. The AI read both parts in full and looked for methods, numbers or claims that disagree.',
 };
 
 const ORDER: Tone[] = ['red', 'orange', 'blue', 'grey', 'green', 'indigo'];
 const worstVerdict = (pairs: ManuscriptFlowPair[]) => pairs.map(pairVerdict).sort((a, b) => ORDER.indexOf(a.tone) - ORDER.indexOf(b.tone))[0];
+
+/** A far-apart pair that checks a part against the paper's objective (one of its two parts holds the objectives). */
+const isObjectivePair = (pair: ManuscriptFlowPair) => pair.adjacent === false && (pair.roles?.section_a === 'objectives' || pair.roles?.section_b === 'objectives');
+
+interface ListCounts { total: number; reviewed: number; problems: number; links: number }
+
+/** The counts line of each list, as the website's checkedCounts (a409bf5): the far-apart pairs are split into objective and other. */
+function listCounts(flow: ManuscriptFlowPair[]) {
+  const rated = flow.filter((pair) => pair.scores?.overall_coherence != null);
+  const looseLink = (pair: ManuscriptFlowPair) => Object.values(pair.score_trace?.checks ?? {}).some((check) => check?.counted && check.rule === 'loose_link');
+  const problem = (pair: ManuscriptFlowPair) => pair.severity === 'Critical' || pair.severity === 'Moderate' || pair.severity === 'Minor';
+  const reviewed = (pair: ManuscriptFlowPair) => pair.ai_review?.reviewed ?? pair.explanation != null;
+  const of = (pairs: ManuscriptFlowPair[]): ListCounts => ({
+    total: pairs.length,
+    reviewed: pairs.filter(reviewed).length,
+    problems: pairs.filter(problem).length,
+    links: pairs.filter((pair) => !problem(pair) && looseLink(pair)).length,
+  });
+  const far = rated.filter((pair) => pair.adjacent === false);
+  return {
+    next: of(rated.filter((pair) => pair.adjacent !== false)),
+    objective: of(far.filter(isObjectivePair)),
+    other: of(far.filter((pair) => !isObjectivePair(pair))),
+  };
+}
+
+// Every list runs in the order of the paper: the first part first, then the part it is paired with.
+const byPosition = (a: ManuscriptFlowPair, b: ManuscriptFlowPair) => (a.index_a ?? a.order) - (b.index_a ?? b.order) || (a.index_b ?? 0) - (b.index_b ?? 0);
+// Against the objective: ordered by the part the objective is checked against (Methodology, then Results, Discussion, Conclusion).
+const otherPart = (pair: ManuscriptFlowPair) => pair.roles?.section_a === 'objectives' ? (pair.index_b ?? pair.order) : (pair.index_a ?? pair.order);
 
 const Status: React.FC<{ verdict: { label: string } }> = ({ verdict }) => {
   const plain = PLAIN[verdict.label] ?? PLAIN['No issue found'];
@@ -66,48 +100,19 @@ const PassageView: React.FC<{ passage: ComparedPassage; label: string; onShow?: 
   </View>
 );
 
-const PointsTable: React.FC<{ pair: ManuscriptFlowPair }> = ({ pair }) => (
-  <View style={styles.table}>
-    <View style={[styles.tableRow, styles.tableHead]}>
-      <Text style={[styles.tableCell, styles.tableHeadText, styles.colCategory]}>Category</Text>
-      <Text style={[styles.tableCell, styles.tableHeadText, styles.colRule]}>Rule</Text>
-      <Text style={[styles.tableCell, styles.tableHeadText, styles.colPoints]}>Points</Text>
-    </View>
-    {checkRows(pair).map((row) => {
-      const lowered = row.check?.counted && (row.check.credit ?? 1) < 1;
-      return (
-        <View key={row.name} style={styles.tableRow}>
-          <Text style={[styles.tableCell, styles.bold, styles.colCategory]}>{row.label}</Text>
-          <View style={[styles.tableCell, styles.colRule]}>
-            <Text style={styles.tableText}>{row.rule}</Text>
-            {row.check && !row.check.counted ? <Text style={styles.tableNote}>{row.note || STATUS_LABELS[row.check.status]}</Text>
-              : row.check?.counted && row.note ? <Text style={styles.tableNote}>{row.note}</Text> : null}
-          </View>
-          <Text style={[styles.tableCell, styles.colPoints, styles.tableNumber, lowered && styles.lowered]}>
-            {row.check?.counted ? `${points(row.check.credit)} / 1` : '—'}
-          </Text>
-        </View>
-      );
-    })}
-  </View>
-);
-
 /** A pair's details, built only when the pair is opened. */
 const PairDetails: React.FC<{ pair: ManuscriptFlowPair; onShowPassage?: PassageHandler }> = ({ pair, onShowPassage }) => {
-  const [showPoints, setShowPoints] = useState(false);
-  const lost = pair.score_trace?.points_lost ?? 0;
   const finding = pair.explanation?.highlighted_inconsistencies?.[0];
   const passages = pair.compared_passages;
   const rule = pair.explanation?.severity_rule;
   return (
     <View style={styles.details}>
-      {pair.relationship_checked ? <Text style={styles.body}><Text style={styles.bold}>What we checked: </Text>{pair.relationship_checked}</Text> : null}
-      {lost > 0 ? <Text style={styles.cost}>{`This cost your score ${points(lost)} ${lost === 1 ? 'point' : 'points'}.`}</Text> : null}
+      {pair.relationship_checked ? <Text style={styles.body}><Text style={styles.bold}>What was checked: </Text>{pair.relationship_checked}</Text> : null}
       {finding ? (
         <View style={styles.finding}>
           <Text style={styles.findingWhat}>{finding.what}</Text>
           <Text style={styles.findingWhy}>{finding.why}</Text>
-          {rule ? <Text style={styles.ruleText}><Text style={styles.bold}>{`Why ${pair.severity}: `}</Text>{rule.replace(/^\w+:\s*/, '')}</Text> : null}
+          {rule ? <Text style={styles.ruleText}><Text style={styles.bold}>{`Why ${pair.severity}: `}</Text>{rule.replace(/^\w+:\s*/, '').replace(/\s*Costs its area \d+ points\.?/, '')}</Text> : null}
         </View>
       ) : null}
       {passages ? (
@@ -124,14 +129,6 @@ const PairDetails: React.FC<{ pair: ManuscriptFlowPair; onShowPassage?: PassageH
               />
             );
           })}
-        </View>
-      ) : null}
-      {pair.score_trace ? (
-        <View>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: showPoints }} onPress={() => setShowPoints((v) => !v)} style={styles.pointsToggle}>
-            <Text style={styles.pointsToggleText}>{showPoints ? 'Hide the points in each area' : 'Show the points in each area'}</Text>
-          </Pressable>
-          {showPoints ? <PointsTable pair={pair} /> : null}
         </View>
       ) : null}
     </View>
@@ -165,7 +162,7 @@ const PairRow = memo(function PairRow({ pair, sections, open, onToggle, onShowPa
 const CheckedList: React.FC<{
   kind: keyof typeof BASIS;
   title: string;
-  counts: ReturnType<typeof checkedCounts>['next'];
+  counts: ListCounts;
   open: boolean;
   onToggle: () => void;
   children: React.ReactNode;
@@ -246,10 +243,10 @@ const ObjectiveTraceBox: React.FC<{ trace?: ObjectiveTrace; sections: Sections }
 export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: PassageHandler }> = ({ result, onShowPassage }) => {
   const sections = useMemo<Sections>(() => result.manuscript_sections ?? [], [result.manuscript_sections]);
   const flow = useMemo(() => result.manuscript_flow ?? [], [result.manuscript_flow]);
-  const counts = useMemo(() => checkedCounts(flow), [flow]);
-  const byPosition = (a: ManuscriptFlowPair, b: ManuscriptFlowPair) => (a.index_a ?? a.order) - (b.index_a ?? b.order) || (a.index_b ?? 0) - (b.index_b ?? 0);
+  const counts = useMemo(() => listCounts(flow), [flow]);
   const neighbours = useMemo(() => flow.filter((pair) => pair.adjacent !== false).sort(byPosition), [flow]);
-  const cross = useMemo(() => flow.filter((pair) => pair.adjacent === false).sort(byPosition), [flow]);
+  const objectivePairs = useMemo(() => flow.filter(isObjectivePair).sort((a, b) => otherPart(a) - otherPart(b) || byPosition(a, b)), [flow]);
+  const cross = useMemo(() => flow.filter((pair) => pair.adjacent === false && !isObjectivePair(pair)).sort(byPosition), [flow]);
   const groups = useMemo(() => {
     const map = new Map<string, ManuscriptFlowPair[]>();
     for (const pair of cross) {
@@ -261,9 +258,9 @@ export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: P
 
   const [openOrder, setOpenOrder] = useState<number | null>(null);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
-  const [openList, setOpenList] = useState<'next' | 'far' | null>(null);
-  // Both lists start closed; opening one closes the other.
-  const toggleList = (kind: 'next' | 'far') => setOpenList((current) => (current === kind ? null : kind));
+  // The lists start closed, so the tab is short; opening one closes the others.
+  const [openList, setOpenList] = useState<ListKind | null>(null);
+  const toggleList = (kind: ListKind) => setOpenList((current) => (current === kind ? null : kind));
   const toggleOrder = useCallback((order: number) => setOpenOrder((current) => (current === order ? null : order)), []);
 
   const card = (pair: ManuscriptFlowPair) => (
@@ -279,7 +276,7 @@ export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: P
             <Text style={styles.sectionLabel}>Your paper's general objective</Text>
             <Text style={styles.objectiveSentence}>{`“${objective.sentence}”`}</Text>
             <Text style={styles.note}>
-              {`Found in ${sectionDisplayName(objective.section, sections)}. Every part is checked against it, and the parts that must agree include this part compared with the methods, results, discussion, conclusion and abstract.`}
+              {`Found in ${sectionDisplayName(objective.section, sections)}. The Methodology, Results, Discussion and Conclusion are each checked against it (see "Objective Pairs").`}
             </Text>
           </View>
         </View>
@@ -287,13 +284,19 @@ export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: P
 
       <ObjectiveTraceBox trace={result.pairing?.objective_trace} sections={sections} />
 
-      <CheckedList kind="next" title="Part to next part" counts={counts.next} open={openList === 'next'} onToggle={() => toggleList('next')}>
+      <CheckedList kind="next" title="Neighbor Pairs" counts={counts.next} open={openList === 'next'} onToggle={() => toggleList('next')}>
         <View style={styles.pairs}>{neighbours.map(card)}</View>
       </CheckedList>
 
-      {!cross.length ? <Text style={styles.note}>Your paper has no far-apart parts that must agree.</Text> : null}
+      {objectivePairs.length > 0 ? (
+        <CheckedList kind="objective" title="Objective Pairs" counts={counts.objective} open={openList === 'objective'} onToggle={() => toggleList('objective')}>
+          <View style={styles.pairs}>{objectivePairs.map(card)}</View>
+        </CheckedList>
+      ) : null}
+
+      {!cross.length && !objectivePairs.length ? <Text style={styles.note}>Your paper has no Objective Pairs or Cross-Section Pairs.</Text> : null}
       {cross.length > 0 ? (
-        <CheckedList kind="far" title="Parts that must agree" counts={counts.far} open={openList === 'far'} onToggle={() => toggleList('far')}>
+        <CheckedList kind="far" title="Cross-Section Pairs" counts={counts.other} open={openList === 'far'} onToggle={() => toggleList('far')}>
           <View style={styles.pairs}>
             {groups.map(([name, pairs]) => {
               if (pairs.length === 1) { return card(pairs[0]); }
@@ -352,7 +355,6 @@ const styles = StyleSheet.create({
   statusText: { fontFamily: fonts.sans[700], fontSize: 12 },
 
   details: { gap: 10, borderTopWidth: 1, borderTopColor: brand.softLine, paddingHorizontal: 12, paddingBottom: 12, paddingTop: 10 },
-  cost: { fontFamily: fonts.sans[500], fontSize: 12, color: '#BE123C' },
   finding: { gap: 4, borderRadius: 12, borderWidth: 1, borderColor: '#FECDD3', backgroundColor: '#FFF1F2', padding: 10 },
   findingWhat: { fontFamily: fonts.sans[700], fontSize: 13, color: brand.ink },
   findingWhy: { fontFamily: fonts.sans[400], fontSize: 12.5, lineHeight: 18, color: brand.label },
@@ -363,21 +365,6 @@ const styles = StyleSheet.create({
   passageLabel: { flex: 1, fontFamily: fonts.sans[700], fontSize: 11, color: brand.hint },
   passageText: { fontFamily: fonts.sans[400], fontSize: 12.5, lineHeight: 19, color: brand.label },
   showWhere: { fontFamily: fonts.sans[700], fontSize: 11.5, color: brand.primary },
-
-  pointsToggle: { borderRadius: 12, backgroundColor: brand.soft, paddingHorizontal: 12, paddingVertical: 9 },
-  pointsToggleText: { fontFamily: fonts.sans[700], fontSize: 12, color: brand.primary },
-  table: { marginTop: 8, borderRadius: 12, backgroundColor: brand.soft, paddingHorizontal: 10, paddingVertical: 4 },
-  tableRow: { flexDirection: 'row', alignItems: 'flex-start', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: brand.line, paddingVertical: 6 },
-  tableHead: { borderTopWidth: 0 },
-  tableCell: { paddingRight: 6 },
-  tableHeadText: { fontFamily: fonts.sans[700], fontSize: 10.5, color: brand.hint, textTransform: 'uppercase' },
-  tableText: { fontFamily: fonts.sans[400], fontSize: 12, lineHeight: 17, color: brand.label },
-  tableNote: { fontFamily: fonts.sans[400], fontSize: 11, lineHeight: 15, color: brand.muted },
-  tableNumber: { fontFamily: fonts.sans[700], fontSize: 12, color: brand.ink, textAlign: 'right' },
-  lowered: { color: '#BE123C' },
-  colCategory: { flex: 1.1 },
-  colRule: { flex: 1.6 },
-  colPoints: { flex: 0.8, textAlign: 'right' },
 
   aim: { gap: 3, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: brand.line, paddingVertical: 8, paddingHorizontal: 4 },
   aimMissing: { backgroundColor: '#FFF1F2', borderRadius: 8 },
