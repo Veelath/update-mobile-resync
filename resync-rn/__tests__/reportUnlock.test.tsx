@@ -58,7 +58,7 @@ const press = (renderer: ReactTestRenderer, text: string) => {
 const textShown = (renderer: ReactTestRenderer, text: string) => renderer.root.findAll((n) => n.props.children === text).length > 0;
 
 const renderReport = async () => {
-  const navigation = { navigate: jest.fn(), dispatch: jest.fn(), addListener: jest.fn(() => () => {}) };
+  const navigation = { navigate: jest.fn(), popTo: jest.fn(), dispatch: jest.fn(), addListener: jest.fn(() => () => {}) };
   let renderer!: ReactTestRenderer;
   await act(async () => {
     renderer = create(<ReportScreen navigation={navigation as never} route={{ params: { scanId: 'scan-1' } } as never} />);
@@ -112,5 +112,14 @@ describe('ReportScreen tabs', () => {
     const labels = renderer.root.findAll((n) => typeof n.props.children === 'string').map((n) => n.props.children as string);
     expect(labels).toContain('Pairings');
     expect(labels).not.toContain('What we checked');
+  });
+
+  it('pops back to Main > Home from the header Home button on a live report instead of pushing', async () => {
+    const { renderer, navigation } = await renderReport();
+    const homeButton = renderer.root.find((n) => n.props.accessibilityLabel === 'Home' && typeof n.props.onPress === 'function');
+    act(() => homeButton.props.onPress());
+
+    expect(navigation.popTo).toHaveBeenCalledWith('Main', { screen: 'Home' });
+    expect(navigation.navigate).not.toHaveBeenCalled();
   });
 });

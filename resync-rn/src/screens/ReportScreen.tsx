@@ -542,7 +542,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const pricing = unlockPricing(scan?.result?.access?.unlock_cost, credits);
   const unlockAction = locked && reviewUnfinished(scan?.result)
-    ? { label: 'Review incomplete - scan again', onPress: () => navigation.navigate('Main', { screen: 'Upload' }) }
+    ? { label: 'Review incomplete - scan again', onPress: () => navigation.popTo('Main', { screen: 'Upload' }) }
     : pricing.buyCredits
     ? { label: 'Buy credits', onPress: () => setBuying(true) }
     : { label: pricing.label, onPress: unlock };
@@ -595,7 +595,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [view]);
 
   // Leaving a live report asks first (header Home, Android back, back gesture, any other route away).
-  // beforeRemove also fires for navigate('Main') because it pops Report off the root stack.
+  // beforeRemove also fires for popTo('Main') because it pops Report off the root stack.
   const liveId = isLiveScan ? scan?.id : undefined;
   useEffect(() => {
     if (!liveId) return;
@@ -653,7 +653,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
       <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
 
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.navigate('Main', { screen: 'Home' })} style={styles.headerBtn} accessibilityLabel="Home">
+        <Pressable onPress={() => navigation.popTo('Main', { screen: 'Home' })} style={styles.headerBtn} accessibilityLabel="Home">
           <LineIcon name="home" size={20} color={brand.ink} />
         </Pressable>
         <View style={styles.flex1}>
