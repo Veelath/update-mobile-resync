@@ -18,6 +18,9 @@ import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgres
 import { NotificationBell } from '../components/NotificationBell';
 import { useActiveScan } from '../services/activeScan';
 import { takePendingScanId } from '../services/notifications';
+import { handleLeftoverReport, loadOpenReport, forgetOpenReport, signedInUserId } from '../services/openReport';
+import { discardScanApi } from '../services/api';
+import { removeScan } from '../services/scanRepository';
 
 const Svg = SvgModule.Svg || (SvgModule as any).default || SvgModule;
 const { Defs, Pattern, Circle, Rect, RadialGradient, LinearGradient: SvgLinearGradient, Stop, Mask } = SvgModule;
@@ -114,6 +117,19 @@ export const DashboardScreen: React.FC = () => {
   useEffect(() => {
     const scanId = takePendingScanId();
     if (scanId) rootNav.navigate('Report', { scanId });
+    // A report left open at the last exit is deleted, or reopened when the person came back within 30 minutes.
+    // Runs in the background so the dashboard is never held up.
+    void (async () => {
+      const reopenId = await handleLeftoverReport({
+        now: Date.now(),
+        currentUserId: await signedInUserId(),
+        loadMarker: loadOpenReport,
+        forgetMarker: forgetOpenReport,
+        discardScanApi,
+        removeScan,
+      });
+      if (reopenId && !scanId) rootNav.navigate('Report', { scanId: reopenId });
+    })();
   }, [rootNav]);
 
   useFocusEffect(

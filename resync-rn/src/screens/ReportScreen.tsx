@@ -609,6 +609,17 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
     setLeaveOpen(false);
   };
 
+  // A live report on screen is remembered so a leftover one is handled at the next start (services/openReport.ts).
+  // Loaded on demand, and best effort: a report that cannot be remembered is still deleted when it is left normally.
+  useEffect(() => {
+    if (!liveId) return;
+    let stop: (() => void) | undefined;
+    try {
+      stop = (require('../services/openReport') as typeof import('../services/openReport')).watchOpenReport(liveId);
+    } catch {}
+    return () => stop?.();
+  }, [liveId]);
+
   const confirmLeave = async () => {
     const action = pendingLeave.current;
     if (!action || !scan?.id) return;

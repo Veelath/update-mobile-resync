@@ -4,6 +4,7 @@ jest.mock('@react-native-async-storage/async-storage', () => require('@react-nat
 jest.mock('../src/services/api', () => ({ discardScanApi: jest.fn() }));
 import { discardScanApi } from '../src/services/api';
 import { leaveReport } from '../src/services/leaveReport';
+import { loadOpenReport, rememberOpenReport } from '../src/services/openReport';
 import { getAllScans, saveNewScan } from '../src/services/scanRepository';
 import { dismissNotice, Notice, subscribeNotice } from '../src/services/notify';
 import type { ScanItem } from '../src/data/scans';
@@ -45,6 +46,15 @@ describe('leaveReport', () => {
 
     expect((await getAllScans()).map((s) => s.id)).toEqual(['keep']);
     expect(notices.at(-1)).toEqual({ kind: 'error', title: "Couldn't delete this report", message: 'We could not remove it from our servers right now.' });
+  });
+
+  it('forgets the remembered open report once the person has left', async () => {
+    discard.mockResolvedValue(false);
+    await rememberOpenReport('gone', 'user-a', Date.now());
+
+    await leaveReport('gone');
+
+    expect(await loadOpenReport()).toBeNull();
   });
 
   it('does not throw when the server call rejects', async () => {
