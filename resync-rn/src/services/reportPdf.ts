@@ -4,8 +4,8 @@
 // Every page links to the Resync site. Kept in step with the website's file: change both together.
 // The phone keeps two of its own improvements: the Issue column wraps the whole explanation, and long pair names wrap too.
 import { jsPDF } from 'jspdf';
-import { CATEGORY_ORDER, LINK_COST, MAX_CHARGED_LINKS, PAIR_TYPE_LABELS, PROBLEM_COST, RULE_LABELS, areaFormula, hasNoScore, overallSteps, pairPoints,
-  pairVerdict, passageWhere, roleGroups, scoringVersionNote, sectionScores } from '../data/traceability';
+import { CATEGORY_ORDER, LINK_COST, MAX_CHARGED_LINKS, PAIR_TYPE_LABELS, PROBLEM_COST, RULE_LABELS, areaFormula, hasNoScore, lostText, overallSteps, pairPoints,
+  pairVerdict, passageWhere, roleGroups, scoringVersionNote, sectionScores, wholePercent } from '../data/traceability';
 import { clearPairs, plainText, GROUP_NAMES } from './reportPdfShared';
 import type { DimensionBreakdown, V7ScanResponse } from './reportPdfShared';
 
@@ -29,8 +29,8 @@ export function pdfSafe(value: string | null | undefined): string {
   return (value ?? '').replace(/[^\x00-\xFF‘’“”–—•…€]/g, ch => swaps[ch] ?? '?').replace(/\r/g, '');
 }
 
-const pct = (value: number) => String(Number(value.toFixed(2)));
-const points = (value: number) => String(Number(value.toFixed(2)));
+// Whole numbers only (owner decision 2026-12-01), as on the results page.
+const pct = (value: number) => wholePercent(value);
 const trim = (value: string, max: number) => value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;
 
 function bandColor(band: string): [number, number, number] { return band === 'Strong' ? GREEN : band === 'Solid' ? AMBER : RED; }
@@ -48,11 +48,14 @@ function howTheScoreIsMade(result: V7ScanResponse, breakdown: DimensionBreakdown
       + 'Bands: 85 or more is Strong, 70 to 84 is Solid, below 70 is Needs Revision.';
   }
   if (basis === 'points_over_checks') {
-    return 'Every pair of sections is checked on four categories. Each check is worth 1 point: a pass earns 1, a Minor contradiction 0.5, a Moderate one 0.25, a Critical one 0, '
-      + 'and a pair the AI review could not check keeps its own model rating (up to 0.5). A pair the AI review cleared earns a full point, except two neighbouring sections only loosely linked with no transition, which is a Minor issue (0.5 of the point) with a linking sentence to add. Every other deduction needs a problem the AI verified with an exact quote. Each category has two groups, checks between neighbouring sections (flow) and checks between far-apart '
-      + 'sections that must agree (cross-sections). Category score = points earned / checks counted, so every check weighs the same. The overall score is the average of the applicable '
-      + 'categories, rounded up. Far-apart pairs with the same two roles form one group that counts once, at its lowest score. Finally, any verified Critical finding caps the overall score at 69 and any '
-      + 'verified Moderate finding at 84. Bands: 85 or more is Strong, 70 to 84 is Solid, below 70 is Needs Revision. A finding only counts when it has an exact quote from the manuscript.';
+    return 'Your paper is checked in Neighbor Pairs (each part with the part right after it), in Objective Pairs (the Methodology, '
+      + 'Results, Discussion and Conclusion against your objective), and in Cross-Section Pairs (for example the Methods and the Results). '
+      + 'Each of the four areas has 100 points, shared equally by its checks. A check loses nothing when the parts agree, half its share '
+      + 'for a small difference, three quarters for a mismatch and all of it for a serious one; two neighbouring parts rated below 50% in an '
+      + 'area are weakly connected and lose most of their share. A problem only counts when it quotes your paper word for word, whether the AI review or a fixed '
+      + 'rule found it. The overall score is the average of the areas that '
+      + 'apply, at most 99 when anything was found. A Critical finding caps it at 69 and a Moderate finding at 84. Bands: 85 or more is Strong, '
+      + '70 to 84 is Solid, below 70 is Needs Revision.';
   }
   // Reports scored before the basis was recorded: the rules of that time, in two halves.
   return 'Every pair of sections is checked on four categories. Each check is worth 1 point: a pass earns 1, a Minor contradiction 0.5, a Moderate one 0.25, a Critical one 0, '
@@ -186,7 +189,7 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
         const half = entry![kind];
         if (!half?.items) continue;
         const label2 = GROUP_NAMES[name][kind];
-        const credit = half.credit != null ? ` · ${points(half.credit)} of ${half.items} points = ${pct(half.credit / half.items * 100)}%` : '';
+        const credit = half.credit != null ? ` · ${pct(half.credit / half.items * 100)}%` : '';
         doc.text(`${label2} ${half.passed}/${half.items}${credit}`, x + 12, line);
         line += 11;
       }
@@ -347,7 +350,7 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
         text(`${label}: ${pct(entry.score as number)}%${formula ? ` = ${formula.replace(/ = [\d.]+%$/, '')}` : ''}`, { size: 9.5, bold: true, gap: 1 });
         const grouped = roleGroups(result.manuscript_flow, name).filter(group => group.pairs.length > 1);
         if (grouped.length) text(`Grouped far-apart pairs (each group counts once, at its lowest score): ${grouped.map(group => `${group.group}: ${group.pairs.join(', ')} via ${group.counted}`).join('; ')}.`, { size: 8.5, color: GREY, gap: 1 });
-        if (entry.failures?.length) text(`Points lost: ${entry.failures.map(failure => `P${failure.order} earned ${points(failure.credit ?? 0)} (${RULE_LABELS[failure.rule ?? ''] ?? failure.reason})`).join('; ')}.`, { size: 8.5, color: RED, gap: 1 });
+        if (entry.failures?.length) text(`Points lost: ${entry.failures.map(failure => `P${failure.order} ${lostText((1 - (failure.credit ?? 0)) * 100 / Math.max(1, entry.items ?? 1))} (${RULE_LABELS[failure.rule ?? ''] ?? failure.reason})`).join('; ')}.`, { size: 8.5, color: RED, gap: 1 });
         y += 3;
       }
     }
@@ -378,7 +381,7 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
       doc.text(verdict.label, cols[3] + 4, y + 13);
       doc.setFont('helvetica', 'normal'); color(NAVY);
       const lost = pair.score_trace?.points_lost;
-      doc.text(lost ? `-${points(lost)} points` : lost === 0 ? 'none' : '-', cols[4] + 4, y + 13);
+      doc.text(lost ? lostText(lost) : lost === 0 ? 'none' : '-', cols[4] + 4, y + 13);
       y += rowHeight;
     });
     y += 8;
@@ -393,7 +396,7 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
         if (pair.relationship_checked) text(`What is checked: ${pair.relationship_checked}`, { size: 8.5, color: GREY, gap: 0 });
         if (pair.explanation?.severity_rule) text(`Grade: ${pair.explanation.severity_rule}`, { size: 8.5, color: GREY, gap: 0 });
         const rows = CATEGORY_ORDER.map(({ name, label }) => ({ label, check: pair.score_trace?.checks?.[name] })).filter(row => row.check?.counted);
-        if (rows.length) text(`Points: ${rows.map(row => `${row.label} ${points(row.check!.credit ?? 0)}/1 (${RULE_LABELS[row.check!.rule] ?? row.check!.rule})`).join('; ')}.`, { size: 8.5, gap: 0 });
+        if (rows.length) text(`Points: ${rows.map(row => `${row.label} ${(row.check!.category_points_lost ?? 0) > 0.005 ? lostText(row.check!.category_points_lost ?? 0) : 'no points lost'} (${RULE_LABELS[row.check!.rule] ?? row.check!.rule})`).join('; ')}.`, { size: 8.5, gap: 0 });
         if (pair.compared_passages) text(`Compared text: ${passageWhere(pair.compared_passages.section_a)}; ${passageWhere(pair.compared_passages.section_b)}.`, { size: 8.5, color: GREY, gap: 0 });
         if (pair.subject_check) text(`Same-study check: ${pair.subject_check.reason ?? (pair.subject_check.accepted ? 'confirmed' : 'overruled')}`, { size: 8.5, color: GREY, gap: 0 });
         y += 6;
@@ -404,7 +407,7 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
       text('Sections left out and pairs not compared', { size: 11, bold: true, gap: 2 });
       if (!pairing.excluded_sections?.length) text('No section was left out.', { size: 9, gap: 1 });
       pairing.excluded_sections?.forEach(item => text(`${item.name}: ${item.reason}`, { size: 9, gap: 1 }));
-      text(`${pairing.pairs_not_compared?.length ?? 0} possible pairs were not compared, each for a stated reason (for example: not neighbours, and their roles are not roles that must agree).`, { size: 9, color: GREY, gap: 6 });
+      text(`${pairing.pairs_not_compared?.length ?? 0} possible pairs were not compared, each for a stated reason (for example: not a Neighbor, Objective or Cross-Section Pair).`, { size: 9, color: GREY, gap: 6 });
     }
     if (scoring?.limitations?.length) {
       text('What this score could not cover', { size: 11, bold: true, gap: 2 });
