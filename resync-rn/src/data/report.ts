@@ -823,21 +823,6 @@ export const unreviewedMessage = (result: BackendScanResult | undefined, count: 
   return `${count} section ${count === 1 ? 'pair' : 'pairs'} could not be reviewed by the AI, so we can’t say whether ${count === 1 ? 'it is' : 'they are'} fine. Scan again to retry.`;
 };
 
-/** "What we checked": how many pairs of each list were rated, reviewed by the AI, with a problem, or need a linking sentence. */
-export function checkedCounts(flow: ManuscriptFlowPair[]) {
-  const rated = flow.filter((pair) => pair.scores?.overall_coherence != null);
-  const looseLink = (pair: ManuscriptFlowPair) => Object.values(pair.score_trace?.checks ?? {}).some((check) => check?.counted && check.rule === 'loose_link');
-  const problem = (pair: ManuscriptFlowPair) => pair.severity === 'Critical' || pair.severity === 'Moderate' || pair.severity === 'Minor';
-  const reviewed = (pair: ManuscriptFlowPair) => pair.ai_review?.reviewed ?? pair.explanation != null;
-  const of = (pairs: ManuscriptFlowPair[]) => ({
-    total: pairs.length,
-    reviewed: pairs.filter(reviewed).length,
-    problems: pairs.filter(problem).length,
-    links: pairs.filter((pair) => !problem(pair) && looseLink(pair)).length,
-  });
-  return { next: of(rated.filter((pair) => pair.adjacent !== false)), far: of(rated.filter((pair) => pair.adjacent === false)) };
-}
-
 const ROLE_NAMES: Record<string, string> = {
   abstract: 'Abstract', introduction: 'Introduction', objectives: 'Objectives', literature: 'Review of literature', methodology: 'Methodology',
   results: 'Results', discussion: 'Discussion', conclusion: 'Conclusion', recommendations: 'Recommendations', body: 'Other section',
