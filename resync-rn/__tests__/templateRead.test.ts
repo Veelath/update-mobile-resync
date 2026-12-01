@@ -2,8 +2,8 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { strToU8, zipSync } from 'fflate';
 import * as wordDoc from '../src/services/wordDoc';
 import {
-  buildTemplateToc, isBoldLine, looksLikeTemplate, NOT_A_TEMPLATE_MESSAGE, parseDocxTemplate, parseTemplateOutline,
-  parseTextTemplate, readTemplateFile,
+  buildTemplateToc, isBoldLine, isEnglish, looksLikeTemplate, NOT_A_TEMPLATE_MESSAGE, NOT_ENGLISH_MESSAGE, parseDocxTemplate,
+  parseTemplateOutline, parseTextTemplate, readDocxTemplate, readTemplateFile, TWO_COLUMN_MESSAGE,
 } from '../src/services/templateRead';
 
 // ---- Building small .docx files
@@ -241,6 +241,50 @@ describe('parseDocxTemplate', () => {
 });
 
 // ---- Text templates and the file reader
+
+const TEMPLATE_HEADINGS = [
+  styled('Heading1', 'CHAPTER 1: INTRODUCTION'), styled('Heading2', 'Background of the Study'),
+  styled('Heading1', 'CHAPTER 2: METHODOLOGY'), styled('Heading2', 'Research Design'),
+  styled('Heading1', 'CHAPTER 3: RESULTS'),
+].join('');
+const TWO_COLUMNS = '<w:sectPr><w:cols w:num="2" w:space="720"/></w:sectPr>';
+
+describe('two-column and language checks', () => {
+  it('notices a two-column layout', () => {
+    expect(parseDocxTemplate(docx(TEMPLATE_HEADINGS + '<w:sectPr><w:cols w:space="720"/></w:sectPr>')).twoColumn).toBe(false);
+    expect(parseDocxTemplate(docx(TEMPLATE_HEADINGS + TWO_COLUMNS)).twoColumn).toBe(true);
+  });
+
+  it('a two-column template is refused, a Word one through readDocxTemplate too', async () => {
+    expect(readDocxTemplate(docx(TEMPLATE_HEADINGS + TWO_COLUMNS)).error).toBe(TWO_COLUMN_MESSAGE);
+    const read = await readTemplateFile(pick('two.docx', docx(TEMPLATE_HEADINGS + TWO_COLUMNS)));
+    expect(read).toEqual({ chapters: [], lines: [], error: TWO_COLUMN_MESSAGE });
+  });
+
+  it('a single-column Word template is read by readDocxTemplate', () => {
+    expect(readDocxTemplate(docx(TEMPLATE_HEADINGS)).error).toBeUndefined();
+  });
+
+  it('a template mostly in another language is refused', async () => {
+    const filipino = 'Introduction\nMethodology\nResults\nReferences\nang mga na ay ito para nang kung hindi siya sa\n';
+    const read = await readTemplateFile(pick('filipino.txt', strToU8(filipino)));
+    expect(read).toEqual({ chapters: [], lines: [], error: NOT_ENGLISH_MESSAGE });
+  });
+
+  it('accepts English templates, including heading-only ones', () => {
+    expect(isEnglish('CHAPTER I INTRODUCTION\nRationale of the Study\nScope and Limitations of the Study')).toBe(true);
+    expect(isEnglish('Introduction\nMethods\nResults')).toBe(true);
+  });
+
+  it('rejects Filipino and Spanish text', () => {
+    expect(isEnglish('Ang layunin ng pag-aaral na ito ay upang malaman kung paano ang mga mag-aaral sa paaralan ay natututo ng mga aralin para sa kanilang kinabukasan.')).toBe(false);
+    expect(isEnglish('El objetivo de la investigación es analizar los resultados de los estudiantes en la escuela y la relación con el rendimiento de las clases.')).toBe(false);
+  });
+
+  it('rejects text in another script', () => {
+    expect(isEnglish('第一章 绪论\n研究背景\n研究目的与意义')).toBe(false);
+  });
+});
 
 describe('parseTextTemplate', () => {
   it('every non-empty line is a heading of one chapter', () => {
