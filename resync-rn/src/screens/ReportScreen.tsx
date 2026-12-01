@@ -890,7 +890,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
                 ) : (
                   <View style={styles.lockCard}>
                     <LineIcon name="lock" size={22} color={brand.primary} />
-                    <Text style={styles.lockTitle}>Unlock the full report to read every section and see all {lockedCount} more recommendations</Text>
+                    <Text style={styles.lockTitle}>The rest of your manuscript is covered by the full report.</Text>
                     <PressableScale onPress={unlockAction.onPress} style={styles.lockBtn}>
                       <Text style={styles.lockBtnText}>{unlockAction.label}</Text>
                     </PressableScale>
