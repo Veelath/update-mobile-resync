@@ -6,6 +6,8 @@ export type ActiveScan = {
   progress: ScanProgress;
   /** When the scan started. */
   runningSince: number;
+  /** The highest server progress reported so far, so every screen shows the same number and it never goes back. */
+  percent?: number;
 };
 
 let current: ActiveScan | null = null;
@@ -17,10 +19,12 @@ const publish = (scan: ActiveScan | null) => {
 };
 
 export const startActiveScan = (title: string, progress: ScanProgress) =>
-  publish({ title, progress, runningSince: Date.now() });
+  publish({ title, progress, runningSince: Date.now(), percent: progress.percent });
 
 export const updateActiveScan = (progress: ScanProgress) => {
-  if (current) publish({ ...current, progress });
+  if (!current) return;
+  const percent = progress.percent === undefined ? current.percent : Math.max(current.percent ?? 0, progress.percent);
+  publish({ ...current, progress, percent });
 };
 
 export const clearActiveScan = () => publish(null);
