@@ -129,7 +129,7 @@ export const AreaExplainer: React.FC<Props> = ({ name, label, description, color
               {!!entry.estimated && (
                 <Text style={styles.estimated}>
                   {`${entry.estimated} ${entry.estimated === 1 ? 'pair is' : 'pairs are'} estimated. `}
-                  {`The AI review of ${entry.estimated === 1 ? 'this pair' : 'these pairs'} did not finish (it took too long, or the daily AI limit was reached), so ${entry.estimated === 1 ? 'its' : 'their'} points come from the model's rating alone. This is not a problem in your paper. Scan again later for a full check. ${entry.estimated === 1 ? 'The pair is' : 'The pairs are'} marked "estimated" in the list below.`}
+                  {`The AI review of ${entry.estimated === 1 ? 'this pair' : 'these pairs'} did not finish, so ${entry.estimated === 1 ? 'its' : 'their'} points come from the model's rating alone. This is not a problem in your paper. Scan again later for a full check. ${entry.estimated === 1 ? 'The pair is' : 'The pairs are'} marked "estimated" in the list below.`}
                 </Text>
               )}
             </View>
