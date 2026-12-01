@@ -2,7 +2,7 @@ import { expect, test } from '@jest/globals';
 // Audit Section 7: the numbers the screen and the PDF show must be the backend's numbers, never a second calculation.
 // The fixture is the backend's own output (services/v7_scan.manuscript_score) for paper 11, without manuscript text.
 import type { BackendScanResult, DimensionBreakdown, DimensionName } from '../src/data/scans';
-import { CURRENT_SCORING_VERSION, areaFormula, hasNoScore, overallSteps, pairPoints, scoringVersionNote, sectionScores } from '../src/data/traceability';
+import { areaFormula, hasNoScore, overallSteps, pairPoints, scoringVersionNote, sectionScores } from '../src/data/traceability';
 import paper11 from './fixtures/scoring/paper11_scored.json';
 
 const scan = paper11 as unknown as BackendScanResult;
@@ -10,9 +10,9 @@ const breakdown = scan.dimension_breakdown! as DimensionBreakdown;
 
 test('the score steps shown on screen and in the PDF reproduce the backend uncapped score and cap', () => {
   const steps = overallSteps(scan, breakdown);
-  expect(steps[0]).toBe('Average of the 4 applicable categories: (100 + 70 + 100 + 97) ÷ 4 = 91.75');
-  expect(steps[1]).toBe(`Rounded up: ${scan.scoring!.score_cap!.uncapped}`);
-  expect(steps[2]).toBe('Overall Score: 69% (Capped from 92% due to Critical finding in P2)');
+  // whole numbers only (scoring-2026-12-01.3): the average and its rounding up are one step (website a409bf5)
+  expect(steps[0]).toBe(`Average of the 4 applicable categories, rounded up: (100 + 70 + 100 + 97) ÷ 4 → ${scan.scoring!.score_cap!.uncapped}`);
+  expect(steps[1]).toBe('Overall Score: 69% (Capped from 92% due to Critical finding in P2)');
   expect(scan.overall_coherence_score).toBe(69);
 });
 
@@ -43,8 +43,9 @@ test('P1 in the PDF earns what the score counts: 4 of 4 (a missing link is a wri
 });
 
 test('a report says which scoring rules made it, and flags older ones', () => {
-  expect(scan.scoring!.scoring_version).toBe(CURRENT_SCORING_VERSION);
-  expect(scoringVersionNote(scan)).toEqual({ text: 'Scored with the Resync rules of 30 Nov 2026 (scoring-2026-11-30.4).', outdated: false });
+  // This fixture is the older scoring-2026-11-30.4 report: it is still read, and it is flagged as outdated now.
+  expect(scan.scoring!.scoring_version).toBe('scoring-2026-11-30.4');
+  expect(scoringVersionNote(scan)).toEqual({ text: 'Scored with the Resync rules of 30 Nov 2026 (scoring-2026-11-30.4). Newer rules exist: scan again to use them.', outdated: true });
   expect(scoringVersionNote({ scoring: { ...scan.scoring!, scoring_version: 'scoring-2026-11-30.3' } }).outdated).toBe(true);   // before the missing-part check
   expect(scoringVersionNote({ scoring: { ...scan.scoring!, scoring_version: 'scoring-2026-11-28' } }).outdated).toBe(true);
   expect(scoringVersionNote({ scoring: undefined }).outdated).toBe(true);
@@ -62,7 +63,7 @@ test('the area formula shown on screen and in the PDF is 100 minus the cost of e
   expect(areaFormula(breakdown.operational_alignment!)).toBe('100 − 30 (Critical) = 70%');
   expect(areaFormula(breakdown.evidence_consistency!)).toBe('100 − 0 = 100%');
   // a report scored with points over checks still shows that formula
-  expect(areaFormula({ ...breakdown.operational_alignment!, basis: 'points_over_checks', score: 92.31 })).toBe('(6 + 6) ÷ (6 + 7) = 12 ÷ 13 = 92.31%');
+  expect(areaFormula({ ...breakdown.operational_alignment!, basis: 'points_over_checks', score: 92.31 })).toBe('100 − 8 points lost = 92%');   // whole numbers (2026-12-01)
   for (const entry of Object.values(breakdown)) {   // the formula's result is the score the backend stored
     if (typeof entry.score === 'number') expect(areaFormula(entry)!.endsWith(`= ${Number(entry.score.toFixed(2))}%`)).toBe(true);
   }
@@ -70,5 +71,5 @@ test('the area formula shown on screen and in the PDF is 100 minus the cost of e
 
 test('a report scored before Option A still shows the formula it was scored with', () => {
   const older = { ...breakdown.operational_alignment!, basis: 'balanced' as const, score: 84.52 };
-  expect(areaFormula(older)).toBe('(6/6 + 6/7) ÷ 2 = 84.52%');
+  expect(areaFormula(older)).toBe('100 − 15 points lost = 85%');
 });

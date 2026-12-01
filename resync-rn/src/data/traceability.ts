@@ -4,7 +4,7 @@
 import type { BackendScanResult, ComparedPassage, DimensionEntry, DimensionBreakdown, DimensionName, ManuscriptFlowPair, TraceCheck } from './scans';
 
 /** The scoring rules this app explains (backend services/v7_scan.SCORING_VERSION). Bump both together. */
-export const CURRENT_SCORING_VERSION = 'scoring-2026-11-30.4';
+export const CURRENT_SCORING_VERSION = 'scoring-2026-12-01.3';
 
 /** Which scoring rules a report was made with, in words, and whether they are older than the current ones. */
 export function scoringVersionNote(result: Pick<BackendScanResult, 'scoring'>): { text: string; outdated: boolean } {
@@ -28,7 +28,16 @@ export function capOf(result: Pick<BackendScanResult, 'scoring'>) {
 }
 
 type AreaEntry = DimensionEntry;
-const fmt2 = (value: number) => String(Number(value.toFixed(2)));
+// Every number a student sees is a whole number (owner decision 2026-12-01): an area has 100 points, shared equally by its checks, and
+// what a check lost is shown as whole points ("−2 points").
+/** A percentage as a whole number; an area that lost any point never shows 100. */
+export const wholePercent = (value: number) => { const whole = Math.round(value); return String(whole >= 100 && value < 100 ? 99 : whole); };
+/** Points lost as a whole number, at least 1 when anything was lost. */
+export const wholePoints = (value: number) => (value > 0.005 ? Math.max(1, Math.round(value)) : 0);
+/** "−2 points", "−1 point". */
+export const lostText = (value: number) => { const n = wholePoints(value); return `−${n} ${n === 1 ? 'point' : 'points'}`; };
+/** A model rating (0 to 1) as a whole percentage, "42%". */
+export const ratingPercent = (value: number | null | undefined) => (value == null ? '—' : `${Math.round(value * 100)}%`);
 
 /** True when the area was scored as points earned / checks counted (scoring-2026-11-29.2 and later). */
 export const pointsOverChecks = (entry: AreaEntry) => entry.basis === 'points_over_checks';
@@ -41,28 +50,19 @@ export const LINK_COST = 3;
 export const MAX_CHARGED_LINKS = 3;
 
 /** The area's calculation with its real numbers, in the formula the report was scored with:
- *  points / checks for current reports, the average of the two kinds' rates for reports scored before scoring-2026-11-29.2. */
+ *  100 minus the fixed cost of each problem for fixed-cost reports, otherwise 100 minus the points lost, in whole numbers. */
 export function areaFormula(entry: AreaEntry): string | null {
   if (typeof entry.score !== 'number') return null;
   if (fixedCost(entry)) {
     // "100 − 30 (Critical) − 5 (Minor) = 65%": every problem found, then what the estimated checks lost, if any.
-    const costs = (entry.deductions ?? []).map(d => `${fmt2(d.points)} (${d.severity})`);
+    const costs = (entry.deductions ?? []).map(d => `${wholePoints(d.points)} (${d.severity})`);
     const estimated = Math.max(0, (entry.penalty ?? 0) - (entry.deductions ?? []).reduce((sum, d) => sum + d.points, 0));
-    if (estimated > 0.005) costs.push(`${fmt2(estimated)} (estimated)`);
-    return costs.length ? `100 − ${costs.join(' − ')} = ${fmt2(entry.score)}%` : `100 − 0 = ${fmt2(entry.score)}%`;
+    if (estimated > 0.005) costs.push(`${wholePoints(estimated)} (estimated)`);
+    return costs.length ? `100 − ${costs.join(' − ')} = ${wholePercent(entry.score)}%` : `100 − 0 = ${wholePercent(entry.score)}%`;
   }
-  const flow = entry.flow?.items ? entry.flow : null;
-  const cross = entry.cross?.items ? entry.cross : null;
-  if (!flow && !cross) return null;
-  if (pointsOverChecks(entry)) {
-    const earned = (flow?.credit ?? 0) + (cross?.credit ?? 0);
-    const checks = (flow?.items ?? 0) + (cross?.items ?? 0);
-    const parts = flow && cross ? `(${fmt2(flow.credit ?? 0)} + ${fmt2(cross.credit ?? 0)}) ÷ (${flow.items} + ${cross.items})` : `${fmt2(earned)} ÷ ${checks}`;
-    return `${parts} = ${fmt2(earned)} ÷ ${checks} = ${fmt2(entry.score)}%`;
-  }
-  if (flow && cross && flow.credit != null && cross.credit != null) return `(${fmt2(flow.credit)}/${flow.items} + ${fmt2(cross.credit)}/${cross.items}) ÷ 2 = ${fmt2(entry.score)}%`;
-  const only = flow ?? cross!;
-  return only.credit != null ? `${fmt2(only.credit)}/${only.items} = ${fmt2(entry.score)}%` : null;
+  // Whole numbers (2026-12-01): "100 − 4 points lost = 96%".
+  const shown = Number(wholePercent(entry.score));
+  return `100 − ${100 - shown} ${100 - shown === 1 ? 'point' : 'points'} lost = ${shown}%`;
 }
 
 export const CATEGORY_ORDER: { name: DimensionName; label: string }[] = [
@@ -80,8 +80,8 @@ export const PAIR_TYPE_LABELS: Record<string, string> = {
 export const RULE_LABELS: Record<string, string> = {
   contradiction: 'Inconsistency quoted by the AI',
   pass_reviewed: 'AI reviewed: nothing to quote',
-  pass_model: 'Model rated 0.95 or more',
-  loose_link: 'Missing link: the two parts are loosely linked overall, with no sentence joining them',
+  pass_model: 'Model rated them 95% or more',
+  loose_link: 'Weak link: the model rated the two parts below 50% in this area, and nothing joins them',
   no_figure_conflict: 'Figures agree',
   ai_failed: 'Estimated: the AI review did not finish, so the model rating was used',
   subject_not_checked: 'Estimated: the AI could not confirm both parts describe the same study, so the model rating was used',
@@ -90,6 +90,7 @@ export const RULE_LABELS: Record<string, string> = {
   no_rating: 'Not enough to judge',
   not_rated: 'Too little text to rate',
   same_issue: 'Same issue already counted',
+  advice_filtered: 'No problem in the argument: the AI quoted only supporting text, so nothing is charged',
 };
 
 export const STATUS_LABELS: Record<TraceCheck['status'], string> = {
@@ -105,7 +106,7 @@ export function pairVerdict(pair: ManuscriptFlowPair): { label: string; tone: To
   if (pair.severity === 'Moderate') return { label: 'Moderate', tone: 'orange' };
   if (pair.severity === 'Minor') return { label: 'Minor', tone: 'blue' };
   if (pair.severity == null) return { label: 'Not AI-reviewed', tone: 'grey' };
-  if (missingLinkCostsPoints(pair)) return { label: 'Missing link', tone: 'blue' };
+  if (missingLinkCostsPoints(pair)) return { label: 'Weak link', tone: 'blue' };
   if (Object.values(pair.score_trace?.checks ?? {}).some(check => check?.counted && check.rule === 'loose_link')) return { label: 'Missing link (tip)', tone: 'green' };
   return { label: 'No issue found', tone: 'green' };
 }
@@ -141,9 +142,12 @@ export function overallSteps(result: Pick<BackendScanResult, 'overall_coherence_
   if (!applicable.length) return [];
   const values = applicable.map(({ name }) => breakdown[name].score as number);
   const average = values.reduce((sum, value) => sum + value, 0) / values.length;
-  const fmt = (value: number) => String(Number(value.toFixed(3)));
-  const steps = [`Average of the ${applicable.length} applicable categories: (${values.map(fmt).join(' + ')}) ÷ ${values.length} = ${fmt(average)}`,
-    `Rounded up: ${Math.ceil(Number(average.toFixed(6)))}`];
+  // The backend's own overall (scoring.score_cap.uncapped) wins. Without it, round up the average, but a paper that lost any point is at
+  // most 99 (backend PERFECT_SHOWN_BELOW). The website shows 100 in that case; the backend shows 99, so this follows the backend.
+  const ceiled = Math.ceil(Number(average.toFixed(6)));
+  const fallback = values.some(value => value < 100) ? Math.min(ceiled, 99) : ceiled;
+  const uncapped = result.scoring?.score_cap?.uncapped ?? fallback;
+  const steps = [`Average of the ${applicable.length} applicable categories, rounded up: (${values.map(wholePercent).join(' + ')}) ÷ ${values.length} → ${uncapped}`];
   const na = CATEGORY_ORDER.filter(({ name }) => breakdown[name]?.score === 'N/A');
   if (na.length) steps.splice(1, 0, `Left out (not applicable): ${na.map(({ name, label }) => `${label} (${breakdown[name].na_reason?.replace(/^Not applicable:\s*/, '') ?? 'no checks'})`).join(', ')}`);
   const cap = result.scoring?.score_cap;
@@ -164,6 +168,13 @@ export function roleGroups(flow: ManuscriptFlowPair[], name: DimensionName): { g
     groups.set(check.group, entry);
   }
   return [...groups.values()];
+}
+
+/** The areas where a neighbouring pair is weakly connected (scoring-2026-12-01.2: a 'loose_link' check in any area that lost points). */
+export function weakAreas(pair: Pick<ManuscriptFlowPair, 'score_trace'>): string[] {
+  const checks = pair.score_trace?.checks ?? {};
+  return CATEGORY_ORDER.filter(({ name }) => { const check = checks[name]; return !!check?.counted && check.rule === 'loose_link' && (check.credit ?? 1) < 1; })
+    .map(({ label }) => label);
 }
 
 /** What a missing link cost its area: LINK_COST since scoring-2026-11-30.3 (0 for links past the first MAX_CHARGED_LINKS), nothing

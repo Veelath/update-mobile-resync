@@ -76,7 +76,7 @@ describe('area pop-up on the high fixture (fixed cost)', () => {
   it('an older report without basis falls back to the formula of its two halves', () => {
     const entry = { score: 80, flow: { items: 4, passed: 3, credit: 3 }, cross: { items: 4, passed: 4, credit: 4 } };
     const tree = render(area(high$, 'evidence_consistency', entry));
-    expect(has(tree, '(3/4 + 4/4) ÷ 2 = 80%')).toBe(true);
+    expect(has(tree, '100 − 20 points lost = 80%')).toBe(true);
     expect(has(tree, 'Older report: the two kinds of checks counted for half each.')).toBe(true);
   });
 });

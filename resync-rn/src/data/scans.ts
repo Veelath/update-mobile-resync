@@ -37,13 +37,15 @@ export interface DimensionFailure {
 }
 
 /** What one problem cost its area. 'Missing link' since scoring-2026-11-30.3. */
-export interface DimensionDeduction { order: number | null; section_a: string; section_b: string; severity: 'Critical' | 'Moderate' | 'Minor' | 'Missing link'; points: number }
+export interface DimensionDeduction { order: number | null; section_a: string; section_b: string; severity: 'Critical' | 'Moderate' | 'Minor' | 'Missing link' | 'Weak link'; points: number }
 
 export interface CheckPoints { perfect: number; partial: number; zero: number; earned: number; total: number }
 
 /** One area's entry in dimension_breakdown. `score` is 0 to 100, or 'N/A' when the area does not apply. Older reports lack the newer fields. */
 export interface DimensionEntry extends Partial<CheckCount> {
   score?: number | 'N/A' | null;
+  /** The area's unrounded score (scoring-2026-12-01.3); `score` is the whole number shown. */
+  exact?: number;
   halves?: boolean;
   flow?: CheckCount;
   cross?: CheckCount;
@@ -141,6 +143,8 @@ export interface ManuscriptFlowPair {
   pair_score?: number | null;
   numeric_applicable?: boolean;
   severity?: 'Critical' | 'Moderate' | 'Minor' | 'None' | null;
+  /** The grade of the AI's quoted sentences when they are all supporting text: nothing is charged (scoring-2026-12-01.3). */
+  advice_filtered?: 'Critical' | 'Moderate' | 'Minor' | null;
   index_a?: number;
   index_b?: number;
   /** false for a pair of sections that are not neighbors (a cross-chapter check) */
