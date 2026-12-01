@@ -6,7 +6,8 @@ import { fonts } from '../../theme/colors';
 import { brand } from '../../theme/brand';
 import { PressableScale } from '../PressableScale';
 import { useActiveScan } from '../../services/activeScan';
-import { CHECKS, FILL_MS, MAX_PCT, QUARTER } from './AnalyzingView';
+import { scanProgress } from '../../services/api';
+import { CHECKS, QUARTER } from './AnalyzingView';
 
 const Spinner: React.FC<{ size: number; track: string; color: string }> = ({ size, track, color }) => {
   const spin = useRef(new Animated.Value(0)).current;
@@ -30,6 +31,8 @@ export const BackgroundScanProgress: React.FC = () => {
   const scan = useActiveScan();
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(Date.now);
+  // The bar value last shown for the running scan (keyed by its start), so it never moves back
+  const shownRef = useRef({ since: 0, pct: 0 });
 
   useEffect(() => {
     if (!scan) setOpen(false);
@@ -45,7 +48,9 @@ export const BackgroundScanProgress: React.FC = () => {
   if (!scan) return null;
 
   const elapsed = Math.max(0, now - scan.runningSince);
-  const pct = Math.floor(Math.min(elapsed / FILL_MS, 1) * MAX_PCT);
+  const previous = shownRef.current.since === scan.runningSince ? shownRef.current.pct : 0;
+  const pct = Math.max(previous, scanProgress(scan.percent, elapsed));
+  shownRef.current = { since: scan.runningSince, pct };
   const check = CHECKS[Math.min(CHECKS.length - 1, Math.floor(pct / QUARTER))];
 
   return (

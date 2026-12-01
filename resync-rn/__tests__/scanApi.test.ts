@@ -152,6 +152,29 @@ describe('scan polling', () => {
     expect(scanProgressFromStatus({ status: 'queued' }).message).toBe('Getting ready to analyze your manuscript');
   });
 
+  it('takes the percent from the server progress, rounded and kept to 1-99', () => {
+    expect(scanProgressFromStatus({ status: 'processing', progress: 42.4 })).toEqual({ state: 'processing', message: 'Analyzing your manuscript', percent: 42 });
+    expect(scanProgressFromStatus({ status: 'processing', progress: 150 }).percent).toBe(99);
+    expect(scanProgressFromStatus({ status: 'processing', progress: 0 }).percent).toBe(1);
+    expect(scanProgressFromStatus({ status: 'processing', progress: 35, status_message: 'Waiting in queue' }))
+      .toEqual({ state: 'processing', message: 'Waiting in queue', percent: 35 });
+  });
+
+  it('omits the percent when the server reports null or nothing', () => {
+    expect(scanProgressFromStatus({ status: 'processing', progress: null })).not.toHaveProperty('percent');
+    expect(scanProgressFromStatus({ status: 'processing' })).not.toHaveProperty('percent');
+  });
+
+  it('passes the server percent to onStatus while polling', async () => {
+    jest.spyOn(apiClient, 'request')
+      .mockResolvedValueOnce({ data: { status: 'processing', analysis_run_id: 'scan-1', progress: 60 } } as any)
+      .mockResolvedValueOnce({ data: { status: 'completed', analysis_run_id: 'scan-1', result } } as any);
+    const onStatus = jest.fn();
+
+    await pollScan('scan-1', { intervalMs: 0, onStatus });
+    expect(onStatus).toHaveBeenCalledWith(expect.objectContaining({ percent: 60 }));
+  });
+
   it('finishes when the backend reports completed', async () => {
     jest.spyOn(apiClient, 'request')
       .mockResolvedValueOnce({ data: { status: 'processing', analysis_run_id: 'scan-1' } } as any)

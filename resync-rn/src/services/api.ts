@@ -154,6 +154,8 @@ interface ScanStatusResponse {
   status_message?: string;
   status_message_level?: string;
   elapsed_seconds?: number;
+  /** How far the running scan is, 0-99, from its real steps; null when the server does not know. */
+  progress?: number | null;
 }
 
 interface UnlockResponse { unlocked: true; charged: boolean; credits_remaining: number | null; }
@@ -167,12 +169,25 @@ export const LONG_PROCESSING_THRESHOLD_MS = 2 * 60 * 1000;
 export type ScanProgress = {
   state: 'sending' | 'processing' | 'taking-longer';
   message: string;
+  /** The server's real progress, 1-99. Absent when the server does not report it. */
+  percent?: number;
 };
 
-export const scanProgressFromStatus = (
+/** The server's progress as a bar percent: rounded and kept to 1-99 (100 only when the report is ready). Undefined when unknown. */
+export const reportedPercent = (serverProgress: number | null | undefined): number | undefined =>
+  typeof serverProgress === 'number' && Number.isFinite(serverProgress) ? Math.max(1, Math.min(99, Math.round(serverProgress))) : undefined;
+
+/** Time pacing for the bar when the server reports no progress: reaches 99% at the "taking longer than usual" threshold. */
+export const timePacedPercent = (elapsedMs: number) => Math.floor(Math.min(Math.max(0, elapsedMs) / LONG_PROCESSING_THRESHOLD_MS, 1) * 99);
+
+/** What the bar shows for a running scan: the server's real progress when it has one, otherwise the time pacing. */
+export const scanProgress = (serverProgress: number | null | undefined, elapsedMs: number): number =>
+  reportedPercent(serverProgress) ?? timePacedPercent(elapsedMs);
+
+const progressMessage = (
   response: Pick<ScanStatusResponse, 'status' | 'elapsed_seconds' | 'status_message'>,
-  clientElapsedMs = 0,
-): ScanProgress => {
+  clientElapsedMs: number,
+): Omit<ScanProgress, 'percent'> => {
   if (typeof response.status_message === 'string' && response.status_message.trim()) {
     return { state: 'processing', message: response.status_message.trim() };
   }
@@ -181,6 +196,15 @@ export const scanProgressFromStatus = (
     return { state: 'taking-longer', message: 'This is taking longer than usual. Your scan is still running.' };
   }
   return { state: 'processing', message: 'Analyzing your manuscript' };
+};
+
+export const scanProgressFromStatus = (
+  response: Pick<ScanStatusResponse, 'status' | 'elapsed_seconds' | 'status_message' | 'progress'>,
+  clientElapsedMs = 0,
+): ScanProgress => {
+  const progress = progressMessage(response, clientElapsedMs);
+  const percent = reportedPercent(response.progress);
+  return percent === undefined ? progress : { ...progress, percent };
 };
 
 export const scanFailureFromError = (error: unknown): 'interrupted' | 'busy' | null => {

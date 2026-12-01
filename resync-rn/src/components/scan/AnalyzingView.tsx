@@ -8,7 +8,7 @@ import { brand } from '../../theme/brand';
 import { LineIcon } from '../LineIcon';
 import { PressableScale } from '../PressableScale';
 import { Rise } from '../Rise';
-import { LONG_PROCESSING_THRESHOLD_MS, ScanProgress } from '../../services/api';
+import { ScanProgress } from '../../services/api';
 
 const Svg = SvgModule.Svg || (SvgModule as any).default || SvgModule;
 const { Defs, Pattern, Circle, Rect, RadialGradient, Stop, Mask } = SvgModule;
@@ -24,10 +24,7 @@ export const CHECKS = [
   },
 ];
 
-// The backend doesn't report progress, so the bar is paced to reach 99% when a scan counts as
-// "taking longer than usual", then waits there on the last check until the result arrives.
-export const FILL_MS = LONG_PROCESSING_THRESHOLD_MS;
-export const MAX_PCT = 99;
+// Each check covers a quarter of the bar. The bar's value comes from scanProgress() in services/api (the server's progress, or time pacing).
 export const QUARTER = 100 / CHECKS.length;
 
 const useLoop = (duration: number, { delay = 0, easing = Easing.linear } = {}) => {
