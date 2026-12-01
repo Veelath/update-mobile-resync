@@ -1,0 +1,101 @@
+import React from 'react';
+import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { ReportScreen } from '../src/screens/ReportScreen';
+import { BuyCreditsSheet } from '../src/components/credits/BuyCreditsSheet';
+import { getAllScans } from '../src/services/scanRepository';
+import { useCreditBalance } from '../src/services/credits';
+import moderateLocked from './fixtures/scoring/moderate.locked.json';
+
+jest.mock('@react-navigation/native', () => ({
+  useFocusEffect: (callback: () => void) => require('react').useEffect(callback, [callback]),
+}));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
+jest.mock('react-native-linear-gradient', () => 'Gradient');
+jest.mock('react-native-svg', () => ({ __esModule: true, default: 'Svg', Circle: 'Circle' }));
+jest.mock('../src/services/api', () => ({}));
+jest.mock('../src/services/session', () => ({ getSession: jest.fn(async () => ({ userName: 'Test Student' })) }));
+jest.mock('../src/services/credits', () => ({ useCreditBalance: jest.fn() }));
+jest.mock('../src/services/scanRepository', () => ({ getAllScans: jest.fn(), unlockScan: jest.fn() }));
+jest.mock('../src/services/notify', () => ({ notify: jest.fn() }));
+jest.mock('../src/services/reportPdfFile', () => ({ saveReportPdf: jest.fn(), shareReportPdf: jest.fn() }));
+jest.mock('../src/services/leaveReport', () => ({ leaveReport: jest.fn() }));
+jest.mock('../src/components/credits/BuyCreditsSheet', () => ({ BuyCreditsSheet: jest.fn(() => null) }));
+jest.mock('../src/components/BottomSheet', () => ({ BottomSheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? children : null) }));
+jest.mock('../src/components/LeaveReportDialog', () => ({ LeaveReportDialog: () => null }));
+jest.mock('../src/components/NoticeHost', () => ({ NoticeHost: () => null }));
+jest.mock('../src/components/LineIcon', () => ({ LineIcon: () => null }));
+jest.mock('../src/components/scan/BackgroundScanProgress', () => ({ BackgroundScanProgress: () => null }));
+jest.mock('../src/components/report/AreaExplainer', () => ({ AreaExplainer: () => null }));
+jest.mock('../src/components/report/OverallExplainer', () => ({ OverallExplainer: () => null }));
+jest.mock('../src/components/report/CheckedTab', () => ({ CheckedTab: () => null }));
+
+const scan = {
+  id: 'scan-1',
+  title: 'Chapter 12',
+  status: 'done',
+  date: '2026-11-01',
+  score: 80,
+  url: '',
+  unlocked: false,
+  result: moderateLocked,
+  creditsRemaining: 0,
+} as never;
+
+const buySheetProps = () => {
+  const calls = jest.mocked(BuyCreditsSheet).mock.calls;
+  return calls[calls.length - 1][0] as { visible: boolean; onClose: () => void; onPurchased: (balance: number, added: number, amount: number) => void };
+};
+
+/** Presses the nearest pressable above the text that reads `text`. */
+const press = (renderer: ReactTestRenderer, text: string) => {
+  let node = renderer.root.findAll((n) => n.props.children === text)[0];
+  while (node && !node.props.onPress) node = node.parent as typeof node;
+  if (!node) throw new Error(`no pressable for "${text}"`);
+  act(() => node.props.onPress());
+};
+
+const textShown = (renderer: ReactTestRenderer, text: string) => renderer.root.findAll((n) => n.props.children === text).length > 0;
+
+const renderReport = async () => {
+  const navigation = { navigate: jest.fn(), dispatch: jest.fn(), addListener: jest.fn(() => () => {}) };
+  let renderer!: ReactTestRenderer;
+  await act(async () => {
+    renderer = create(<ReportScreen navigation={navigation as never} route={{ params: { scanId: 'scan-1' } } as never} />);
+  });
+  return { renderer, navigation };
+};
+
+describe('ReportScreen unlock with too few credits', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.mocked(getAllScans).mockResolvedValue([scan]);
+    jest.mocked(useCreditBalance).mockReturnValue([0, jest.fn()] as never);
+  });
+
+  it('opens the buy-credits sheet on top of the report instead of leaving for the Credits tab', async () => {
+    const { renderer, navigation } = await renderReport();
+    expect(buySheetProps().visible).toBe(false);
+
+    press(renderer, 'Buy credits');
+
+    expect(buySheetProps().visible).toBe(true);
+    expect(navigation.navigate).not.toHaveBeenCalled();
+    expect(navigation.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('shows what the full report adds in the unlock bar, from the locked counts', async () => {
+    const { renderer } = await renderReport();
+    expect(textShown(renderer, 'The full report adds 8 sections of your paper')).toBe(true);
+  });
+
+  it('keeps the report when the sheet is closed', async () => {
+    const { renderer, navigation } = await renderReport();
+    press(renderer, 'Buy credits');
+    act(() => buySheetProps().onClose());
+
+    expect(buySheetProps().visible).toBe(false);
+    expect(navigation.navigate).not.toHaveBeenCalled();
+    expect(textShown(renderer, 'The full report adds 8 sections of your paper')).toBe(true);
+  });
+});

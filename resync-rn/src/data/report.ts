@@ -491,9 +491,23 @@ export const reviewUnfinished = (result?: BackendScanResult) => {
 
 export const EMPTY_REPORT_TEXT = 'This report has no recommendations to unlock, so there is nothing to pay for. Your score and the breakdown on this page are the full result.';
 
-/** A locked report with nothing to unlock: no recommendation is shown and none are held back. Same rule as the website's emptyReport. */
-export const isEmptyReport = (result: BackendScanResult | undefined, visibleRecommendationCount: number) =>
-  !!result && result.access?.unlocked === false && !reviewUnfinished(result) && visibleRecommendationCount === 0 && (result.access.locked_counts?.recommendations ?? 0) === 0;
+/** A locked report with nothing to unlock: no recommendation is shown, and no recommendation, section or citation is held back. Same rule as the website's emptyReport. */
+export const isEmptyReport = (result: BackendScanResult | undefined, visibleRecommendationCount: number) => {
+  const counts = result?.access?.locked_counts;
+  return !!result && result.access?.unlocked === false && !reviewUnfinished(result) && visibleRecommendationCount === 0
+    && (counts?.recommendations ?? 0) === 0 && (counts?.sections ?? 0) === 0 && (counts?.citations ?? 0) === 0;
+};
+
+/** The unlock bar's title: what the full report adds, naming only the parts behind the lock. The website's lockedSummary; '' when nothing is. */
+export const lockedSummary = (counts: { recommendations?: number; sections?: number; citations?: number }) => {
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const parts = [
+    counts.recommendations ? plural(counts.recommendations, 'more suggestion', 'more suggestions') : '',
+    counts.sections ? plural(counts.sections, 'section of your paper', 'sections of your paper') : '',
+    counts.citations ? plural(counts.citations, 'citation check', 'citation checks') : '',
+  ].filter(Boolean);
+  return parts.length ? `The full report adds ${parts.join(', ')}` : '';
+};
 
 type BackendRecommendation = NonNullable<BackendScanResult['recommendations']>[number];
 
@@ -751,6 +765,16 @@ const buildFix = (result?: BackendScanResult) => {
 
 /** The cards of the "To fix" tab for a live report, in the website's order: graded and suggested pairs by severity, then missing links. */
 export const fixCards = (result?: BackendScanResult): FixCard[] => buildFix(result).cards;
+
+/** The built-in sample's recommendations as "To fix" cards: one card each, with its highlight as the quote and its sentences as the revision. */
+export const sampleFixCards = (recs: ReportRecommendation[]): FixCard[] => recs.map((rec, index) => ({
+  pairOrder: index,
+  level: /high/i.test(rec.tag) ? 'Moderate' : 'Minor',
+  tag: rec.tag,
+  title: rec.title,
+  why: rec.why,
+  items: [{ id: rec.id, kind: 'edit', section: rec.from, sectionLabel: rec.from, quote: rec.highlight, revision: rec.sentences, placement: null }],
+}));
 
 /** The number on the "To fix" tab: the cards the website counts (pairs with a card, and missing links without advice). */
 export const toFixCount = (result?: BackendScanResult): number => buildFix(result).count;

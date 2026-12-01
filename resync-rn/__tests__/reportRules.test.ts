@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { EMPTY_REPORT_TEXT, fixCards, isEmptyReport, smallIssues, toFixCount, unreviewedPairs } from '../src/data/report';
+import { EMPTY_REPORT_TEXT, fixCards, isEmptyReport, lockedSummary, ReportRecommendation, sampleFixCards, smallIssues, toFixCount, unreviewedPairs } from '../src/data/report';
 import type { BackendScanResult } from '../src/data/scans';
 import high from './fixtures/scoring/high.unlocked.json';
 import moderateLocked from './fixtures/scoring/moderate.locked.json';
@@ -27,6 +27,14 @@ describe('isEmptyReport', () => {
 
   it('is false when recommendations are held back in the locked count', () => {
     expect(isEmptyReport(locked({ locked_counts: { sections: 0, citations: 0, recommendations: 3 } }), 0)).toBe(false);
+  });
+
+  it('is false when locked sections are held back, so the unlock bar stays', () => {
+    expect(isEmptyReport(locked({ locked_counts: { sections: 8, citations: 0, recommendations: 0 } }), 0)).toBe(false);
+  });
+
+  it('is false when locked citation checks are held back, so the unlock bar stays', () => {
+    expect(isEmptyReport(locked({ locked_counts: { sections: 0, citations: 12, recommendations: 0 } }), 0)).toBe(false);
   });
 
   it('is false when the report is unlocked', () => {
@@ -181,5 +189,40 @@ describe('fixCards', () => {
     const unreviewed = { ...base, manuscript_flow: (base.manuscript_flow ?? []).map((pair) => (pair.order === 3 ? { ...pair, severity: null } : pair)) };
     expect(unreviewedPairs(unreviewed).map((pair) => pair.order)).toEqual([3]);
     expect(fixCards(unreviewed).some((card) => card.pairOrder === 3)).toBe(false);
+  });
+});
+
+
+describe('lockedSummary', () => {
+  it('names each part of the lock, with the website wording', () => {
+    expect(lockedSummary({ recommendations: 2, sections: 8, citations: 12 })).toBe('The full report adds 2 more suggestions, 8 sections of your paper, 12 citation checks');
+  });
+
+  it('uses the singular for one of each', () => {
+    expect(lockedSummary({ recommendations: 1, sections: 1, citations: 1 })).toBe('The full report adds 1 more suggestion, 1 section of your paper, 1 citation check');
+  });
+
+  it('names only the parts that are behind the lock', () => {
+    expect(lockedSummary({ sections: 8 })).toBe('The full report adds 8 sections of your paper');
+    expect(lockedSummary({ recommendations: 2, sections: 0, citations: 3 })).toBe('The full report adds 2 more suggestions, 3 citation checks');
+  });
+
+  it('is empty when nothing is behind the lock', () => {
+    expect(lockedSummary({})).toBe('');
+    expect(lockedSummary({ recommendations: 0, sections: 0, citations: 0 })).toBe('');
+  });
+});
+
+describe('sampleFixCards', () => {
+  const rec = (tag: string): ReportRecommendation => ({
+    id: 'r', tag, category: 'c', title: 'Title', from: 'Introduction', to: 'Rationale', why: 'Why.', where: 'end', action: 'Add', sentences: 'New sentence.', highlight: 'quoted words',
+  });
+
+  it('makes one card with its highlight as the quote, and a High tag as Moderate', () => {
+    const [high, quick] = sampleFixCards([rec('High priority'), rec('Quick fix · add 1 sentence')]);
+    expect(high.level).toBe('Moderate');
+    expect(quick.level).toBe('Minor');
+    expect(quick.items).toEqual([{ id: 'r', kind: 'edit', section: 'Introduction', sectionLabel: 'Introduction', quote: 'quoted words', revision: 'New sentence.', placement: null }]);
+    expect(quick.foundBy).toBeUndefined();
   });
 });

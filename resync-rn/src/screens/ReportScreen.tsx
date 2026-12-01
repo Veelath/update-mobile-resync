@@ -27,7 +27,8 @@ import {
   citationPresentation,
   formatCategoryPercent,
   formatBand,
-  groupRecommendations,
+  lockedSummary,
+  sampleFixCards,
   categoryPercent,
   EMPTY_REPORT_TEXT,
   isEmptyReport,
@@ -63,6 +64,8 @@ import { AreaExplainer } from '../components/report/AreaExplainer';
 import { OverallExplainer } from '../components/report/OverallExplainer';
 import { getAllScans, unlockScan } from '../services/scanRepository';
 import { useCreditBalance } from '../services/credits';
+import { getSession, UserSession } from '../services/session';
+import { BuyCreditsSheet } from '../components/credits/BuyCreditsSheet';
 import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgress';
 import { NoticeHost } from '../components/NoticeHost';
 import { notify as showNotice } from '../services/notify';
@@ -349,62 +352,6 @@ const CategoryPopover: React.FC<{ category: ScoreCategory; top: number; arrowLef
   );
 };
 
-const RecommendationCard: React.FC<{ rec: ReportRecommendation; onShow: () => void }> = ({ rec, onShow }) => (
-  <View style={styles.recCard}>
-    <View style={styles.recTagRow}>
-      <View style={styles.recTag}>
-        <LineIcon name="bolt" size={13} color="#12703F" />
-        <Text style={styles.recTagText}>{rec.tag}</Text>
-      </View>
-      <Text style={styles.recCategory}>Category: {rec.category}</Text>
-    </View>
-    <Text style={styles.recTitle}>{rec.title}</Text>
-    <Pressable onPress={onShow} style={styles.recLink}>
-      <Text style={styles.recChip} numberOfLines={1}>
-        {rec.from}
-      </Text>
-      <View style={styles.weakLink}>
-        <View style={styles.weakDash} />
-        <Text style={styles.weakText}>weak link</Text>
-      </View>
-      <Text style={styles.recChip} numberOfLines={1}>
-        {rec.to}
-      </Text>
-    </Pressable>
-    <Text style={styles.recWhy}>{rec.why}</Text>
-    <View style={styles.recDivider} />
-    <Text style={styles.recStepsLabel}>WHAT TO DO</Text>
-    <>
-    <View style={styles.recStep}>
-      <View style={styles.recStepNum}>
-        <Text style={styles.recStepNumText}>1</Text>
-      </View>
-      <Text style={[styles.recStepText, styles.flex1]}>
-        Go to the <Text style={styles.recStepBold}>{rec.where}</Text>.
-      </Text>
-    </View>
-    <View style={styles.recStep}>
-      <View style={styles.recStepNum}>
-        <Text style={styles.recStepNumText}>2</Text>
-      </View>
-      <View style={[styles.flex1, styles.recStepBody]}>
-        <Text style={styles.recStepText}>{rec.action}:</Text>
-        <View style={styles.recQuote}>
-          <View style={styles.recQuoteBar} />
-          <Text style={styles.recQuoteText}>{rec.sentences}</Text>
-        </View>
-      </View>
-    </View>
-    </>
-    <View style={styles.recActions}>
-      <PressableScale onPress={onShow} style={styles.recShow}>
-        <LineIcon name="pin" size={16} color={brand.primary} />
-        <Text style={styles.recShowText}>Show me where</Text>
-      </PressableScale>
-    </View>
-  </View>
-);
-
 /** Pairs that cost points with no advice: the checks they failed and the AI's one-line reason. */
 const SmallIssueList: React.FC<{ title: string; items: SmallIssue[] }> = ({ title, items }) => (
   <View style={styles.smallIssues}>
@@ -495,8 +442,10 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const [explain, setExplain] = useState<{ kind: 'area'; name: DimensionName } | { kind: 'overall' } | null>(null);
   const [rowBottoms, setRowBottoms] = useState([0, 0]);
   const [citationFilter, setCitationFilter] = useState<boolean | null>(null);
-  const [sheetRec, setSheetRec] = useState<ReportRecommendation | null>(null);
   const [sheetCard, setSheetCard] = useState<FixCard | null>(null);
+  // Buy credits opens on top of the report, so the report (and its leave dialog) stays where it is
+  const [buying, setBuying] = useState(false);
+  const [session, setSession] = useState<UserSession | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const pendingLeave = useRef<NavigationAction | null>(null);
@@ -520,6 +469,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   useFocusEffect(
     useCallback(() => {
       load();
+      getSession().then(setSession);
     }, [load]),
   );
 
@@ -561,7 +511,9 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const liveCards = isLiveScan ? fixCards(scan?.result) : [];
   const unreviewed = isLiveScan ? unreviewedPairs(scan?.result) : [];
   const recs = isLiveScan ? [] : (locked ? RECOMMENDATIONS.slice(0, FREE_RECOMMENDATIONS) : RECOMMENDATIONS);
-  const shownCount = isLiveScan ? liveCards.length : recs.length;
+  // The sample's recommendations shown as the same cards a live report has
+  const cards = isLiveScan ? liveCards : sampleFixCards(recs);
+  const shownCount = cards.length;
   const toFixTotal = shownCount;
   // Nothing to unlock: the report shows its text instead of an Unlock button
   const emptyReport = isLiveScan && isEmptyReport(scan?.result, shownCount);
@@ -592,8 +544,10 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const unlockAction = locked && reviewUnfinished(scan?.result)
     ? { label: 'Review incomplete - scan again', onPress: () => navigation.navigate('Main', { screen: 'Upload' }) }
     : pricing.buyCredits
-    ? { label: 'Buy credits', onPress: () => navigation.navigate('Main', { screen: 'Credits' }) }
+    ? { label: 'Buy credits', onPress: () => setBuying(true) }
     : { label: pricing.label, onPress: unlock };
+  // The unlock bar's title: the sample only knows its recommendations
+  const unlockSummary = lockedSummary(isLiveScan ? lockedCounts ?? {} : { recommendations: lockedCount });
 
   // Bring the tapped row to the top so the whole popover clears the unlock bar
   const toggleCategory = (index: number) => {
@@ -603,17 +557,8 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const closeSheet = useCallback(() => {
-    setSheetRec(null);
     setSheetCard(null);
   }, []);
-
-  // Sample cards open their sheet next to the paper
-  const showInManuscript = (rec: ReportRecommendation) => {
-    const at = placeInPaper(manuscriptBlocks, { section: rec.where, quote: rec.highlight, placement: null, kind: 'edit' });
-    scrollTo.current = at === 'withheld' ? null : at;
-    setView('manuscript');
-    setSheetRec(rec);
-  };
 
   // "Show me where" on a live card: the quoted sentence, or where the new sentence goes, in the paper
   const showWhere = (item: FixItem) => {
@@ -800,13 +745,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
 
             {tab === 'recs' && (
               <View style={styles.panel}>
-                {isLiveScan
-                  ? liveCards.map((card) => <FixCardView key={`${card.pairOrder}-${card.missingLink ? 'link' : 'pair'}`} card={card} onShowWhere={showWhere} />)
-                  : groupRecommendations(recs).map((group) => (
-                    <View key={group[0].id}>
-                      {group.map((rec) => <RecommendationCard key={rec.id} rec={rec} onShow={() => showInManuscript(rec)} />)}
-                    </View>
-                  ))}
+                {cards.map((card) => <FixCardView key={`${card.pairOrder}-${card.missingLink ? 'link' : 'pair'}`} card={card} onShowWhere={showWhere} />)}
                 {isLiveScan && unreviewed.length > 0 && (
                   <View style={styles.unreviewed}>
                     <Text style={styles.unreviewedTitle}>{unreviewedMessage(scan?.result, unreviewed.length)}</Text>
@@ -878,7 +817,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
 
       {loaded && view === 'report' && locked && !emptyReport && (
         <LinearGradient colors={['#F1F0FF', '#E8E7FF']} style={[styles.unlockBar, { paddingBottom: 20 + insets.bottom }]}>
-          <Text style={styles.unlockTitle}>{lockedCount} more recommendations in the full report</Text>
+          {unlockSummary ? <Text style={styles.unlockTitle}>{unlockSummary}</Text> : null}
           <PressableScale onPress={unlockAction.onPress} style={styles.unlockBtn}>
             <LineIcon name="lock" size={18} color="#FFFFFF" />
             <Text style={styles.unlockBtnText}>{unlockAction.label}</Text>
@@ -925,14 +864,8 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
                     text={b.text}
                     section={b.section}
                     recommendations={isLiveScan ? liveMarks(liveCards) : recs}
-                    activeId={sheetRec?.id}
-                    onPick={(rec) => {
-                      if (!isLiveScan) {
-                        setSheetRec(rec);
-                        return;
-                      }
-                      setSheetCard(liveCards.find((card) => card.items.some((item) => item.id === rec.id)) ?? null);
-                    }}
+                    activeId={sheetCard?.items[0]?.id}
+                    onPick={(rec) => setSheetCard(cards.find((card) => card.items.some((item) => item.id === rec.id)) ?? null)}
                   />
                 ) : (
                   <Text style={BLOCK_STYLE(b.kind)}>{b.text}</Text>
@@ -970,41 +903,22 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
         </ScrollView>
       )}
 
-      <BottomSheet inline visible={!!sheetRec || !!sheetCard} onClose={closeSheet}>
-        {sheetCard ? (
+      <BottomSheet inline visible={!!sheetCard} onClose={closeSheet}>
+        {sheetCard && (
           <ScrollView style={styles.cardSheet} showsVerticalScrollIndicator={false}>
             <FixCardView card={sheetCard} onShowWhere={(item) => { closeSheet(); showWhere(item); }} />
           </ScrollView>
-        ) : sheetRec && (
-          <View style={styles.sheet}>
-            <View style={styles.sheetTagRow}>
-              <View style={styles.sheetTag}>
-                <View style={styles.sheetDot} />
-                <Text style={styles.sheetTagText}>
-                  NEEDS ATTENTION · {sheetRec.from.toUpperCase()} ↔ {sheetRec.to.toUpperCase()}
-                </Text>
-              </View>
-              <Pressable onPress={closeSheet} style={styles.sheetClose} accessibilityLabel="Close">
-                <LineIcon name="close" size={16} color={brand.label} />
-              </Pressable>
-            </View>
-            <Text style={styles.sheetTitle}>{sheetRec.title}</Text>
-            <Text style={styles.sheetWhy}>{sheetRec.why}</Text>
-            <View style={styles.fix}>
-              <Text style={styles.fixLabel}>SUGGESTED FIX</Text>
-              <Text style={styles.fixText}>
-                {sheetRec.action} at the {sheetRec.where}.
-              </Text>
-              <View style={styles.fixQuote}>
-                <Text style={styles.fixQuoteText}>{sheetRec.sentences}</Text>
-              </View>
-            </View>
-            <PressableScale onPress={closeSheet} style={styles.gotIt}>
-              <Text style={styles.gotItText}>Got it</Text>
-            </PressableScale>
-          </View>
         )}
       </BottomSheet>
+      <BuyCreditsSheet
+        visible={buying}
+        userName={session?.userName ?? ''}
+        onClose={() => setBuying(false)}
+        onPurchased={(balance) => {
+          setBuying(false);
+          setCredits(balance);
+        }}
+      />
       <BackgroundScanProgress />
       {explain?.kind === 'area' && explainArea && explainEntry && scan?.result && (
         <AreaExplainer name={explain.name} label={explainArea.name} description={explainArea.desc} color={explainArea.color} entry={explainEntry} result={scan.result} onClose={() => setExplain(null)} />
@@ -1427,173 +1341,6 @@ const styles = StyleSheet.create({
   },
 
   // Recommendation
-  recCard: {
-    gap: 16,
-    padding: 18,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: brand.line,
-    backgroundColor: '#FFFFFF',
-  },
-  recTagRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 10,
-  },
-  recTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 5,
-    paddingHorizontal: 11,
-    borderRadius: 999,
-    backgroundColor: '#DDF7E8',
-  },
-  recTagText: {
-    fontFamily: fonts.sans[800],
-    fontSize: 12,
-    color: '#12703F',
-  },
-  recCategory: {
-    fontFamily: fonts.sans[600],
-    fontSize: 12.5,
-    color: brand.hint,
-  },
-  recTitle: {
-    fontFamily: fonts.sans[800],
-    fontSize: 19,
-    lineHeight: 25,
-    letterSpacing: -0.28,
-    color: brand.ink,
-  },
-  recLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  recChip: {
-    flexShrink: 1,
-    paddingVertical: 7,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: brand.border,
-    backgroundColor: '#F1F0FF',
-    overflow: 'hidden',
-    fontFamily: fonts.sans[800],
-    fontSize: 12,
-    color: brand.primary,
-  },
-  weakLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  weakDash: {
-    width: 10,
-    height: 2,
-    backgroundColor: '#E0A53C',
-  },
-  weakText: {
-    fontFamily: fonts.sans[700],
-    fontSize: 11,
-    color: '#B7791F',
-  },
-  recWhy: {
-    fontFamily: fonts.sans[400],
-    fontSize: 14.5,
-    lineHeight: 23,
-    color: '#3C3A5C',
-  },
-  recDivider: {
-    height: 1,
-    backgroundColor: brand.softLine,
-  },
-  recStepsLabel: {
-    fontFamily: fonts.sans[800],
-    fontSize: 12,
-    letterSpacing: 0.96,
-    color: brand.hint,
-  },
-  recStep: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-  },
-  recStepBody: {
-    gap: 9,
-  },
-  recStepNum: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: brand.tint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  recStepNumText: {
-    fontFamily: fonts.sans[800],
-    fontSize: 13,
-    color: brand.primary,
-  },
-  recStepText: {
-    paddingTop: 3,
-    fontFamily: fonts.sans[400],
-    fontSize: 14.5,
-    lineHeight: 22,
-    color: brand.ink,
-  },
-  recStepBold: {
-    fontFamily: fonts.sans[700],
-  },
-  recQuote: {
-    paddingVertical: 13,
-    paddingLeft: 17,
-    paddingRight: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#BFEBD3',
-    backgroundColor: '#ECFBF3',
-    overflow: 'hidden',
-  },
-  recQuoteBar: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    width: 4,
-    backgroundColor: '#10B981',
-  },
-  recQuoteText: {
-    fontFamily: fonts.serif[400],
-    fontSize: 15.5,
-    lineHeight: 25,
-    color: '#10311F',
-  },
-  recActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  recShow: {
-    flexGrow: 1,
-    flexBasis: 130,
-    height: 46,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: brand.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  recShowText: {
-    fontFamily: fonts.sans[800],
-    fontSize: 14,
-    color: brand.primary,
-  },
 
   // All clear
   clearRow: {
@@ -1926,104 +1673,4 @@ const styles = StyleSheet.create({
   },
 
   // Finding sheet
-  sheet: {
-    gap: 10,
-  },
-  sheetTagRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  sheetTag: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  sheetDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#F5A524',
-  },
-  sheetTagText: {
-    flex: 1,
-    fontFamily: fonts.mono[500],
-    fontSize: 11,
-    lineHeight: 15,
-    letterSpacing: 0.44,
-    color: '#B7791F',
-  },
-  sheetClose: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#F1F0FA',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sheetTitle: {
-    marginTop: 2,
-    fontFamily: fonts.sans[800],
-    fontSize: 21,
-    lineHeight: 26,
-    letterSpacing: -0.32,
-    color: brand.ink,
-  },
-  sheetWhy: {
-    fontFamily: fonts.sans[400],
-    fontSize: 14.5,
-    lineHeight: 22,
-    color: brand.label,
-  },
-  fix: {
-    paddingVertical: 13,
-    paddingHorizontal: 15,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: brand.border,
-    backgroundColor: brand.tint,
-  },
-  fixLabel: {
-    marginBottom: 6,
-    fontFamily: fonts.mono[500],
-    fontSize: 10.5,
-    letterSpacing: 1.05,
-    color: brand.primary,
-  },
-  fixText: {
-    fontFamily: fonts.sans[400],
-    fontSize: 14.5,
-    lineHeight: 22,
-    color: '#1B1A47',
-  },
-  fixQuote: {
-    marginTop: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#BFEBD3',
-    backgroundColor: '#ECFBF3',
-  },
-  fixQuoteText: {
-    fontFamily: fonts.serif[400],
-    fontSize: 14.5,
-    lineHeight: 22,
-    color: '#10311F',
-  },
-  gotIt: {
-    marginTop: 4,
-    height: 52,
-    borderRadius: 14,
-    backgroundColor: '#1F2DB8',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  gotItText: {
-    fontFamily: fonts.sans[800],
-    fontSize: 15.5,
-    color: '#FFFFFF',
-  },
 });
