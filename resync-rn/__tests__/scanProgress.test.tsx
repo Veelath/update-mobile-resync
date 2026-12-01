@@ -62,10 +62,12 @@ describe('scanProgress (the bar value)', () => {
     expect(scanProgress(60, 10 * LONG_PROCESSING_THRESHOLD_MS)).toBe(60);
   });
 
-  it('falls back to the time pacing without a server percent', () => {
-    expect(scanProgress(null, 0)).toBe(0);
-    expect(scanProgress(undefined, LONG_PROCESSING_THRESHOLD_MS / 2)).toBe(49);
-    expect(scanProgress(null, 10 * LONG_PROCESSING_THRESHOLD_MS)).toBe(99);
+  it('falls back to the website estimate without a server percent: 1% at once, toward 95%', () => {
+    expect(scanProgress(null, 0)).toBe(1);
+    expect(scanProgress(undefined, 150000)).toBe(37);
+    expect(scanProgress(null, 300000)).toBe(60);
+    expect(scanProgress(null, 600000)).toBe(82);
+    expect(scanProgress(null, 3600000)).toBe(94);
   });
 });
 
@@ -110,23 +112,23 @@ describe('BackgroundScanProgress popover', () => {
     startActiveScan('Paper', processing());
     jest.setSystemTime(T0 + LONG_PROCESSING_THRESHOLD_MS / 2);
     const tree = mount();
-    expect(openPopover(tree).percent).toBe('49%');
+    expect(openPopover(tree).percent).toBe('18%');
 
-    act(() => updateActiveScan(processing(20)));
-    expect(shown(tree.toJSON())).toContain('49%');
+    act(() => updateActiveScan(processing(10)));
+    expect(shown(tree.toJSON())).toContain('18%');
     act(() => tree.unmount());
   });
 
   it('without a server percent behaves as before: time pacing and the matching check', () => {
     startActiveScan('Paper', processing());
     const tree = mount();
-    expect(openPopover(tree)).toMatchObject({ percent: '0%' });
+    expect(openPopover(tree)).toMatchObject({ percent: '1%' });
     expect(shown(tree.toJSON())).toContain(CHECKS[0].title);
 
     act(() => tree.unmount());
-    jest.setSystemTime(T0 + LONG_PROCESSING_THRESHOLD_MS / 2);
+    jest.setSystemTime(T0 + 150000);
     const later = mount();
-    expect(openPopover(later).percent).toBe('49%');
+    expect(openPopover(later).percent).toBe('37%');
     expect(shown(later.toJSON())).toContain(CHECKS[1].title);
     act(() => later.unmount());
   });
@@ -143,7 +145,7 @@ describe('BackgroundScanProgress popover', () => {
     startActiveScan('Paper', processing());
     jest.setSystemTime(T0 + 10 * LONG_PROCESSING_THRESHOLD_MS);
     const tree = mount();
-    expect(openPopover(tree).percent).toBe('99%');
+    expect(openPopover(tree).percent).toBe('93%');
 
     act(() => updateActiveScan(processing(100)));
     expect(shown(tree.toJSON())).toContain('99%');

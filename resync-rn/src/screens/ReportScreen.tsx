@@ -74,6 +74,7 @@ import { sectionTextWithoutTables } from '../services/tableContent';
 import { saveReportPdf, shareReportPdf } from '../services/reportPdfFile';
 import { LeaveReportDialog } from '../components/LeaveReportDialog';
 import { leaveReport } from '../services/leaveReport';
+import { nextUnlockStep } from '../services/autoUnlock';
 import { FixCard as FixCardView } from '../components/report/FixCard';
 import { CheckedTab } from '../components/report/CheckedTab';
 
@@ -549,6 +550,37 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   // The unlock bar's title: the sample only knows its recommendations
   const unlockSummary = lockedSummary(isLiveScan ? lockedCounts ?? {} : { recommendations: lockedCount });
 
+  // Opening a locked live report unlocks it by itself, like the website: one credit when the student has one,
+  // otherwise the payment sheet. Leaving the sheet without paying leaves the report and returns Home.
+  const autoUnlockStep = isLiveScan && locked && !emptyReport && !reviewUnfinished(scan?.result)
+    ? nextUnlockStep({ credits, cost: scan?.result?.access?.unlock_cost ?? 1, firstFree: !!scan?.result?.access?.first_free })
+    : 'wait';
+  const autoUnlocked = useRef<string | null>(null);
+  const paymentAsked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!scan || autoUnlockStep !== 'unlock' || autoUnlocked.current === scan.id) return;
+    autoUnlocked.current = scan.id; // one automatic try per report; a failure is retried from the unlock bar
+    void unlock();
+  }, [scan?.id, autoUnlockStep]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!scan || autoUnlockStep !== 'pay' || paymentAsked.current === scan.id) return;
+    paymentAsked.current = scan.id;
+    setBuying(true);
+  }, [scan?.id, autoUnlockStep]);
+
+  const leaveToHome = async () => {
+    if (!scan?.id) return;
+    await leaveReport(scan.id);
+    leavingConfirmed.current = true;
+    navigation.popTo('Main', { screen: 'Home' });
+    leavingConfirmed.current = false;
+  };
+  const closeBuySheet = () => {
+    setBuying(false);
+    // Still no credit for this report: the student did not pay, so the report is left
+    if (autoUnlockStep === 'pay') void leaveToHome();
+  };
+
   // Bring the tapped row to the top so the whole popover clears the unlock bar
   const toggleCategory = (index: number) => {
     const opening = openCategory !== index;
@@ -927,7 +959,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
       <BuyCreditsSheet
         visible={buying}
         userName={session?.userName ?? ''}
-        onClose={() => setBuying(false)}
+        onClose={closeBuySheet}
         onPurchased={(balance) => {
           setBuying(false);
           setCredits(balance);

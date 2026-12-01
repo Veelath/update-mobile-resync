@@ -177,8 +177,8 @@ export type ScanProgress = {
 export const reportedPercent = (serverProgress: number | null | undefined): number | undefined =>
   typeof serverProgress === 'number' && Number.isFinite(serverProgress) ? Math.max(1, Math.min(99, Math.round(serverProgress))) : undefined;
 
-/** Time pacing for the bar when the server reports no progress: reaches 99% at the "taking longer than usual" threshold. */
-export const timePacedPercent = (elapsedMs: number) => Math.floor(Math.min(Math.max(0, elapsedMs) / LONG_PROCESSING_THRESHOLD_MS, 1) * 99);
+/** Time estimate for the bar when the server reports no progress: the website's curve (lib/scanWait estimatedProgress). 1% at once, rising toward 95%. */
+export const timePacedPercent = (elapsedMs: number) => Math.min(95, 1 + Math.floor(94 * (1 - Math.exp(-Math.max(0, elapsedMs) / 300000))));
 
 /** What the bar shows for a running scan: the server's real progress when it has one, otherwise the time pacing. */
 export const scanProgress = (serverProgress: number | null | undefined, elapsedMs: number): number =>

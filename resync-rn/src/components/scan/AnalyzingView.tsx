@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Animated, Easing, Image, StatusBar } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import * as SvgModule from 'react-native-svg';
@@ -8,7 +8,8 @@ import { brand } from '../../theme/brand';
 import { LineIcon } from '../LineIcon';
 import { PressableScale } from '../PressableScale';
 import { Rise } from '../Rise';
-import { ScanProgress } from '../../services/api';
+import { ScanProgress, scanProgress } from '../../services/api';
+import { useActiveScan } from '../../services/activeScan';
 
 const Svg = SvgModule.Svg || (SvgModule as any).default || SvgModule;
 const { Defs, Pattern, Circle, Rect, RadialGradient, Stop, Mask } = SvgModule;
@@ -52,8 +53,22 @@ const Spinner: React.FC = () => {
   );
 };
 
-export const AnalyzingView: React.FC<{ progress: ScanProgress; onBackground: () => void }> = ({ progress: scanProgress, onBackground }) => {
+export const AnalyzingView: React.FC<{ progress: ScanProgress; onBackground: () => void }> = ({ progress: scanProgressProp, onBackground }) => {
   const insets = useSafeAreaInsets();
+
+  // The bar: the server's progress when it sends one, else the website's time estimate. Same start and never backwards as the background popover.
+  const activeScan = useActiveScan();
+  const mountedAt = useRef(Date.now()).current;
+  const since = activeScan?.runningSince ?? mountedAt;
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const shownRef = useRef({ since: 0, pct: 0 });
+  const previous = shownRef.current.since === since ? shownRef.current.pct : 0;
+  const percent = Math.max(previous, scanProgress(scanProgressProp.percent, now - since));
+  shownRef.current = { since, pct: percent };
 
   const pulseA = useLoop(2800, { easing: Easing.out(Easing.ease) });
   const pulseB = useLoop(2800, { delay: 1400, easing: Easing.out(Easing.ease) });
@@ -110,12 +125,22 @@ export const AnalyzingView: React.FC<{ progress: ScanProgress; onBackground: () 
         </Rise>
 
         <Rise delay={250} style={styles.center}>
-          <Text style={styles.title}>{scanProgress.state === 'sending' ? 'Sending your manuscript' : 'Analyzing your manuscript'}</Text>
+          <Text style={styles.title}>{scanProgressProp.state === 'sending' ? 'Sending your manuscript' : 'Analyzing your manuscript'}</Text>
         </Rise>
 
         <Rise delay={400} style={styles.card}>
-          <View style={styles.statusRow} accessibilityRole="progressbar" accessibilityLabel={scanProgress.message}>
-            <Text style={styles.statusText}>{scanProgress.message}</Text>
+          <View style={styles.statusRow}>
+            <View style={styles.statusLeft}>
+              <View style={styles.statusDot} />
+              <Text style={styles.statusText}>{scanProgressProp.state === 'sending' ? 'Sending your manuscript…' : 'Your scan is in progress…'}</Text>
+            </View>
+            <Text style={styles.pct}>{percent}%</Text>
+          </View>
+          <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel="Manuscript analysis progress" accessibilityValue={{ min: 0, max: 100, now: percent }}>
+            <LinearGradient colors={['#4A44E0', brand.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fill, { width: `${percent}%` }]} />
+          </View>
+          <View style={styles.statusRow}>
+            <Text style={styles.statusText}>{scanProgressProp.message}</Text>
             <Spinner />
           </View>
         </Rise>

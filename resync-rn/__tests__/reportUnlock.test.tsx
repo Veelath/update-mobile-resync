@@ -3,8 +3,9 @@ import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { ReportScreen } from '../src/screens/ReportScreen';
 import { BuyCreditsSheet } from '../src/components/credits/BuyCreditsSheet';
-import { getAllScans } from '../src/services/scanRepository';
+import { getAllScans, unlockScan } from '../src/services/scanRepository';
 import { useCreditBalance } from '../src/services/credits';
+import { leaveReport } from '../src/services/leaveReport';
 import moderateLocked from './fixtures/scoring/moderate.locked.json';
 
 jest.mock('@react-navigation/native', () => ({
@@ -73,15 +74,13 @@ describe('ReportScreen unlock with too few credits', () => {
     jest.mocked(useCreditBalance).mockReturnValue([0, jest.fn()] as never);
   });
 
-  it('opens the buy-credits sheet on top of the report instead of leaving for the Credits tab', async () => {
-    const { renderer, navigation } = await renderReport();
-    expect(buySheetProps().visible).toBe(false);
-
-    press(renderer, 'Buy credits');
+  it('opens the payment sheet on top of the report as soon as it opens, without leaving for the Credits tab', async () => {
+    const { navigation } = await renderReport();
 
     expect(buySheetProps().visible).toBe(true);
     expect(navigation.navigate).not.toHaveBeenCalled();
     expect(navigation.dispatch).not.toHaveBeenCalled();
+    expect(unlockScan).not.toHaveBeenCalled();
   });
 
   it('shows what the full report adds in the unlock bar, from the locked counts', async () => {
@@ -89,14 +88,34 @@ describe('ReportScreen unlock with too few credits', () => {
     expect(textShown(renderer, 'The full report adds 8 sections of your paper')).toBe(true);
   });
 
-  it('keeps the report when the sheet is closed', async () => {
-    const { renderer, navigation } = await renderReport();
-    press(renderer, 'Buy credits');
+  it('leaves the report and returns Home when the sheet is closed without paying', async () => {
+    const { navigation } = await renderReport();
     act(() => buySheetProps().onClose());
+    await act(async () => {});
 
+    expect(leaveReport).toHaveBeenCalledWith('scan-1');
+    expect(navigation.popTo).toHaveBeenCalledWith('Main', { screen: 'Home' });
+    expect(navigation.dispatch).not.toHaveBeenCalled();
+  });
+});
+
+describe('ReportScreen unlock with credits', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.mocked(getAllScans).mockResolvedValue([scan]);
+    jest.mocked(useCreditBalance).mockReturnValue([3, jest.fn()] as never);
+    jest.mocked(unlockScan).mockResolvedValue({ scan: { ...(scan as object), unlocked: true, creditsRemaining: 2 }, charged: true } as never);
+  });
+
+  it('uses one credit by itself when the report opens, and does not ask for payment', async () => {
+    const { navigation } = await renderReport();
+    await act(async () => {});
+
+    expect(unlockScan).toHaveBeenCalledTimes(1);
+    expect(unlockScan).toHaveBeenCalledWith('scan-1');
     expect(buySheetProps().visible).toBe(false);
-    expect(navigation.navigate).not.toHaveBeenCalled();
-    expect(textShown(renderer, 'The full report adds 8 sections of your paper')).toBe(true);
+    expect(leaveReport).not.toHaveBeenCalled();
+    expect(navigation.popTo).not.toHaveBeenCalled();
   });
 });
 
