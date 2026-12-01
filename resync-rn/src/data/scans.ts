@@ -221,6 +221,8 @@ export interface BackendScanResult {
     recommendation_priority: 'High' | 'Medium' | 'Low';
   }[];
   manuscript_flow?: ManuscriptFlowPair[];
+  /** Contradictions confirmed with a quote: what the two parts say and why it matters. */
+  inconsistencies?: { pair_order?: number; section_a: string; section_b: string; explanation_what?: string; explanation_why?: string }[];
   manuscript_sections?: { name: string; text: string | null; blocks?: unknown[] }[];
   credits_remaining?: number | null;
   rescan_unchanged?: boolean;
