@@ -572,7 +572,10 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
     setView('manuscript');
   };
 
-  // "Show me where" in "What we checked": the paragraph that holds the passage, else the start of its section
+  // A missing link with no sentence: "Show me the end of A" / "Show me the start of B"
+  const showPlacement = (section: string, placement: 'start' | 'end') => showWhere({ id: `link-${section}-${placement}`, kind: 'add', section, sectionLabel: section, quote: null, revision: '', placement });
+
+  // "Show me where" in "Pairings": the paragraph that holds the passage, else the start of its section
   const showPassage = (section: string, text: string) => {
     const at = placeInPaper(manuscriptBlocks, { section, quote: text.split('\n')[0].trim().slice(0, 80), placement: null, kind: 'edit' });
     scrollTo.current = at === 'withheld' ? null : at;
@@ -742,7 +745,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
               {(
                 [
                   { key: 'recs', label: `To fix (${toFixTotal})` },
-                  { key: 'clear', label: 'What we checked' },
+                  { key: 'clear', label: 'Pairings' },
                   { key: 'citations', label: `Citations (${counts.citations})` },
                 ] as const
               ).map((o) => (
@@ -756,7 +759,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
 
             {tab === 'recs' && (
               <View style={styles.panel}>
-                {cards.map((card) => <FixCardView key={`${card.pairOrder}-${card.missingLink ? 'link' : 'pair'}`} card={card} onShowWhere={showWhere} />)}
+                {cards.map((card) => <FixCardView key={`${card.pairOrder}-${card.missingLink ? 'link' : 'pair'}`} card={card} onShowWhere={showWhere} onShowPlacement={showPlacement} />)}
                 {isLiveScan && unreviewed.length > 0 && (
                   <View style={styles.unreviewed}>
                     <Text style={styles.unreviewedTitle}>{unreviewedMessage(scan?.result, unreviewed.length)}</Text>
@@ -917,7 +920,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
       <BottomSheet inline visible={!!sheetCard} onClose={closeSheet}>
         {sheetCard && (
           <ScrollView style={styles.cardSheet} showsVerticalScrollIndicator={false}>
-            <FixCardView card={sheetCard} onShowWhere={(item) => { closeSheet(); showWhere(item); }} />
+            <FixCardView card={sheetCard} onShowWhere={(item) => { closeSheet(); showWhere(item); }} onShowPlacement={(section, placement) => { closeSheet(); showPlacement(section, placement); }} />
           </ScrollView>
         )}
       </BottomSheet>

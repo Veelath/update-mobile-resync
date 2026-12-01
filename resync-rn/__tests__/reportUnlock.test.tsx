@@ -99,3 +99,18 @@ describe('ReportScreen unlock with too few credits', () => {
     expect(textShown(renderer, 'The full report adds 8 sections of your paper')).toBe(true);
   });
 });
+
+describe('ReportScreen tabs', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.mocked(getAllScans).mockResolvedValue([scan]);
+    jest.mocked(useCreditBalance).mockReturnValue([0, jest.fn()] as never);
+  });
+
+  it('names the middle tab Pairings, like the website', async () => {
+    const { renderer } = await renderReport();
+    const labels = renderer.root.findAll((n) => typeof n.props.children === 'string').map((n) => n.props.children as string);
+    expect(labels).toContain('Pairings');
+    expect(labels).not.toContain('What we checked');
+  });
+});
