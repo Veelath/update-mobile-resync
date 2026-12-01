@@ -4,7 +4,10 @@
 import type { BackendScanResult, ComparedPassage, DimensionEntry, DimensionBreakdown, DimensionName, ManuscriptFlowPair, TraceCheck } from './scans';
 
 /** The scoring rules this app explains (backend services/v7_scan.SCORING_VERSION). Bump both together. */
-export const CURRENT_SCORING_VERSION = 'scoring-2026-12-01.3';
+export const CURRENT_SCORING_VERSION = 'scoring-2026-12-02.2';
+
+/** Reports made before scoring-2026-12-02.2 had score caps (a Critical finding caps the overall at 69, Moderate at 84). Newer ones are the plain average of the areas (owner decision 2026-12-02). */
+export const capsApply = (result: Pick<BackendScanResult, 'scoring'>): boolean => !!result.scoring?.score_cap?.ceiling || (result.scoring?.caps?.length ?? 0) > 0;
 
 /** Which scoring rules a report was made with, in words, and whether they are older than the current ones. */
 export function scoringVersionNote(result: Pick<BackendScanResult, 'scoring'>): { text: string; outdated: boolean } {
@@ -151,7 +154,7 @@ export function overallSteps(result: Pick<BackendScanResult, 'overall_coherence_
   const na = CATEGORY_ORDER.filter(({ name }) => breakdown[name]?.score === 'N/A');
   if (na.length) steps.splice(1, 0, `Left out (not applicable): ${na.map(({ name, label }) => `${label} (${breakdown[name].na_reason?.replace(/^Not applicable:\s*/, '') ?? 'no checks'})`).join(', ')}`);
   const cap = result.scoring?.score_cap;
-  if (cap) steps.push(cap.note);
+  if (cap && capsApply(result)) steps.push(cap.note);
   return steps;
 }
 

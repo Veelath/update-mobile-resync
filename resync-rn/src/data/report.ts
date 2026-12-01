@@ -740,6 +740,10 @@ export const manuscriptPosition = (pair: Pick<ManuscriptFlowPair, 'section_a' | 
   return Math.min(...(positions.length ? positions : [at(pair.section_a, null), at(pair.section_b, null)]));
 };
 
+/** The pair lost points on an estimate: the AI review or the same-study check did not answer, so the model's rating was used. */
+export const lostOnEstimate = (pair: ManuscriptFlowPair): boolean =>
+  Object.values(pair.score_trace?.checks ?? {}).some((check) => check?.counted && (check.rule === 'ai_failed' || check.rule === 'subject_not_checked') && (check.credit ?? 1) < 1);
+
 /** The "To fix" cards and the pairs the AI could not review, as the website builds them. */
 const buildFix = (result?: BackendScanResult) => {
   const sections = result?.manuscript_sections ?? [];
@@ -754,7 +758,8 @@ const buildFix = (result?: BackendScanResult) => {
   for (const pair of pairs) {
     const recs = shown.filter((rec) => rec.pair_order === pair.order);
     const level = levelOf(pair, recs.length > 0);
-    if (level === null) {
+    // A pair that lost points on an estimate and has no card is listed here too, next to the cards (the website's 2 Dec rule)
+    if (level === null || (recs.length === 0 && lostOnEstimate(pair))) {
       if (!locked || shownOrders.has(pair.order)) unreviewed.push({ order: pair.order, a: name(pair.section_a), b: name(pair.section_b) });
     } else if (recs.length > 0 && level !== 'None') {
       const a = name(pair.section_a), b = name(pair.section_b);
@@ -820,7 +825,7 @@ export const unreviewedMessage = (result: BackendScanResult | undefined, count: 
   if (review?.status === 'daily_limit' || (review?.status === 'partial' && review.reason === 'rate_limited')) {
     return 'Some AI reviews could not finish. This score is provisional; try scanning again later.';
   }
-  return `${count} section ${count === 1 ? 'pair' : 'pairs'} could not be reviewed by the AI, so we can’t say whether ${count === 1 ? 'it is' : 'they are'} fine. Scan again to retry.`;
+  return `${count} section ${count === 1 ? 'pair' : 'pairs'} could not be fully checked by the AI, so ${count === 1 ? 'its points rest' : 'their points rest'} on the model's rating and we can’t say whether ${count === 1 ? 'it is' : 'they are'} fine. Scan again to retry.`;
 };
 
 const ROLE_NAMES: Record<string, string> = {

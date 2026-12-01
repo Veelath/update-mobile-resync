@@ -1,7 +1,7 @@
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { BackendScanResult, DimensionBreakdown, DimensionName } from '../../data/scans';
-import { CATEGORY_ORDER, hasNoScore, scoringVersionNote, wholePercent } from '../../data/traceability';
+import { CATEGORY_ORDER, capsApply, hasNoScore, scoringVersionNote, wholePercent } from '../../data/traceability';
 import { fonts } from '../../theme/colors';
 
 type Props = {
@@ -77,16 +77,16 @@ export const OverallExplainer: React.FC<Props> = ({ result, breakdown, onClose, 
                     value={`(${values.map((value) => wholePercent(value)).join(' + ')}) ÷ ${values.length} → ${uncapped}`}
                   />
                 )}
-                <Line
+                {capsApply(result) && <Line
                   label="Cap"
                   value={cap?.applied
                     ? `at most ${cap.ceiling}: ${cap.grade} finding in ${cap.pairs.join(', ')}`
                     : cap?.grade ? `none needed (already at or below ${cap.ceiling})` : 'none (no Critical or Moderate finding)'}
-                />
+                />}
                 <Line label="Final score" value={String(final)} strong />
-                <Text style={styles.hint}>
+                {capsApply(result) && <Text style={styles.hint}>
                   {`Any Critical finding caps the score at ${ceilingOf('Critical', 69)} and any Moderate finding at ${ceilingOf('Moderate', 84)}, whatever the other checks earned.`}
-                </Text>
+                </Text>}
               </>
             )}
             <Text style={styles.version}>{version}</Text>

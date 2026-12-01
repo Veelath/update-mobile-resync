@@ -15,14 +15,10 @@ const Svg = SvgModule.Svg || (SvgModule as any).default || SvgModule;
 const { Defs, Pattern, Circle, Rect, RadialGradient, Stop, Mask } = SvgModule;
 
 export const CHECKS = [
-  { title: 'Reading your manuscript', sub: 'Extracting chapters and sections', status: 'Reading your manuscript…' },
-  { title: 'Checking section links', sub: 'Finding weak links or conflicts', status: 'Checking section links…' },
-  { title: 'Verifying citation access', sub: 'Checking that references are reachable', status: 'Verifying citations…' },
-  {
-    title: 'Generating AI Recommendations',
-    sub: 'The AI is reviewing each pair of sections. This can take a little longer.',
-    status: 'Generating AI Recommendations…',
-  },
+  { title: 'Reading your manuscript', sub: 'Extracting chapters, sections and references', status: 'Reading your manuscript…' },
+  { title: 'Checking section flow and links', sub: 'Comparing sections across your whole manuscript', status: 'Checking section flow and links…' },
+  { title: 'Verifying citation access', sub: 'Checking which sources are public or private', status: 'Verifying citation access…' },
+  { title: 'Checking the AI-text indicator', sub: 'Reviewing the advisory indicator by section', status: 'Checking the AI-text indicator…' },
 ];
 
 // Each check covers a quarter of the bar. The bar's value comes from scanProgress() in services/api (the server's progress, or time pacing).
@@ -126,6 +122,7 @@ export const AnalyzingView: React.FC<{ progress: ScanProgress; onBackground: () 
 
         <Rise delay={250} style={styles.center}>
           <Text style={styles.title}>{scanProgressProp.state === 'sending' ? 'Sending your manuscript' : 'Analyzing your manuscript'}</Text>
+          {scanProgressProp.state !== 'sending' && <Text style={styles.sub}>{`Running ${CHECKS.length} checks as a holistic manuscript analysis`}</Text>}
         </Rise>
 
         <Rise delay={400} style={styles.card}>
