@@ -7,11 +7,39 @@ import { base64ToBytes, flag, paragraphText, readBase64 } from './wordDoc';
 export interface TemplateChapter { id: string; title: string; sections: string[] }
 
 /** The chapters read from a template, and every line of it that can show whether it is a template at all. */
-export interface ParsedTemplate { chapters: TemplateChapter[]; lines: string[] }
+export interface ParsedTemplate { chapters: TemplateChapter[]; lines: string[]; twoColumn?: boolean }
 
 export interface TemplateFileRead extends ParsedTemplate { error?: string }
 
 export const NOT_A_TEMPLATE_MESSAGE = 'Could not read this template because it is not a manuscript template. A template lists your school\'s chapter and section headings, including Methodology and at least two others, for example Introduction, Related Literature, Results or Conclusion. No template will be sent.';
+export const TWO_COLUMN_MESSAGE = 'Could not read this document because it contains a two-column structure.';
+export const NOT_ENGLISH_MESSAGE = 'Could not read this document because it contains an unsupported language.';
+
+// ---- Is it English? (port of the teammate's isEnglish in services/templates.ts)
+
+// Common short words of English and of the other languages templates turn up in (Filipino, Spanish, French, German, Indonesian)
+const ENGLISH = new Set('the of and to in is for on with as by this that are be from or an at it its which their these study'.split(' '));
+const OTHER = new Set('ng sa ang mga na ay ito para nang kung hindi siya de la el que y los las del por con una para le les des et est du au und der die das ist nicht mit ein yang dan di untuk dengan ini dari'.split(' '));
+
+/** False when the text is mostly in another script, or its common words are mostly from another language. */
+export const isEnglish = (text: string): boolean => {
+  let latin = 0;
+  let other = 0;
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122) || (code >= 0xc0 && code <= 0x24f)) latin++;
+    // Greek, Cyrillic, Arabic, Indic, Thai, CJK, Hangul and other scripts; punctuation and symbol blocks are skipped
+    else if ((code >= 0x370 && code < 0x2000) || (code >= 0x3000 && code < 0xfe00)) other++;
+  }
+  if (other > (latin + other) * 0.3) return false;
+  let english = 0;
+  let foreign = 0;
+  for (const word of text.toLowerCase().split(/[^a-zà-ÿ]+/)) {
+    if (ENGLISH.has(word)) english++;
+    else if (OTHER.has(word)) foreign++;
+  }
+  return foreign < 5 || foreign <= english * 1.5;
+};
 
 // ---- Is it a template? (port of the website's templateCheck.ts)
 
@@ -265,6 +293,15 @@ const styleOf = (paragraph: string, names: Map<string, string>) => {
 
 const trimmed = (text: string) => text.replace(/^["'\s]+|["',\s]+$/g, '').trim();
 
+/** True when a section of the document is laid out in two or more columns (<w:cols w:num="2">). */
+const hasColumns = (xml: string) => {
+  for (let at = xml.indexOf('<w:cols'); at !== -1; at = xml.indexOf('<w:cols', at + 7)) {
+    const tag = xml.slice(at, xml.indexOf('>', at) + 1);
+    if (Number(/\bw:num="(\d+)"/.exec(tag)?.[1]) >= 2) return true;
+  }
+  return false;
+};
+
 interface TopBlock { table: boolean; level: number; text: string; lines: OutlineLine[] }
 
 /** The chapters and lines of a .docx template: first by heading styles, then by the outline of its paragraphs and table rows. */
@@ -300,11 +337,12 @@ export function parseDocxTemplate(bytes: Uint8Array): ParsedTemplate {
       if (section) chapters[chapters.length - 1].sections.push(section);
     }
   }
-  if (chapters.some(chapter => chapter.sections.length)) return { chapters, lines };
+  const twoColumn = hasColumns(body);
+  if (chapters.some(chapter => chapter.sections.length)) return { chapters, lines, twoColumn };
 
   // Second pass, when no heading style gave a section: an outline or table of contents typed as plain lines or a table.
   const outline = parseTemplateOutline(blocks.flatMap(block => block.lines));
-  return { chapters: outline.length ? outline : chapters, lines };
+  return { chapters: outline.length ? outline : chapters, lines, twoColumn };
 }
 
 /** The chapters and lines of a text template: every non-empty line is a heading. */
@@ -331,13 +369,23 @@ export async function readTemplateFile(file: { name: string; uri: string }): Pro
   }
   if (!looksLikeTemplate(parsed.lines, isText)) return failed(NOT_A_TEMPLATE_MESSAGE);
   if (parsed.chapters.length === 0) return failed(NO_HEADINGS_MESSAGE);
+  const refused = unusableMessage(parsed);
+  if (refused) return failed(refused);
   return { chapters: parsed.chapters, lines: parsed.lines };
 }
+
+/** The reason a template cannot be used for its layout or language, or undefined when it can. */
+const unusableMessage = (parsed: ParsedTemplate): string | undefined => {
+  if (parsed.twoColumn) return TWO_COLUMN_MESSAGE;
+  return isEnglish(parsed.lines.join('\n')) ? undefined : NOT_ENGLISH_MESSAGE;
+};
 
 /** A Word template already in memory (a Google Doc download): the same checks as readTemplateFile. Throws if the bytes are not a Word file. */
 export function readDocxTemplate(bytes: Uint8Array): TemplateFileRead {
   const parsed = parseDocxTemplate(bytes);
   if (!looksLikeTemplate(parsed.lines)) return { chapters: [], lines: [], error: NOT_A_TEMPLATE_MESSAGE };
   if (parsed.chapters.length === 0) return { chapters: [], lines: [], error: NO_HEADINGS_MESSAGE };
+  const refused = unusableMessage(parsed);
+  if (refused) return { chapters: [], lines: [], error: refused };
   return { chapters: parsed.chapters, lines: parsed.lines };
 }
