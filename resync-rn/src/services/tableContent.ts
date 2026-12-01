@@ -70,7 +70,14 @@ export function tableTexts(sections: Section[]): string[] {
 }
 
 /** A sentence belongs to a table when it is, or contains, a table row or cell. */
+/** A cell this long is a sentence of its own: a prose sentence that contains it is quoting the table. A shorter cell
+ *  ("manuscript", "Web-based") is an ordinary phrase that prose uses too (website 88cd22a). */
+const LONG_CELL_WORDS = 6;
+
+/** A sentence belongs to a table when it IS a cell or row, lies inside a cell, or contains a long cell. Before 2026-12-02 any
+ *  sentence that merely contained a cell of 8+ characters counted, so prose findings were hidden once the full text arrived. */
 export function quotesTable(sentence: string | null | undefined, cells: string[]): boolean {
   const text = normalize(sentence ?? '');
-  return !!text && cells.some((cell) => text.includes(cell) || (text.length >= 8 && cell.includes(text)));
+  return !!text && cells.some((cell) => text === cell || (text.length >= 8 && cell.includes(text))
+    || (cell.split(' ').length >= LONG_CELL_WORDS && text.includes(cell)));
 }

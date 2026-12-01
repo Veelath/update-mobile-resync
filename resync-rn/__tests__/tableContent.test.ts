@@ -58,3 +58,19 @@ describe('locked report findings', () => {
       .toEqual(['The study used a survey.', 'The results were positive.']);
   });
 });
+
+describe('prose that only uses a word that is also a table cell (website 88cd22a, audit 2026-12-02)', () => {
+  const dictionary = { text: 'x', blocks: [{ type: 'table', rows: [['manuscript', 'VARCHAR(100)', 'The manuscript title entered by the researcher'], ['platform', 'TEXT', 'Web or mobile']] }] };
+  const cells = tableTexts([dictionary] as never);
+
+  it('keeps prose findings that merely share a word with a table cell', () => {
+    expect(quotesTable('Turnitin does not examine whether a manuscript is logically consistent.', cells)).toBe(false);
+    expect(quotesTable('The platform compares a submitted document against its repository.', cells)).toBe(false);
+  });
+
+  it('still treats the cell itself, text inside a cell, or a sentence quoting a long cell as table content', () => {
+    expect(quotesTable('The manuscript title entered by the researcher', cells)).toBe(true);
+    expect(quotesTable('manuscript title entered', cells)).toBe(true);
+    expect(quotesTable('As the table says, the manuscript title entered by the researcher is required.', cells)).toBe(true);
+  });
+});

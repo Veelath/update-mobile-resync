@@ -100,9 +100,16 @@ export function outlineForm(source: { file: NonNullable<ScanRunRequest['file']> 
   return form;
 }
 
+/** The website's ManuscriptOutline: the sections the scan will compare, read before the scan so the person can check the paper. */
+export interface ManuscriptOutline {
+  title?: string; words?: number; pages?: number; structure?: 'headings' | 'structure' | 'split';
+  sections?: { name: string; words: number; role?: string | null }[];
+  looks_like_paper?: boolean; paper_problem?: string | null;
+}
+
 export async function getManuscriptOutline(source: { file: NonNullable<ScanRunRequest['file']> } | { docUrl: string }, templateToc?: string[]) {
   const form = outlineForm(source, templateToc);
-  const response = await authenticatedRequest<{ looks_like_paper?: boolean; paper_problem?: string | null }>({
+  const response = await authenticatedRequest<ManuscriptOutline>({
     method: 'POST', url: 'api/manuscripts/outline', data: form, headers: { 'Content-Type': 'multipart/form-data' },
   });
   return response.data;

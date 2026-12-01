@@ -29,7 +29,7 @@ import { getSession, saveSession, UserSession } from '../services/session';
 import { useCreditBalance } from '../services/credits';
 import { clearPendingScan, executeScan, getPendingScan, resumeScan, saveNewScan, scanFromBackend } from '../services/scanRepository';
 import { MANUSCRIPT_BLOCKS, ManuscriptBlock, PAPER_SECTIONS, TITLE_PAGE } from '../data/report';
-import { ApiError, ScanProgress, downloadGoogleDocx, getManuscriptOutline } from '../services/api';
+import { ApiError, ManuscriptOutline, ScanProgress, downloadGoogleDocx, getManuscriptOutline } from '../services/api';
 import { GoogleDoc, GoogleDocResult, fetchGoogleDoc } from '../services/googleDocs';
 import { clearActiveScan, startActiveScan, updateActiveScan } from '../services/activeScan';
 import { trackScan } from '../services/notifications';
@@ -96,7 +96,8 @@ const EMPTY_DOC: GoogleDoc = { blocks: [], sections: [], words: 0 };
 const checkGdocsLink = (text: string): Promise<GoogleDocResult> =>
   text.includes('demo') ? Promise.resolve({ status: 'ok', doc: SAMPLE_DOC }) : fetchGoogleDoc(text);
 
-const formatMb = (mb: number) => `${(mb > 0 ? mb : 0.1).toFixed(1)} MB`;
+// The website's formatBytes: KB under 1 MB, so a small file never reads 0.0 MB. Empty when the picker gave no size.
+const formatMb = (mb: number) => (mb <= 0 ? '' : mb < 1 ? `${Math.max(1, Math.round(mb * 1024))} KB` : `${mb.toFixed(1)} MB`);
 
 const gdocsProblemMessage = (status: Exclude<GdocsStatus, 'idle' | 'checking' | 'ok'>) => ({
   invalid: 'Please provide a valid Google Docs link.',
@@ -185,7 +186,7 @@ export const UploadScreen: React.FC = () => {
   const templateToc = useMemo(() => buildTemplateToc(templateChapters), [templateChapters]);
   const hasTemplateSections = templateChapters.some(chapter => chapter.sections.length > 0);
   const [templateError, setTemplateError] = useState('');
-  const [outline, setOutline] = useState<{ looks_like_paper?: boolean; paper_problem?: string | null } | null>(null);
+  const [outline, setOutline] = useState<ManuscriptOutline | null>(null);
   const [outlineLoading, setOutlineLoading] = useState(false);
   const [source, setSource] = useState<Source>('file');
   const [file, setFile] = useState<PickedFile | null>(null);
@@ -541,10 +542,13 @@ export const UploadScreen: React.FC = () => {
   const doc = touringConfirm
     ? { ...DEMO_DOC, source: 'file' as Source }
     : source === 'file'
-      ? { name: file?.name ?? '', meta: `Word file · ${formatMb(file?.sizeMb ?? 0)}${fileDoc ? ` · ~${fileDoc.words.toLocaleString('en-US')} words` : ''}`, source }
-      : { name: 'Google Docs manuscript', meta: `Google Doc · ~${(gdocsDoc?.words ?? 0).toLocaleString('en-US')} words`, source };
+      ? { name: file?.name ?? '', meta: ['Word file', formatMb(file?.sizeMb ?? 0), (outline?.words ?? fileDoc?.words) ? `~${(outline?.words ?? fileDoc?.words ?? 0).toLocaleString('en-US')} words` : ''].filter(Boolean).join(' · '), source }
+      : { name: 'Google Docs manuscript', meta: `Google Doc · ~${(outline?.words ?? gdocsDoc?.words ?? 0).toLocaleString('en-US')} words`, source };
   // Only the tour and "demo" links show the sample manuscript; a file that can't be read shows a note instead
   const preview = touringConfirm ? SAMPLE_DOC : doc.source === 'gdocs' ? gdocsDoc ?? SAMPLE_DOC : fileDoc ?? EMPTY_DOC;
+  // As on the website, the confirm step lists the sections the server will compare (the outline), not a local guess at the headings
+  const outlineSections = !touringConfirm && outline?.sections ? outline.sections.map((s) => ({ title: s.name, words: s.words })) : null;
+  const shownSections = outlineSections ?? preview.sections;
 
   const linkDirty = !!linkDraft.trim() && linkDraft.trim() !== gdocsUrl.trim();
 
@@ -1097,13 +1101,15 @@ export const UploadScreen: React.FC = () => {
             <View style={[cardStyle, styles.cardPad]}>
               <View style={styles.summaryHead}>
                 <Text style={styles.eyebrowSmall}>PAPER STRUCTURE</Text>
-                <Text style={styles.sectionsPill}>{preview.sections.length} sections</Text>
+                {(outlineSections || !outlineLoading) && <Text style={styles.sectionsPill}>{`${shownSections.length} ${shownSections.length === 1 ? 'section' : 'sections'}`}</Text>}
               </View>
-              {!preview.sections.length && (
+              {outlineLoading && !outlineSections ? (
+                <Text style={styles.hint}>Finding the sections the scan will compare…</Text>
+              ) : !shownSections.length && (
                 <Text style={styles.hint}>No headings found. Resync will try to detect sections when it scans.</Text>
               )}
               <ScrollView nestedScrollEnabled persistentScrollbar style={styles.sectionList}>
-                {preview.sections.map((s, i) => (
+                {(outlineLoading && !outlineSections ? [] : shownSections).map((s, i) => (
                   <View key={`${i}-${s.title}`} style={styles.sectionRow}>
                     <View style={styles.sectionNum}>
                       <Text style={styles.sectionNumText}>{i + 1}</Text>
@@ -1115,6 +1121,10 @@ export const UploadScreen: React.FC = () => {
                   </View>
                 ))}
               </ScrollView>
+              {outlineSections && <Text style={styles.hint}>References and very short sections are not compared.</Text>}
+              {outlineSections && outline?.structure && outline.structure !== 'headings' && (
+                <Text style={styles.hint}>{outline.structure === 'split' ? 'No headings found, so the scan will read it in equal parts.' : 'Headings were found by their shape, not their name.'}</Text>
+              )}
             </View>
 
             <View style={[cardStyle, styles.cardPad, styles.scanSummary]}>
