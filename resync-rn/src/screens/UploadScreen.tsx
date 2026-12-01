@@ -14,6 +14,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  Modal,
   TextStyle,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
@@ -33,7 +34,8 @@ import { GoogleDoc, GoogleDocResult, fetchGoogleDoc } from '../services/googleDo
 import { clearActiveScan, startActiveScan, updateActiveScan } from '../services/activeScan';
 import { trackScan } from '../services/notifications';
 import { readWordFile } from '../services/wordDoc';
-import { TemplateChapter, TemplateFileRead, buildTemplateToc, readDocxTemplate, readTemplateFile } from '../services/templateRead';
+import { TemplateChapter, TemplateFileRead, buildTemplateToc, looksLikeTemplate, NOT_A_TEMPLATE_MESSAGE, readDocxTemplate, readTemplateFile } from '../services/templateRead';
+import { deleteSavedTemplate, readSavedTemplate, SavedTemplate, saveTemplate } from '../services/savedTemplate';
 import { AppHeader, initialsOf } from '../components/AppHeader';
 import { LineIcon, LineIconName } from '../components/LineIcon';
 import { PressableScale } from '../components/PressableScale';
@@ -202,6 +204,14 @@ export const UploadScreen: React.FC = () => {
   const [linkDraftStatus, setLinkDraftStatus] = useState<GdocsStatus>('idle');
   const [scanProgress, setScanProgress] = useState<ScanProgress>({ state: 'processing', message: 'Analyzing your manuscript' });
   const [problem, setProblem] = useState<Problem | null>(null);
+  // The one template saved on this phone, read when the template step is shown
+  const [savedTemplate, setSavedTemplate] = useState<SavedTemplate | null>(null);
+  const [viewingSaved, setViewingSaved] = useState(false);
+  useEffect(() => {
+    if (phase === 'template') void readSavedTemplate().then(setSavedTemplate);
+  }, [phase]);
+  const savedOn = savedTemplate?.savedAt ? new Date(savedTemplate.savedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : null;
+  const savedSections = savedTemplate?.chapters.reduce((total, chapter) => total + chapter.sections.length, 0) ?? 0;
   // Set while the user is elsewhere in the app, so a finished scan offers the report instead of taking over the screen
   const backgrounded = useRef(false);
   const runningScan = useRef<ReturnType<typeof executeScan> | null>(null);
@@ -399,6 +409,63 @@ export const UploadScreen: React.FC = () => {
     setNewSectionText('');
     if (!heading) return;
     setTemplateChapters(prev => prev.map((ch, i) => i === cIdx ? { ...ch, sections: [...ch.sections, heading] } : ch));
+  };
+
+  // The saved template keeps headings only, so it is loaded as headings with its file name.
+  const writeSavedTemplate = async () => {
+    try {
+      setSavedTemplate(await saveTemplate(templateChapters, template?.name));
+      notify({ kind: 'success', title: 'Template saved.', durationMs: 2000 });
+    } catch {
+      notify({ kind: 'error', title: "Couldn't save the template", message: 'Please try again.' });
+    }
+  };
+
+  const saveCurrentTemplate = () => {
+    if (!templateChapters.length) return;
+    if (!savedTemplate) { void writeSavedTemplate(); return; }
+    Alert.alert('Overwrite saved template?', undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Overwrite', onPress: () => void writeSavedTemplate() },
+    ]);
+  };
+
+  const useSavedTemplate = async () => {
+    try {
+      const saved = await readSavedTemplate();
+      if (!saved) throw new Error('Saved template missing or invalid');
+      // A template saved before it was checked may be any document.
+      const headings = saved.chapters.flatMap(chapter => [chapter.title, ...chapter.sections]);
+      if (!saved.checked && !looksLikeTemplate(headings)) { rejectTemplate(NOT_A_TEMPLATE_MESSAGE); return; }
+      setTemplateError('');
+      setTemplate(saved.fileName ? { name: saved.fileName } : null);
+      setTemplateChapters(saved.chapters);
+      setEditingSection(null);
+      setAddingToChapter(null);
+      notify({ kind: 'success', title: 'Saved template loaded.', durationMs: 2000 });
+    } catch {
+      notify({ kind: 'error', title: "Couldn't load the saved template", message: 'Please try again.' });
+    }
+  };
+
+  const deleteSaved = () => {
+    Alert.alert('Delete your saved template?', 'This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteSavedTemplate();
+            setSavedTemplate(null);
+            setViewingSaved(false);
+            notify({ kind: 'success', title: 'Saved template deleted.', durationMs: 2000 });
+          } catch {
+            notify({ kind: 'error', title: "Couldn't delete the saved template", message: 'Please try again.' });
+          }
+        },
+      },
+    ]);
   };
 
   // --- Upload ---
@@ -699,6 +766,57 @@ export const UploadScreen: React.FC = () => {
                 </PressableScale>
               </View>
             </View>
+
+            <View style={styles.actionRow}>
+              <PressableScale onPress={saveCurrentTemplate} disabled={!templateChapters.length} style={[styles.linkBtn, !templateChapters.length && styles.btnOff]}>
+                <Text style={styles.linkBtnText}>Save template</Text>
+              </PressableScale>
+              <PressableScale onPress={useSavedTemplate} disabled={!savedTemplate} style={[styles.linkBtn, !savedTemplate && styles.btnOff]}>
+                <Text style={styles.linkBtnText}>Use saved template</Text>
+              </PressableScale>
+            </View>
+            {!savedTemplate && <Text style={styles.savedHint}>No saved template yet. Save one first.</Text>}
+
+            {savedTemplate && (
+              <View accessibilityLabel="Your saved template" style={[cardStyle, styles.cardPad, styles.savedCard]}>
+                <Text style={styles.eyebrowSmall}>Your saved template</Text>
+                <Text style={styles.attachedName} numberOfLines={2}>{savedTemplate.fileName ?? 'Saved headings'}</Text>
+                <Text style={styles.attachedMeta}>
+                  {`${savedOn ? `Saved ${savedOn} on this phone` : 'Saved on this phone'} · ${plural(savedTemplate.chapters.length, 'chapter')} · ${plural(savedSections, 'section')}`}
+                </Text>
+                <View style={styles.actionRow}>
+                  <PressableScale onPress={() => setViewingSaved(true)} style={styles.linkBtn}>
+                    <Text style={styles.linkBtnText}>View</Text>
+                  </PressableScale>
+                  <PressableScale onPress={useSavedTemplate} style={styles.linkBtn}>
+                    <Text style={styles.linkBtnText}>Use this template</Text>
+                  </PressableScale>
+                  <PressableScale onPress={deleteSaved} style={styles.dangerBtn}>
+                    <Text style={styles.dangerText}>Delete</Text>
+                  </PressableScale>
+                </View>
+              </View>
+            )}
+            <Modal visible={viewingSaved && !!savedTemplate} transparent animationType="fade" onRequestClose={() => setViewingSaved(false)}>
+              <View style={styles.modalBackdrop}>
+                <View style={styles.modalCard}>
+                  <Text style={styles.modalTitle}>{savedTemplate?.fileName ?? 'Saved headings'}</Text>
+                  <ScrollView>
+                    {savedTemplate?.chapters.map(chapter => (
+                      <View key={chapter.id} style={styles.modalChapter}>
+                        <Text style={styles.chapterTitle}>{chapter.title}</Text>
+                        {chapter.sections.map((section, i) => (
+                          <Text key={i} style={styles.modalSection}>{`• ${section}`}</Text>
+                        ))}
+                      </View>
+                    ))}
+                  </ScrollView>
+                  <PressableScale onPress={() => setViewingSaved(false)} style={styles.linkBtn}>
+                    <Text style={styles.linkBtnText}>Close</Text>
+                  </PressableScale>
+                </View>
+              </View>
+            </Modal>
 
             {!!templateError && <Text accessibilityRole="alert" style={styles.error}>{templateError}</Text>}
 
@@ -1094,7 +1212,17 @@ const GhostButton: React.FC<{ label: string; onPress: () => void }> = ({ label, 
   </PressableScale>
 );
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 const styles = StyleSheet.create({
+  actionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
+  savedHint: { fontFamily: fonts.sans[400], fontSize: 13, color: brand.muted },
+  savedCard: { gap: 10 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(11,10,46,0.45)', justifyContent: 'center', padding: 20 },
+  modalCard: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 20, maxHeight: '80%', gap: 12 },
+  modalTitle: { fontFamily: fonts.sans[700], fontSize: 17, color: brand.primary },
+  modalChapter: { marginTop: 8, gap: 4 },
+  modalSection: { fontFamily: fonts.sans[400], fontSize: 14, color: brand.sub, paddingLeft: 8 },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   linkBtn: { height: 46, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: brand.border, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   linkBtnText: { fontFamily: fonts.sans[700], fontSize: 14, color: brand.primary },
