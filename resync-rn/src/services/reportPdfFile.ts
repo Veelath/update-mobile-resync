@@ -12,19 +12,38 @@ export interface SavedReportPdf {
   inDownloads: boolean;
 }
 
-/** Draws the report, writes it to the app's cache folder and copies it into Downloads. Throws when the PDF cannot be written at all. */
-export async function saveReportPdf(result: V7ScanResponse, title: string, citations: PdfCitation[], locked = false): Promise<SavedReportPdf> {
+/** Draws the report and writes it to the app's cache folder: the copy the preview and the share sheet read. Throws when it cannot be written. */
+export async function writeReportPdf(result: V7ScanResponse, title: string, citations: PdfCitation[], locked = false): Promise<Omit<SavedReportPdf, 'inDownloads'>> {
   const fileName = reportFileName(title);
   const cachePath = `${ReactNativeBlobUtil.fs.dirs.CacheDir}/${fileName}`;
   await ReactNativeBlobUtil.fs.writeFile(cachePath, reportPdfBase64(result, title, citations, locked), 'base64');
-  let inDownloads = false;
+  return { fileName, cachePath };
+}
+
+/** Copies a written report into Downloads. False on older phones or a refused write: the share sheet still has the file. */
+export async function copyReportToDownloads(written: Omit<SavedReportPdf, 'inDownloads'>): Promise<boolean> {
   try {
-    await ReactNativeBlobUtil.MediaCollection.copyToMediaStore({ name: fileName, parentFolder: '', mimeType: 'application/pdf' }, 'Download', cachePath);
-    inDownloads = true;
+    await ReactNativeBlobUtil.MediaCollection.copyToMediaStore({ name: written.fileName, parentFolder: '', mimeType: 'application/pdf' }, 'Download', written.cachePath);
+    return true;
   } catch {
-    // Older phones or a refused write: the share sheet still has the file, the Downloads copy is a bonus.
+    return false;
   }
-  return { fileName, cachePath, inDownloads };
+}
+
+/** Draws the report, writes it to the app's cache folder and copies it into Downloads. Throws when the PDF cannot be written at all. */
+export async function saveReportPdf(result: V7ScanResponse, title: string, citations: PdfCitation[], locked = false): Promise<SavedReportPdf> {
+  const written = await writeReportPdf(result, title, citations, locked);
+  return { ...written, inDownloads: await copyReportToDownloads(written) };
+}
+
+/** Opens a written report in the phone's PDF viewer: the preview, like the website's. False when no app can show a PDF. */
+export async function previewReportPdf(cachePath: string): Promise<boolean> {
+  try {
+    await ReactNativeBlobUtil.android.actionViewIntent(cachePath, 'application/pdf');
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Opens the share sheet for a saved report. Returns false when the person closed it without choosing anything. */

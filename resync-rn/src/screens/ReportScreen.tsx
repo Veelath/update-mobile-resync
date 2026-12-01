@@ -71,7 +71,7 @@ import { NoticeHost } from '../components/NoticeHost';
 import { notify as showNotice } from '../services/notify';
 import { unlockFailedNotice, unlockSuccessNotice } from '../services/noticeMessages';
 import { sectionTextWithoutTables } from '../services/tableContent';
-import { saveReportPdf, shareReportPdf } from '../services/reportPdfFile';
+import { copyReportToDownloads, previewReportPdf, shareReportPdf, writeReportPdf } from '../services/reportPdfFile';
 import { LeaveReportDialog } from '../components/LeaveReportDialog';
 import { leaveReport } from '../services/leaveReport';
 import { nextUnlockStep } from '../services/autoUnlock';
@@ -482,6 +482,13 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const locked = isLiveScan ? scan?.result?.access?.unlocked === false : scan?.unlocked === false;
   const lockedCounts = scan?.result?.access?.locked_counts;
   const [pdfBusy, setPdfBusy] = React.useState(false);
+  // The website's flow: the PDF opens as a preview first, and is downloaded only from there.
+  const [pdfPreview, setPdfPreview] = useState<{ fileName: string; cachePath: string } | null>(null);
+  const openPreview = async (cachePath: string) => {
+    if (!(await previewReportPdf(cachePath))) {
+      showNotice({ kind: 'info', title: 'Preview', message: 'No app on this phone can show a PDF. Use Download PDF to save it instead.' });
+    }
+  };
   const downloadPdf = async () => {
     if (!isLiveScan || !scan?.result) {
       showNotice({ kind: 'info', title: 'PDF download', message: 'Open one of your scanned reports to download its PDF.' });
@@ -490,14 +497,21 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
     setPdfBusy(true);
     try {
       const refs = (scan.result.citations || []).map((c) => ({ ref: c.citation_raw_reference_text, status: c.display_status === 'accessible' || (!c.display_status && c.citation_is_accessible) ? 'public' : 'private', noLink: c.display_status === 'no_link' }));
-      const saved = await saveReportPdf(scan.result as never, scan.title, refs, !!locked);
-      showNotice({ kind: 'success', title: 'PDF saved', message: saved.inDownloads ? 'The report PDF is in your Downloads folder.' : 'The report PDF is ready to share.' });
-      await shareReportPdf(saved);
+      const written = await writeReportPdf(scan.result as never, scan.title, refs, !!locked);
+      setPdfPreview(written);
+      await openPreview(written.cachePath);
     } catch {
       showNotice({ kind: 'error', title: 'PDF', message: "Couldn't prepare the PDF." });
     } finally {
       setPdfBusy(false);
     }
+  };
+  const savePreviewedPdf = async () => {
+    if (!pdfPreview) return;
+    const inDownloads = await copyReportToDownloads(pdfPreview);
+    showNotice({ kind: 'success', title: 'PDF saved', message: inDownloads ? 'The report PDF is in your Downloads folder.' : 'The report PDF is ready to share.' });
+    setPdfPreview(null);
+    await shareReportPdf({ ...pdfPreview, inDownloads });
   };
   const lockedCount = isLiveScan ? lockedCounts?.recommendations || 0 : RECOMMENDATIONS.length - FREE_RECOMMENDATIONS;
   const categories = isLiveScan ? liveScoreCategories({ ...scan?.result?.score_breakdown, dimension_breakdown: scan?.result?.dimension_breakdown ?? scan?.result?.score_breakdown?.dimension_breakdown }) : SCORE_CATEGORIES;
@@ -956,6 +970,21 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
           </ScrollView>
         )}
       </BottomSheet>
+      <BottomSheet visible={!!pdfPreview} onClose={() => setPdfPreview(null)}>
+        <View style={styles.pdfSheet}>
+          <Text style={styles.pdfTitle}>Preview of your report</Text>
+          <Text style={styles.pdfNote} numberOfLines={1}>{pdfPreview?.fileName}</Text>
+          <Pressable onPress={savePreviewedPdf} accessibilityRole="button" style={styles.pdfPrimary}>
+            <Text style={styles.pdfPrimaryText}>Download PDF</Text>
+          </Pressable>
+          <Pressable onPress={() => pdfPreview && openPreview(pdfPreview.cachePath)} accessibilityRole="button" style={styles.pdfSecondary}>
+            <Text style={styles.pdfSecondaryText}>Open preview again</Text>
+          </Pressable>
+          <Pressable onPress={() => setPdfPreview(null)} accessibilityRole="button" style={styles.pdfSecondary}>
+            <Text style={styles.pdfSecondaryText}>Close preview</Text>
+          </Pressable>
+        </View>
+      </BottomSheet>
       <BuyCreditsSheet
         visible={buying}
         userName={session?.userName ?? ''}
@@ -980,6 +1009,13 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
+  pdfSheet: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 10 },
+  pdfTitle: { fontFamily: fonts.sans[700], fontSize: 18, color: brand.ink },
+  pdfNote: { fontFamily: fonts.sans[400], fontSize: 13, color: brand.muted, marginBottom: 4 },
+  pdfPrimary: { backgroundColor: brand.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
+  pdfPrimaryText: { fontFamily: fonts.sans[700], fontSize: 15, color: '#FFFFFF' },
+  pdfSecondary: { borderWidth: 1, borderColor: brand.line, borderRadius: 14, paddingVertical: 13, alignItems: 'center' },
+  pdfSecondaryText: { fontFamily: fonts.sans[600], fontSize: 15, color: brand.primary },
   page: {
     flex: 1,
     backgroundColor: brand.page,

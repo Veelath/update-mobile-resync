@@ -188,6 +188,7 @@ describe('report PDF', () => {
 
 describe('saving and sharing the report', () => {
   const writeFile = jest.fn<(path: string, data: string, encoding: string) => Promise<void>>();
+  const actionViewIntent = jest.fn<(...args: unknown[]) => Promise<boolean>>();
   const copyToMediaStore = jest.fn<(meta: object, collection: string, path: string) => Promise<void>>();
   const open = jest.fn<(options: Record<string, unknown>) => Promise<unknown>>();
 
@@ -196,7 +197,8 @@ describe('saving and sharing the report', () => {
     writeFile.mockReset().mockResolvedValue(undefined);
     copyToMediaStore.mockReset().mockResolvedValue(undefined);
     open.mockReset().mockResolvedValue({});
-    jest.doMock('react-native-blob-util', () => ({ __esModule: true, default: { fs: { dirs: { CacheDir: '/cache' }, writeFile }, MediaCollection: { copyToMediaStore } } }), { virtual: true });
+    actionViewIntent.mockReset().mockResolvedValue(true);
+    jest.doMock('react-native-blob-util', () => ({ __esModule: true, default: { fs: { dirs: { CacheDir: '/cache' }, writeFile }, MediaCollection: { copyToMediaStore }, android: { actionViewIntent } } }), { virtual: true });
     jest.doMock('react-native-share', () => ({ __esModule: true, default: { open } }), { virtual: true });
     jest.doMock('../src/data/report', () => ({ usablePair: () => true }));
   });
@@ -223,5 +225,15 @@ describe('saving and sharing the report', () => {
     await expect(saveReportPdf(result, 'A Sample Thesis', [])).rejects.toThrow('disk full');
     open.mockRejectedValue(new Error('User did not share'));
     await expect(shareReportPdf({ fileName: 'x.pdf', cachePath: '/cache/x.pdf', inDownloads: true })).resolves.toBe(false);
+  });
+
+  it('previews the written PDF in the phone viewer before any Downloads copy, like the website', async () => {
+    const { writeReportPdf, previewReportPdf } = require('../src/services/reportPdfFile');
+    const written = await writeReportPdf(result, 'A Sample Thesis', []);
+    expect(copyToMediaStore).not.toHaveBeenCalled();
+    await expect(previewReportPdf(written.cachePath)).resolves.toBe(true);
+    expect(actionViewIntent).toHaveBeenCalledWith('/cache/Resync-report-A-Sample-Thesis.pdf', 'application/pdf');
+    actionViewIntent.mockRejectedValue(new Error('No Activity found'));
+    await expect(previewReportPdf(written.cachePath)).resolves.toBe(false);
   });
 });
