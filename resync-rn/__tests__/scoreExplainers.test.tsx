@@ -7,9 +7,11 @@ import { areaCardLine, liveScoreCategories } from '../src/data/report';
 import type { BackendScanResult, DimensionBreakdown, DimensionName } from '../src/data/scans';
 import { scoringVersionNote } from '../src/data/traceability';
 import high from './fixtures/scoring/high.unlocked.json';
+import high1201 from './fixtures/scoring/2026-12-01/high.unlocked.json';
 import paper11 from './fixtures/scoring/paper11_scored.json';
 
 const high$ = high as unknown as BackendScanResult;
+const high1201$ = high1201 as unknown as BackendScanResult;
 const paper11$ = paper11 as unknown as BackendScanResult;
 
 const AREAS: Record<DimensionName, { label: string; description: string; color: string }> = {
@@ -47,7 +49,7 @@ describe('area pop-up on the high fixture (fixed cost)', () => {
     expect(has(tree, '100 − 15 (Moderate) = 85%')).toBe(true);
     expect(has(tree, 'Where points were lost (1)')).toBe(true);
     expect(has(tree, 'Abstract ↔ Conclusion')).toBe(true);
-    expect(texts(tree)).toContain('−15');
+    expect(texts(tree)).toContain('−15 points');
   });
 
   it('Logical Support: 100 − 3 (Missing link) = 97%, with the missing-link sentence', () => {
@@ -67,7 +69,7 @@ describe('area pop-up on the high fixture (fixed cost)', () => {
     const countLines = () => texts(tree).filter((t) => t === 'Abstract ↔ Conclusion').length;
     const before = countLines();
     const header = tree.root.findAll((node) => typeof node.props.onPress === 'function' && node.props.accessibilityState?.expanded === false
-      && textOf(node.props.children).includes('Parts that must agree'))[0];
+      && textOf(node.props.children).includes('Objective and Cross-Section Pairs'))[0];
     expect(header).toBeDefined();
     act(() => header.props.onPress());
     expect(countLines()).toBeGreaterThan(before);
@@ -86,8 +88,52 @@ describe('area pop-up on a points-over-checks report', () => {
   it('shows earned of total points = score', () => {
     const entry = { ...(paper11$.dimension_breakdown as DimensionBreakdown).operational_alignment, basis: 'points_over_checks' as const };
     const tree = render(area(paper11$, 'operational_alignment', entry));
-    expect(has(tree, '12 of 13 points = 70%')).toBe(true);
-    expect(has(tree, 'Each check can earn 1 point')).toBe(true);
+    expect(has(tree, '100 − 30 points lost = 70%')).toBe(true);
+    expect(has(tree, 'The area has 100 points, shared equally by its 13 checks (about 8 each).')).toBe(true);
+  });
+});
+
+describe('area pop-up on the 2026-12-01 high fixture (points over checks)', () => {
+  const NO_DECIMALS = /\d\.\d/;
+  const versionNote = scoringVersionNote(high1201$).text;
+  const noDecimals = (tree: renderer.ReactTestRenderer) => texts(tree).filter((t) => t !== versionNote).every((t) => !NO_DECIMALS.test(t));
+
+  it('Evidence Consistency: 92%, 100 − 8 points lost, the Moderate abstract-conclusion pair at −8 points', () => {
+    const tree = render(area(high1201$, 'evidence_consistency'));
+    expect(has(tree, 'Evidence Consistency: 92%')).toBe(true);
+    expect(has(tree, '100 − 8 points lost = 92%')).toBe(true);
+    expect(has(tree, 'Where points were lost (1)')).toBe(true);
+    expect(has(tree, 'Abstract ↔ Conclusion')).toBe(true);
+    expect(texts(tree)).toContain('−8 points');
+    expect(has(tree, 'The area has 100 points, shared equally by its 9 checks (about 11 each). A check loses nothing when the parts agree, half its share for a small difference, three quarters for a mismatch and all of it for a serious one. Two neighbouring parts the model rates below 50% in this area are weakly connected and lose most of their share.')).toBe(true);
+    expect(noDecimals(tree)).toBe(true);
+  });
+
+  it('Context Alignment: the weak-link loss of the conclusion and recommendations, −3 points', () => {
+    const tree = render(area(high1201$, 'context_alignment'));
+    expect(has(tree, '100 − 3 points lost = 97%')).toBe(true);
+    expect(has(tree, 'Where points were lost (1)')).toBe(true);
+    expect(has(tree, 'Weak link: the model rated the two parts below 50% in this area, and nothing joins them')).toBe(true);
+    expect(texts(tree)).toContain('−3 points');
+    expect(noDecimals(tree)).toBe(true);
+  });
+
+  it('the two lists are titled Neighbor Pairs and Objective and Cross-Section Pairs', () => {
+    const tree = render(area(high1201$, 'evidence_consistency'));
+    expect(has(tree, 'Neighbor Pairs (4)')).toBe(true);
+    expect(has(tree, 'Objective and Cross-Section Pairs (5)')).toBe(true);
+  });
+});
+
+describe('overall pop-up on the 2026-12-01 high fixture', () => {
+  it('shows the average rounded up, the cap row and the final score, with no decimals', () => {
+    const tree = render(<OverallExplainer result={high1201$} breakdown={high1201$.dimension_breakdown as DimensionBreakdown} onClose={() => {}} onArea={() => {}} />);
+    expect(has(tree, 'Overall score: 84')).toBe(true);
+    expect(has(tree, 'Average of 4 areas, rounded up')).toBe(true);
+    expect(has(tree, '(97 + 97 + 92 + 97) ÷ 4 → 96')).toBe(true);
+    expect(has(tree, 'at most 84: Moderate finding in P7')).toBe(true);
+    expect(texts(tree)).toContain('84');
+    expect(texts(tree).filter((t) => t !== scoringVersionNote(high1201$).text).every((t) => !/\d\.\d/.test(t))).toBe(true);
   });
 });
 
@@ -100,9 +146,8 @@ describe('overall pop-up on the high fixture', () => {
     const tree = overall(high$);
     expect(has(tree, 'Overall score: 84')).toBe(true);
     expect(has(tree, 'Average of 4 areas')).toBe(true);
-    expect(has(tree, '(100 + 100 + 85 + 97) ÷ 4 = 95.5')).toBe(true);
-    expect(has(tree, 'Rounded up (score before any cap)')).toBe(true);
-    expect(texts(tree)).toContain('96');
+    expect(has(tree, '(100 + 100 + 85 + 97) ÷ 4 → 96')).toBe(true);
+    expect(has(tree, 'Average of 4 areas, rounded up')).toBe(true);
     expect(has(tree, 'at most 84: Moderate finding in P7')).toBe(true);
     expect(has(tree, 'Final score')).toBe(true);
     expect(texts(tree)).toContain('84');

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { BackendScanResult, DimensionBreakdown, DimensionName } from '../../data/scans';
-import { CATEGORY_ORDER, hasNoScore, points, scoringVersionNote } from '../../data/traceability';
+import { CATEGORY_ORDER, hasNoScore, scoringVersionNote, wholePercent } from '../../data/traceability';
 import { fonts } from '../../theme/colors';
 
 type Props = {
@@ -19,7 +19,7 @@ const Line: React.FC<{ label: string; value: string; strong?: boolean }> = ({ la
   </View>
 );
 
-/** Tap the score ring: the four areas, their average, the rounding, any cap and the final score. Every number is read from the report. */
+/** Tap the score ring: the four areas, their average, any cap and the final score. Every number is read from the report. */
 export const OverallExplainer: React.FC<Props> = ({ result, breakdown, onClose, onArea }) => {
   const noScore = hasNoScore(result, breakdown);
   const cap = result.scoring?.score_cap;
@@ -27,8 +27,12 @@ export const OverallExplainer: React.FC<Props> = ({ result, breakdown, onClose, 
   const applicable = CATEGORY_ORDER.filter(({ name }) => typeof breakdown[name]?.score === 'number');
   const values = applicable.map(({ name }) => breakdown[name].score as number);
   const average = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
-  const uncapped = cap?.uncapped ?? (average == null ? null : Math.ceil(Number(average.toFixed(6))));
-  const ceilingOf = (grade: string, fallback: number) => result.scoring?.caps?.find((c) => c.grade === grade)?.ceiling ?? fallback;
+  // The backend's own uncapped score when the report has it. Otherwise the average rounded up, and at most 99 when an area lost points
+  // (the backend never shows 100 for a paper that lost any point).
+  const rounded = average == null ? null : Math.ceil(Number(average.toFixed(6)));
+  const fallback = rounded == null ? null : values.some((value) => value < 100) ? Math.min(rounded, 99) : rounded;
+  const uncapped = cap?.uncapped ?? fallback;
+  const ceilingOf = (grade: string, fallbackCeiling: number) => result.scoring?.caps?.find((c) => c.grade === grade)?.ceiling ?? fallbackCeiling;
   const version = scoringVersionNote(result).text;
 
   return (
@@ -62,15 +66,17 @@ export const OverallExplainer: React.FC<Props> = ({ result, breakdown, onClose, 
                     >
                       <Text style={[styles.rowLabel, !applies && styles.muted]}>{label}</Text>
                       <Text style={applies ? styles.rowValue : styles.notCounted}>
-                        {applies ? `${points(entry.score as number)}%` : `not counted: ${entry?.na_reason?.replace(/^Not applicable:\s*/, '') ?? 'does not apply'}`}
+                        {applies ? `${wholePercent(entry.score as number)}%` : `not counted: ${entry?.na_reason?.replace(/^Not applicable:\s*/, '') ?? 'does not apply'}`}
                       </Text>
                     </Pressable>
                   );
                 })}
-                {average != null && (
-                  <Line label={`Average of ${values.length} ${values.length === 1 ? 'area' : 'areas'}`} value={`(${values.map((value) => points(value)).join(' + ')}) ÷ ${values.length} = ${points(Number(average.toFixed(3)))}`} />
+                {average != null && uncapped != null && (
+                  <Line
+                    label={`Average of ${values.length} ${values.length === 1 ? 'area' : 'areas'}, rounded up`}
+                    value={`(${values.map((value) => wholePercent(value)).join(' + ')}) ÷ ${values.length} → ${uncapped}`}
+                  />
                 )}
-                {uncapped != null && <Line label="Rounded up (score before any cap)" value={String(uncapped)} />}
                 <Line
                   label="Cap"
                   value={cap?.applied

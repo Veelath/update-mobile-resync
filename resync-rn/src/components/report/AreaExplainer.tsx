@@ -2,25 +2,21 @@ import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { BackendScanResult, DimensionEntry, DimensionName, ManuscriptFlowPair, TraceCheck } from '../../data/scans';
 import { sectionDisplayName } from '../../data/report';
-import { RULE_LABELS, areaFormula, fixedCost, pointsOverChecks, points } from '../../data/traceability';
+import { RULE_LABELS, areaFormula, fixedCost, lostText, pointsOverChecks, wholePercent } from '../../data/traceability';
 import { fonts } from '../../theme/colors';
 import { brand } from '../../theme/brand';
 
 type Kind = 'flow' | 'cross';
 type Row = { pair: ManuscriptFlowPair; check: TraceCheck };
 
-const fmt = (value: number) => String(Number(value.toFixed(2)));
-
-/** One counted check: the two parts, what it earned in plain words, and (for parts that must agree) the pairs it also stands for. */
+/** One counted check: the two parts, what it lost in whole points (one colour), and (for parts that must agree) the pairs it also stands for. */
 function PairLine({ pair, check, kind, nameOf, alsoCovers, fixed }: { pair: ManuscriptFlowPair; check: TraceCheck; kind: Kind; nameOf: (value: string) => string; alsoCovers: ManuscriptFlowPair[]; fixed: boolean }) {
   const credit = check.credit ?? 0;
   const cost = check.category_points_lost ?? 0;
   const result = fixed
-    ? cost > 0.005 ? { text: `−${points(cost)}`, tone: check.severity === 'Critical' ? styles.pillRed : styles.pillAmber }
-      : { text: 'No problem', tone: styles.pillGreen }
-    : credit >= 1 ? { text: 'Full point', tone: styles.pillGreen }
-      : credit > 0 ? { text: `${points(credit)} of 1 point`, tone: styles.pillAmber }
-        : { text: 'No point', tone: styles.pillRed };
+    ? cost > 0.005 ? { text: lostText(cost), tone: styles.pillAmber } : { text: 'No problem', tone: styles.pillGreen }
+    : credit >= 1 ? { text: 'No points lost', tone: styles.pillGreen }
+      : { text: cost > 0.005 ? lostText(cost) : 'Points lost', tone: styles.pillAmber };
   return (
     <View style={styles.pairRow}>
       <View style={styles.flex1}>
@@ -66,11 +62,10 @@ export const AreaExplainer: React.FC<Props> = ({ name, label, description, color
   const n = entry.flow?.items ?? 0;
   const g = entry.cross?.items ?? 0;
   const farPairs = entry.cross?.pairs ?? g;
-  const earned = entry.points?.earned ?? ((entry.flow?.credit ?? 0) + (entry.cross?.credit ?? 0));
   const total = entry.points?.total ?? (n + g);
-  const current = pointsOverChecks(entry);
-  const missingLink = name === 'logical_support' && (entry.deductions ?? []).some((d) => d.severity === 'Missing link');
+  const missingLink = (entry.deductions ?? []).some((d) => d.severity === 'Missing link');
   const formula = areaFormula(entry);
+  const older = !fixed && !pointsOverChecks(entry);
 
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
@@ -80,7 +75,7 @@ export const AreaExplainer: React.FC<Props> = ({ name, label, description, color
             <View style={styles.flex1}>
               <View style={styles.titleRow}>
                 <View style={[styles.dot, { backgroundColor: color }]} />
-                <Text style={styles.title}>{`${label}: ${score === null ? 'n/a' : fmt(score)}%`}</Text>
+                <Text style={styles.title}>{`${label}: ${score === null ? 'n/a' : wholePercent(score)}%`}</Text>
               </View>
               <Text style={styles.what}><Text style={styles.whatBold}>What it checks:</Text>{` ${description}`}</Text>
             </View>
@@ -94,13 +89,13 @@ export const AreaExplainer: React.FC<Props> = ({ name, label, description, color
               <Text style={styles.boxTitle}>Where this score comes from</Text>
               <Text style={styles.line}>
                 <Text style={styles.strong}>{n}</Text>
-                {` ${n === 1 ? 'pair' : 'pairs'} of parts next to each other `}
-                <Text style={styles.muted}>(each part and the one after it)</Text>
+                {` ${n === 1 ? 'Neighbor Pair' : 'Neighbor Pairs'} `}
+                <Text style={styles.muted}>(each part with the one right after it)</Text>
               </Text>
               <Text style={styles.line}>
                 <Text style={styles.strong}>{g}</Text>
-                {` ${g === 1 ? 'check' : 'checks'} of parts that must agree `}
-                <Text style={styles.muted}>{farPairs > g ? `(${farPairs} pairs; pairs with the same two roles count once)` : '(such as Objectives and Conclusion)'}</Text>
+                {` ${g === 1 ? 'check' : 'checks'} of Objective and Cross-Section Pairs `}
+                <Text style={styles.muted}>{farPairs > g ? `(${farPairs} pairs; pairs of the same two kinds of part count once)` : '(such as your objective and the Conclusion)'}</Text>
               </Text>
               {skipped.length > 0 && (
                 <Text style={styles.muted}>
@@ -118,27 +113,23 @@ export const AreaExplainer: React.FC<Props> = ({ name, label, description, color
                 </Text>
               ) : (
                 <Text style={styles.line}>
-                  {'Each check can earn '}
-                  <Text style={styles.strong}>1 point</Text>
-                  {': 1 if the parts agree, 0.5 for a small difference, 0.25 for a mismatch, 0 for a serious one. A missing link is only a writing tip and keeps its point.'}
+                  {'The area has '}
+                  <Text style={styles.strong}>100 points</Text>
+                  {`, shared equally by its ${total} ${total === 1 ? 'check' : 'checks'}`}
+                  {total > 1 ? ` (about ${Math.round(100 / total)} each)` : ''}
+                  {'. A check loses nothing when the parts agree, half its share for a small difference, three quarters for a mismatch and all of it for a serious one. Two neighbouring parts the model rates below 50% in this area are weakly connected and lose most of their share.'}
                 </Text>
               )}
 
-              {fixed && formula && <Text style={styles.formula}>{formula}</Text>}
-              {!fixed && current && <Text style={styles.formula}>{`${fmt(earned)} of ${total} points = ${score === null ? 'n/a' : fmt(score)}%`}</Text>}
-              {!fixed && !current && formula && (
-                <>
-                  <Text style={styles.formula}>{formula}</Text>
-                  <Text style={styles.muted}>Older report: the two kinds of checks counted for half each.</Text>
-                </>
-              )}
+              {formula && <Text style={styles.formula}>{formula}</Text>}
+              {older && <Text style={styles.muted}>Older report: the two kinds of checks counted for half each.</Text>}
               <View style={styles.bar} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: score ?? 0 }}>
                 <View style={[styles.barFill, { width: `${score ?? 0}%`, backgroundColor: color }]} />
               </View>
               {!!entry.estimated && (
                 <Text style={styles.estimated}>
                   {`${entry.estimated} ${entry.estimated === 1 ? 'pair is' : 'pairs are'} estimated. `}
-                  {`The AI review of ${entry.estimated === 1 ? 'this pair' : 'these pairs'} did not finish, so ${entry.estimated === 1 ? 'its' : 'their'} points come from the model's rating alone. This is not a problem in your paper. Scan again later for a full check. ${entry.estimated === 1 ? 'The pair is' : 'The pairs are'} marked "estimated" in the list below.`}
+                  {`The AI review of ${entry.estimated === 1 ? 'this pair' : 'these pairs'} did not finish (it took too long, or the daily AI limit was reached), so ${entry.estimated === 1 ? 'its' : 'their'} points come from the model's rating alone. This is not a problem in your paper. Scan again later for a full check. ${entry.estimated === 1 ? 'The pair is' : 'The pairs are'} marked "estimated" in the list below.`}
                 </Text>
               )}
             </View>
@@ -154,17 +145,17 @@ export const AreaExplainer: React.FC<Props> = ({ name, label, description, color
                   </View>
                 )}
                 {lost.length === 0 && (
-                  <Text style={styles.okBox}>{fixed ? 'No problem was found in this area.' : 'Every check in this area earned its full point.'}</Text>
+                  <Text style={styles.okBox}>{fixed ? 'No problem was found in this area.' : 'No check in this area lost points.'}</Text>
                 )}
                 {counted.length > 0 && (
                   <Text style={styles.muted}>
                     {`All ${counted.length} checks, by kind. Parts far apart that play the same roles (for example the abstract and each results part) count as one check, at the lowest result, so one problem is not counted many times.`}
                   </Text>
                 )}
-                {([['Parts next to each other', flowChecks, 'flow'], ['Parts that must agree', crossChecks, 'cross']] as const).map(([title, list, kind]) => {
+                {([['Neighbor Pairs', flowChecks, 'flow'], ['Objective and Cross-Section Pairs', crossChecks, 'cross']] as const).map(([title, list, kind]) => {
                   if (list.length === 0) return null;
                   const lostHere = list.filter((row) => (row.check.credit ?? 0) < 1).length;
-                  const status = lostHere ? `${lostHere} lost points` : fixed ? 'no problems' : 'all full points';
+                  const status = lostHere ? `${lostHere} lost points` : fixed ? 'no problems' : 'no points lost';
                   return (
                     <View key={kind} style={styles.collapse}>
                       <Pressable
@@ -222,7 +213,6 @@ const styles = StyleSheet.create({
   pill: { overflow: 'hidden', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, fontFamily: fonts.sans[800], fontSize: 11 },
   pillGreen: { backgroundColor: '#ECFDF5', color: '#047857' },
   pillAmber: { backgroundColor: '#FFFBEB', color: '#92400E' },
-  pillRed: { backgroundColor: '#FFF1F2', color: '#BE123C' },
   collapse: { borderRadius: 12, borderWidth: 1, borderColor: '#E3E1FA', paddingHorizontal: 12 },
   collapseHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10 },
   collapseTitle: { flex: 1, fontFamily: fonts.sans[800], fontSize: 12.5, color: '#1A0F4B' },
