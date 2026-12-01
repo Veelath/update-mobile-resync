@@ -127,6 +127,7 @@ export const DashboardScreen: React.FC = () => {
         forgetMarker: forgetOpenReport,
         discardScanApi,
         removeScan,
+        openingId: scanId,
       });
       if (reopenId && !scanId) rootNav.navigate('Report', { scanId: reopenId });
     })();

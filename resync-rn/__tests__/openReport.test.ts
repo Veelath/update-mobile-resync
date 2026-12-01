@@ -114,6 +114,14 @@ describe('handleLeftoverReport', () => {
     expect(deps.forgetMarker).toHaveBeenCalledTimes(1);
   });
 
+  it('never deletes the report being opened right now (for example from a notification), as on the website', async () => {
+    const deps = makeDeps({ openingId: 'scan-1', loadMarker: jest.fn<() => Promise<OpenReport | null>>(async () => marker(NOW - QUICK_RETURN_MS * 4)) });
+    await expect(freshHandleLeftover()(deps)).resolves.toBeNull();
+    expect(deps.discardScanApi).not.toHaveBeenCalled();
+    expect(deps.removeScan).not.toHaveBeenCalled();
+    expect(deps.forgetMarker).not.toHaveBeenCalled();
+  });
+
   it('keeps the marker and the phone copy when the server refuses the delete', async () => {
     const deps = makeDeps({
       loadMarker: jest.fn<() => Promise<OpenReport | null>>(async () => marker(NOW - QUICK_RETURN_MS)),

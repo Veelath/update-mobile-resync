@@ -89,6 +89,8 @@ export interface LeftoverDeps {
   forgetMarker: () => Promise<void>;
   discardScanApi: (id: string) => Promise<boolean>;
   removeScan: (id: string) => Promise<unknown>;
+  /** The report being opened right now (for example from a notification): it is never deleted, as on the website. */
+  openingId?: string | null;
 }
 
 let leftoverChecked = false;
@@ -105,6 +107,7 @@ export async function handleLeftoverReport(deps: LeftoverDeps): Promise<string |
     const saved = await deps.loadMarker();
     const decision = decideLeftover(saved, deps.currentUserId, deps.now);
     if (!saved || decision === 'none' || decision === 'other-account') return null;
+    if (deps.openingId && saved.id === deps.openingId) return null;   // the person is opening this report now: keep it
     if (decision === 'reopen') return saved.id;
     if (!(await deps.discardScanApi(saved.id))) return null;
     await deps.removeScan(saved.id);
