@@ -25,7 +25,6 @@ import {
   ALL_CLEAR_LINKS,
   categoryGroups,
   citationPresentation,
-  formatCategoryPercent,
   formatBand,
   lockedSummary,
   sampleFixCards,
@@ -61,6 +60,7 @@ import {
 import { DimensionBreakdown, DimensionName, ScanItem } from '../data/scans';
 import { hasNoScore } from '../data/traceability';
 import { AreaExplainer } from '../components/report/AreaExplainer';
+import { areaValue, percentText } from '../data/areaDecimals';
 import { OverallExplainer } from '../components/report/OverallExplainer';
 import { getAllScans, unlockScan } from '../services/scanRepository';
 import { useCreditBalance } from '../services/credits';
@@ -143,7 +143,7 @@ const CategoryCard: React.FC<{ category: ScoreCategory; open: boolean; onPress?:
         <Text style={styles.catNa}>Not applicable</Text>
       ) : (
         <View style={styles.catScoreRow}>
-          <Text style={styles.catScore}>{formatCategoryPercent(pct)}</Text>
+          <Text style={styles.catScore}>{percentText(pct)}</Text>
           <Text style={styles.catUnit}>%</Text>
         </View>
       )}
@@ -514,9 +514,14 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
     await shareReportPdf({ ...pdfPreview, inDownloads });
   };
   const lockedCount = isLiveScan ? lockedCounts?.recommendations || 0 : RECOMMENDATIONS.length - FREE_RECOMMENDATIONS;
-  const categories = isLiveScan ? liveScoreCategories({ ...scan?.result?.score_breakdown, dimension_breakdown: scan?.result?.dimension_breakdown ?? scan?.result?.score_breakdown?.dimension_breakdown }) : SCORE_CATEGORIES;
+  const liveCategories = isLiveScan ? liveScoreCategories({ ...scan?.result?.score_breakdown, dimension_breakdown: scan?.result?.dimension_breakdown ?? scan?.result?.score_breakdown?.dimension_breakdown }) : SCORE_CATEGORIES;
   // Live reports: each area's own entry (its counts, pairs and points) for the pop-ups
   const liveBreakdown: DimensionBreakdown = (isLiveScan && (scan?.result?.dimension_breakdown ?? scan?.result?.score_breakdown?.dimension_breakdown)) || {};
+  // The cards show each area's exact score with two decimals (the pop-up and the PDF do too); the overall keeps its whole number
+  const categories = liveCategories.map((c) => {
+    const entry = isLiveScan ? liveBreakdown[c.id] : undefined;
+    return entry && typeof entry.score === 'number' && typeof entry.exact === 'number' ? { ...c, percent: areaValue(entry) } : c;
+  });
   const noScore = isLiveScan && !!scan?.result && hasNoScore(scan.result, liveBreakdown);
   const explainArea = explain?.kind === 'area' ? categories.find((c) => c.id === explain.name) : undefined;
   const explainEntry = explain?.kind === 'area' ? liveBreakdown[explain.name] : undefined;

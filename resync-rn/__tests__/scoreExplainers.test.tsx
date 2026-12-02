@@ -69,7 +69,7 @@ describe('area pop-up on the high fixture (fixed cost)', () => {
     const countLines = () => texts(tree).filter((t) => t === 'Abstract ↔ Conclusion').length;
     const before = countLines();
     const header = tree.root.findAll((node) => typeof node.props.onPress === 'function' && node.props.accessibilityState?.expanded === false
-      && textOf(node.props.children).includes('Objective and Cross-Section Pairs'))[0];
+      && textOf(node.props.children).includes('Cross-Section Pairs'))[0];
     expect(header).toBeDefined();
     act(() => header.props.onPress());
     expect(countLines()).toBeGreaterThan(before);
@@ -88,40 +88,41 @@ describe('area pop-up on a points-over-checks report', () => {
   it('shows earned of total points = score', () => {
     const entry = { ...(paper11$.dimension_breakdown as DimensionBreakdown).operational_alignment, basis: 'points_over_checks' as const };
     const tree = render(area(paper11$, 'operational_alignment', entry));
-    expect(has(tree, '100 − 30 points lost = 70%')).toBe(true);
-    expect(has(tree, 'The area has 100 points, shared equally by its 13 checks (about 8 each).')).toBe(true);
+    // each check earns 1.0, 0.5, 0.25 or 0.0 (a weak link: the nearest of 0.5, 0.25 and 0.0 to its rating, from scoring-2026-12-02.4)
+    expect(has(tree, 'The area is worth 13 points: each of its 13 checks earns up to 1 point.')).toBe(true);
+    expect(has(tree, '1.0 = Perfect')).toBe(true);
+    expect(has(tree, '0.5 = Minor')).toBe(true);
+    expect(has(tree, '0.25 = Moderate')).toBe(true);
+    expect(has(tree, '0.0 = Critical')).toBe(true);
+    expect(has(tree, '12 × 1.0 + 0.0 = 12 of 13 points = 70%')).toBe(true);
   });
 });
 
 describe('area pop-up on the 2026-12-01 high fixture (points over checks)', () => {
-  const NO_DECIMALS = /\d\.\d/;
-  const versionNote = scoringVersionNote(high1201$).text;
-  const noDecimals = (tree: renderer.ReactTestRenderer) => texts(tree).filter((t) => t !== versionNote).every((t) => !NO_DECIMALS.test(t));
-
-  it('Evidence Consistency: 92%, 100 − 8 points lost, the Moderate abstract-conclusion pair at −8 points', () => {
+  it('Evidence Consistency: 91.67%, 8 × 1.0 + 0.25 = 8.25 of 9 points, the Moderate abstract-conclusion pair earned 0.25', () => {
     const tree = render(area(high1201$, 'evidence_consistency'));
-    expect(has(tree, 'Evidence Consistency: 92%')).toBe(true);
-    expect(has(tree, '100 − 8 points lost = 92%')).toBe(true);
+    expect(has(tree, 'Evidence Consistency: 91.67%')).toBe(true);
+    expect(has(tree, '8 × 1.0 + 0.25 = 8.25 of 9 points = 91.67%')).toBe(true);
     expect(has(tree, 'Where points were lost (1)')).toBe(true);
     expect(has(tree, 'Abstract ↔ Conclusion')).toBe(true);
-    expect(texts(tree)).toContain('−8 points');
-    expect(has(tree, 'The area has 100 points, shared equally by its 9 checks (about 11 each). A check loses nothing when the parts agree, half its share for a small difference, three quarters for a mismatch and all of it for a serious one. Two neighbouring parts the model rates below 50% in this area are weakly connected and lose most of their share.')).toBe(true);
-    expect(noDecimals(tree)).toBe(true);
+    expect(texts(tree)).toContain('0.25 of 1.0');
+    expect(has(tree, 'The area is worth 9 points: each of its 9 checks earns up to 1 point.')).toBe(true);
   });
 
-  it('Context Alignment: the weak-link loss of the conclusion and recommendations, −3 points', () => {
+  it('Context Alignment: 96.63%, the weak link of the conclusion and recommendations earned 0.43 of 1.0', () => {
     const tree = render(area(high1201$, 'context_alignment'));
-    expect(has(tree, '100 − 3 points lost = 97%')).toBe(true);
+    expect(has(tree, 'Context Alignment: 96.63%')).toBe(true);
+    expect(has(tree, '16 × 1.0 + 0.43 = 16.43 of 17 points = 96.63%')).toBe(true);
     expect(has(tree, 'Where points were lost (1)')).toBe(true);
-    expect(has(tree, 'Weak link: the model rated the two parts below 50% in this area, and nothing joins them')).toBe(true);
-    expect(texts(tree)).toContain('−3 points');
-    expect(noDecimals(tree)).toBe(true);
+    // the grey description under a pair is gone: a pair shows its name and what it earned
+    expect(has(tree, 'Weak link: the model rated the two parts below 50% in this area, and nothing joins them')).toBe(false);
+    expect(texts(tree)).toContain('0.43 of 1.0');
   });
 
-  it('the two lists are titled Neighbor Pairs and Objective and Cross-Section Pairs', () => {
+  it('the two lists are titled Neighbor Pairs and Cross-Section Pairs', () => {
     const tree = render(area(high1201$, 'evidence_consistency'));
     expect(has(tree, 'Neighbor Pairs (4)')).toBe(true);
-    expect(has(tree, 'Objective and Cross-Section Pairs (5)')).toBe(true);
+    expect(has(tree, 'Cross-Section Pairs (5)')).toBe(true);
   });
 });
 

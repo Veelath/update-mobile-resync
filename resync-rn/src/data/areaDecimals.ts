@@ -1,0 +1,74 @@
+// The four area cards (the cards, their pop-up and the PDF) show the exact score with two decimals and the formula it came from, like the website.
+// The backend sends both: `score` as a whole number and `exact` with two decimals, and every credit a check earned in `failures`.
+// Nothing here changes a number; it only chooses which saved number to print. The overall score keeps its whole number.
+import type { DimensionEntry } from './scans';
+
+type AreaEntry = DimensionEntry;
+
+/** At most two decimals, without trailing zeros: 98.08, 95, 87.5. */
+export const trim2 = (value: number) => String(Number(value.toFixed(2)));
+
+/** An area percentage with decimals. An area that lost any point never reads 100. */
+export const percentText = (value: number) => {
+  const text = trim2(value);
+  return Number(text) >= 100 && value < 100 ? '99.99' : text;
+};
+
+/** The area's exact score: the saved two-decimal value, else the saved score (older reports). */
+export const areaValue = (entry: AreaEntry): number => (typeof entry.exact === 'number' ? entry.exact : (entry.score as number));
+
+/** The area score as printed on the card. */
+export const areaPercent = (entry: AreaEntry): string => percentText(areaValue(entry));
+
+/** "-1.92 points", "-5 points", "-1 point". */
+export const lostPoints2 = (value: number) => `\u2212${trim2(value)} ${Number(trim2(value)) === 1 ? 'point' : 'points'}`;
+
+/** From this scoring version a weak link, an unfinished AI review and an unconfirmed subject earn the nearest of 0.5, 0.25 and 0.0 to the model's rating. */
+export const FOUR_CREDITS_FROM = 'scoring-2026-12-02.4';
+export const snapsWeakLinks = (version?: string | null) => !!version && version >= FOUR_CREDITS_FROM;
+export const weakLinkRule = (version?: string | null) => snapsWeakLinks(version)
+  ? "Two neighbouring parts the model rates below 50% in this area are weakly connected: that check earns 0.5, 0.25 or 0.0, whichever is nearest to the model's rating."
+  : "Two neighbouring parts the model rates below 50% in this area are weakly connected: that check earns the model's rating instead, at most 0.5.";
+
+/** The area's calculation with decimals: "100 - 1.92 (Minor) - 4.17 (Weak link) = 93.91%". Null for reports scored the old way. */
+export function decimalFormula(entry: AreaEntry): string | null {
+  if (typeof entry.score !== 'number') return null;
+  if (entry.basis !== 'points_over_checks' && entry.basis !== 'fixed_cost') return null;
+  const value = areaValue(entry);
+  const deductions = entry.deductions ?? [];
+  const costs = deductions.map((item) => `${trim2(item.points)} (${item.severity})`);
+  const named = deductions.reduce((sum, item) => sum + item.points, 0);
+  const estimated = entry.basis === 'fixed_cost' ? Math.max(0, (entry.penalty ?? 0) - named) : Math.max(0, 100 - value - named);
+  if (estimated > 0.005) costs.push(`${trim2(estimated)} (estimated)`);
+  return `100 \u2212 ${costs.length ? costs.join(' \u2212 ') : '0'} = ${areaPercent(entry)}%`;
+}
+
+/** What one check earned, as the rules name it: 1.0 (perfect), 0.5 (Minor), 0.25 (Moderate), 0.0 (Critical), or a weak link's rating. */
+export const fmtCredit = (value: number) => (value >= 1 ? '1.0' : value <= 0 ? '0.0' : Math.abs(value - 0.5) < 0.005 ? '0.5' : value.toFixed(2));
+
+/** The actual scoring formula, with the report's own numbers: every check earns up to 1 point, the area is the points earned out of the
+ *  checks counted. "22 x 1.0 + 2 x 0.5 + 0.37 = 23.37 of 25 points = 93.48%". Null for reports that did not save each check's credit. */
+export function creditFormula(entry: AreaEntry): string | null {
+  const points = entry.points;
+  const failures = entry.failures;
+  if (entry.basis !== 'points_over_checks' || !points || !failures || typeof entry.score !== 'number') return null;
+  if (failures.some((item) => typeof item.credit !== 'number') || points.perfect + failures.length !== points.total || !points.total) return null;
+  const credits = failures.map((item) => item.credit as number).sort((a, b) => b - a);
+  const partial = credits.reduce((sum, credit) => sum + credit, 0);
+  const earned = points.perfect + partial;
+  const groups = new Map<string, number>();
+  for (const credit of credits) groups.set(fmtCredit(credit), (groups.get(fmtCredit(credit)) ?? 0) + 1);
+  const terms: string[] = points.perfect > 0 ? [`${points.perfect} \u00d7 1.0`] : [];
+  if (groups.size > 4) terms.push(`${credits.length} partial credits (${trim2(partial)})`);
+  else groups.forEach((count, credit) => terms.push(count > 1 ? `${count} \u00d7 ${credit}` : credit));
+  return `${terms.join(' + ')} = ${trim2(earned)} of ${points.total} points = ${areaPercent(entry)}%`;
+}
+
+/** The same formula for a narrow place (the PDF card holds two short lines): when it is too long it says the total instead of each cost. */
+export function compactFormula(entry: AreaEntry): string | null {
+  const credit = creditFormula(entry);
+  if (credit !== null && credit.length <= 90) return credit;
+  const full = decimalFormula(entry);
+  if (full === null || full.length <= 90) return full;
+  return `100 \u2212 ${trim2(100 - areaValue(entry))} points lost = ${areaPercent(entry)}%`;
+}

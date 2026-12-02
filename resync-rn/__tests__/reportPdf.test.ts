@@ -99,24 +99,24 @@ describe('report PDF', () => {
     expect(pdf).toContain('Traceability appendix');
   });
 
-  it('explains a current report the way the website does, in whole numbers, with points lost', () => {
+  it('explains a current report the way the website does, with the credits and decimals', () => {
     const pdf = readable(buildReportPdf(current as any, 'High', []).output());
-    expect(pdf).toContain('Each of the four areas has 100 points');
+    expect(pdf).toContain('Every check earns up to 1 point: 1.0 = Perfect, 0.5 = Minor, 0.25 = Moderate, 0.0 = Critical');
     expect(pdf).toContain('Neighbor Pairs');
-    expect(pdf).toContain('100 - 8 points lost = 92%');
+    expect(pdf).toContain('91.67%');
     expect(pdf).toContain('Capped from 96%');
     expect(pdf).toContain('Points lost: P');
-    expect(pdf).toContain('-8 points');
+    expect(pdf).toContain('-8.33 points');
     expect(pdf).not.toContain('Minor contradiction 0.5');
     expect(pdf).not.toContain('(0.5 of the point)');
     expect(pdf).not.toContain('Each area starts at 100');
-    expect(pdf).not.toMatch(/\d+\.\d+%/);
+    expect(pdf).not.toContain('Each of the four areas has 100 points');
   });
 
   it('builds the locked current report and says it is a preview', () => {
     const pdf = readable(buildReportPdf(currentLocked as any, 'High', [], true).output());
     expect(pdf).toContain('preview');
-    expect(pdf).toContain('Each of the four areas has 100 points');
+    expect(pdf).toContain('Every check earns up to 1 point');
   });
 
   it('puts the pages of a current report in the website order', () => {

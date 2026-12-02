@@ -1071,7 +1071,7 @@ export const UploadScreen: React.FC = () => {
                   <LineIcon name="docLines" size={22} color={brand.primary} />
                 </View>
                 <View style={styles.flex1}>
-                  <Text style={styles.docName}>{doc.name}</Text>
+                  <Text style={styles.docName} numberOfLines={doc.source === 'gdocs' ? 1 : undefined} ellipsizeMode="tail">{doc.name}</Text>
                   <Text style={styles.docMeta}>{doc.meta}</Text>
                 </View>
               </View>

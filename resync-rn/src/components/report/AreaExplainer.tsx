@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { BackendScanResult, DimensionEntry, DimensionName, ManuscriptFlowPair, TraceCheck } from '../../data/scans';
 import { sectionDisplayName } from '../../data/report';
-import { RULE_LABELS, areaFormula, fixedCost, lostText, pointsOverChecks, wholePercent } from '../../data/traceability';
+import { areaFormula, fixedCost, pointsOverChecks } from '../../data/traceability';
+import { areaPercent, areaValue, creditFormula, decimalFormula, fmtCredit, lostPoints2, trim2, weakLinkRule } from '../../data/areaDecimals';
 import { fonts } from '../../theme/colors';
 import { brand } from '../../theme/brand';
 
@@ -14,14 +15,12 @@ function PairLine({ pair, check, kind, nameOf, alsoCovers, fixed }: { pair: Manu
   const credit = check.credit ?? 0;
   const cost = check.category_points_lost ?? 0;
   const result = fixed
-    ? cost > 0.005 ? { text: lostText(cost), tone: styles.pillAmber } : { text: 'No problem', tone: styles.pillGreen }
-    : credit >= 1 ? { text: 'No points lost', tone: styles.pillGreen }
-      : { text: cost > 0.005 ? lostText(cost) : 'Points lost', tone: styles.pillAmber };
+    ? cost > 0.005 ? { text: lostPoints2(cost), tone: styles.pillAmber } : { text: 'No problem', tone: styles.pillGreen }
+    : { text: `${fmtCredit(credit)} of 1.0`, tone: credit >= 1 ? styles.pillGreen : styles.pillAmber };
   return (
     <View style={styles.pairRow}>
       <View style={styles.flex1}>
         <Text style={styles.pairNames}>{`${nameOf(pair.section_a)} ${kind === 'cross' ? '↔' : '→'} ${nameOf(pair.section_b)}`}</Text>
-        {credit < 1 && <Text style={styles.pairRule}>{RULE_LABELS[check.rule] ?? check.rule}</Text>}
         {alsoCovers.length > 0 && <Text style={styles.pairAlso}>{`Also stands for ${alsoCovers.length} similar ${alsoCovers.length === 1 ? 'pair' : 'pairs'}`}</Text>}
       </View>
       <Text style={[styles.pill, result.tone]}>{result.text}</Text>
@@ -64,8 +63,9 @@ export const AreaExplainer: React.FC<Props> = ({ name, label, description, color
   const farPairs = entry.cross?.pairs ?? g;
   const total = entry.points?.total ?? (n + g);
   const missingLink = (entry.deductions ?? []).some((d) => d.severity === 'Missing link');
-  const formula = areaFormula(entry);
-  const older = !fixed && !pointsOverChecks(entry);
+  const current = pointsOverChecks(entry);
+  const formula = (current ? creditFormula(entry) : null) ?? decimalFormula(entry) ?? areaFormula(entry);
+  const older = !fixed && !current;
 
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
@@ -75,7 +75,7 @@ export const AreaExplainer: React.FC<Props> = ({ name, label, description, color
             <View style={styles.flex1}>
               <View style={styles.titleRow}>
                 <View style={[styles.dot, { backgroundColor: color }]} />
-                <Text style={styles.title}>{`${label}: ${score === null ? 'n/a' : wholePercent(score)}%`}</Text>
+                <Text style={styles.title}>{`${label}: ${score === null ? 'n/a' : areaPercent(entry)}%`}</Text>
               </View>
               <Text style={styles.what}><Text style={styles.whatBold}>What it checks:</Text>{` ${description}`}</Text>
             </View>
@@ -94,7 +94,7 @@ export const AreaExplainer: React.FC<Props> = ({ name, label, description, color
               </Text>
               <Text style={styles.line}>
                 <Text style={styles.strong}>{g}</Text>
-                {` ${g === 1 ? 'check' : 'checks'} of Objective and Cross-Section Pairs `}
+                {` ${g === 1 ? 'check' : 'checks'} of Cross-Section Pairs `}
                 <Text style={styles.muted}>{farPairs > g ? `(${farPairs} pairs; pairs of the same two kinds of part count once)` : '(such as your objective and the Conclusion)'}</Text>
               </Text>
               {skipped.length > 0 && (
@@ -111,12 +111,29 @@ export const AreaExplainer: React.FC<Props> = ({ name, label, description, color
                   <Text style={styles.strong}>Critical −30, Moderate −15, Minor −5</Text>
                   {missingLink ? '. A missing link between two neighbouring parts costs −3 (at most 3 are charged).' : '.'}
                 </Text>
+              ) : current ? (
+                <View style={styles.rule}>
+                  <Text style={styles.line}>
+                    {'The area is worth '}
+                    <Text style={styles.strong}>{`${total} ${total === 1 ? 'point' : 'points'}`}</Text>
+                    {`: each of its ${total} ${total === 1 ? 'check' : 'checks'} earns up to 1 point.`}
+                  </Text>
+                  <View style={styles.legend}>
+                    {([['1.0', 'Perfect'], ['0.5', 'Minor'], ['0.25', 'Moderate'], ['0.0', 'Critical']] as const).map(([value, word]) => (
+                      <Text key={value} style={styles.legendItem}>
+                        <Text style={styles.strong}>{value}</Text>
+                        {` = ${word}`}
+                      </Text>
+                    ))}
+                  </View>
+                  <Text style={styles.line}>{weakLinkRule(result.scoring?.scoring_version)}</Text>
+                </View>
               ) : (
                 <Text style={styles.line}>
                   {'The area has '}
                   <Text style={styles.strong}>100 points</Text>
                   {`, shared equally by its ${total} ${total === 1 ? 'check' : 'checks'}`}
-                  {total > 1 ? ` (about ${Math.round(100 / total)} each)` : ''}
+                  {total > 1 ? ` (about ${trim2(100 / total)} each)` : ''}
                   {'. A check loses nothing when the parts agree, half its share for a small difference, three quarters for a mismatch and all of it for a serious one. Two neighbouring parts the model rates below 50% in this area are weakly connected and lose most of their share.'}
                 </Text>
               )}
@@ -124,7 +141,7 @@ export const AreaExplainer: React.FC<Props> = ({ name, label, description, color
               {formula && <Text style={styles.formula}>{formula}</Text>}
               {older && <Text style={styles.muted}>Older report: the two kinds of checks counted for half each.</Text>}
               <View style={styles.bar} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: score ?? 0 }}>
-                <View style={[styles.barFill, { width: `${score ?? 0}%`, backgroundColor: color }]} />
+                <View style={[styles.barFill, { width: `${score === null ? 0 : areaValue(entry)}%`, backgroundColor: color }]} />
               </View>
               {!!entry.estimated && (
                 <Text style={styles.estimated}>
@@ -152,10 +169,10 @@ export const AreaExplainer: React.FC<Props> = ({ name, label, description, color
                     {`All ${counted.length} checks, by kind. Parts far apart that play the same roles (for example the abstract and each results part) count as one check, at the lowest result, so one problem is not counted many times.`}
                   </Text>
                 )}
-                {([['Neighbor Pairs', flowChecks, 'flow'], ['Objective and Cross-Section Pairs', crossChecks, 'cross']] as const).map(([title, list, kind]) => {
+                {([['Neighbor Pairs', flowChecks, 'flow'], ['Cross-Section Pairs', crossChecks, 'cross']] as const).map(([title, list, kind]) => {
                   if (list.length === 0) return null;
                   const lostHere = list.filter((row) => (row.check.credit ?? 0) < 1).length;
-                  const status = lostHere ? `${lostHere} lost points` : fixed ? 'no problems' : 'no points lost';
+                  const status = lostHere ? `${lostHere} ${lostHere === 1 ? 'pair' : 'pairs'} lost points` : fixed ? 'no problems' : 'no points lost';
                   return (
                     <View key={kind} style={styles.collapse}>
                       <Pressable
@@ -200,6 +217,9 @@ const styles = StyleSheet.create({
   line: { fontFamily: fonts.sans[400], fontSize: 13, lineHeight: 19, color: brand.ink },
   strong: { fontFamily: fonts.sans[800], color: '#1A0F4B' },
   muted: { fontFamily: fonts.sans[400], fontSize: 12, lineHeight: 17, color: '#6B6890' },
+  rule: { gap: 6 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 2 },
+  legendItem: { width: '50%', fontFamily: fonts.sans[400], fontSize: 13, lineHeight: 19, color: brand.ink },
   formula: { marginTop: 4, fontFamily: fonts.sans[800], fontSize: 15, color: '#1A0F4B' },
   bar: { marginTop: 6, height: 10, borderRadius: 5, backgroundColor: '#E6E5EE', overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 5 },
@@ -208,7 +228,6 @@ const styles = StyleSheet.create({
   okBox: { borderRadius: 10, backgroundColor: '#ECFDF5', padding: 10, fontFamily: fonts.sans[700], fontSize: 12.5, color: '#065F46' },
   pairRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#EEEDFB' },
   pairNames: { fontFamily: fonts.sans[800], fontSize: 12.5, color: '#1A0F4B' },
-  pairRule: { marginTop: 2, fontFamily: fonts.sans[400], fontSize: 11.5, color: '#6B6890' },
   pairAlso: { marginTop: 2, fontFamily: fonts.sans[400], fontSize: 11.5, color: '#8A87A8' },
   pill: { overflow: 'hidden', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, fontFamily: fonts.sans[800], fontSize: 11 },
   pillGreen: { backgroundColor: '#ECFDF5', color: '#047857' },
