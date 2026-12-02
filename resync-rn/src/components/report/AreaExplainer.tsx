@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import type { BackendScanResult, DimensionEntry, DimensionName, ManuscriptFlowPair, TraceCheck } from '../../data/scans';
 import { sectionDisplayName } from '../../data/report';
 import { areaFormula, fixedCost, pointsOverChecks } from '../../data/traceability';
-import { areaPercent, areaValue, creditFormula, decimalFormula, fmtCredit, lostPoints2, trim2, weakLinkRule } from '../../data/areaDecimals';
+import { areaPercent, areaValue, creditFormula, decimalFormula, fmtCredit, lostPoints2, lostReason, trim2, weakLinkRule } from '../../data/areaDecimals';
 import { fonts } from '../../theme/colors';
 import { brand } from '../../theme/brand';
 
@@ -21,6 +21,7 @@ function PairLine({ pair, check, kind, nameOf, alsoCovers, fixed }: { pair: Manu
     <View style={styles.pairRow}>
       <View style={styles.flex1}>
         <Text style={styles.pairNames}>{`${nameOf(pair.section_a)} ${kind === 'cross' ? '↔' : '→'} ${nameOf(pair.section_b)}`}</Text>
+        {!fixed && lostReason(check) ? <Text style={styles.pairRule}>{lostReason(check)}</Text> : null}
         {alsoCovers.length > 0 && <Text style={styles.pairAlso}>{`Also stands for ${alsoCovers.length} similar ${alsoCovers.length === 1 ? 'pair' : 'pairs'}`}</Text>}
       </View>
       <Text style={[styles.pill, result.tone]}>{result.text}</Text>
@@ -228,6 +229,7 @@ const styles = StyleSheet.create({
   okBox: { borderRadius: 10, backgroundColor: '#ECFDF5', padding: 10, fontFamily: fonts.sans[700], fontSize: 12.5, color: '#065F46' },
   pairRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#EEEDFB' },
   pairNames: { fontFamily: fonts.sans[800], fontSize: 12.5, color: '#1A0F4B' },
+  pairRule: { marginTop: 2, fontFamily: fonts.sans[400], fontSize: 11.5, lineHeight: 16, color: '#6B6890' },
   pairAlso: { marginTop: 2, fontFamily: fonts.sans[400], fontSize: 11.5, color: '#8A87A8' },
   pill: { overflow: 'hidden', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, fontFamily: fonts.sans[800], fontSize: 11 },
   pillGreen: { backgroundColor: '#ECFDF5', color: '#047857' },

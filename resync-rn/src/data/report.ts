@@ -1,5 +1,6 @@
 import type { BackendScanResult, CheckCount, DimensionEntry, DimensionFailure, ManuscriptFlowPair } from './scans';
-import { lostText, missingLinkPoints, weakAreas, wholePercent } from './traceability';
+import { lostText, missingLinkPoints, weakAreas, weakReasons, wholePercent } from './traceability';
+import { weakReasonText } from './areaDecimals';
 import { quotesTable, tableTexts } from '../services/tableContent';
 
 export interface Finding {
@@ -621,6 +622,8 @@ export interface FixCard {
   why: string;
   /** Where the findings came from, as the card shows it. */
   foundBy?: string;
+  /** A weak-link card: why each area lost points for this pair, with the model's rating in each. */
+  weakWhy?: string;
   items: FixItem[];
   /** A missing link with no sentence: the two parts as shown (a, b) and as the manuscript names them (sectionA, sectionB). */
   missingLink?: { a: string; b: string; sectionA: string; sectionB: string };
@@ -698,6 +701,11 @@ const problemOf = (pair: ManuscriptFlowPair): string => {
   const finding = explanation?.highlighted_inconsistencies?.find((item) => item.what);
   const text = graded && finding ? finding.why || finding.what : explanation?.link_summary || finding?.what;
   return text ? plainText(text).split(/(?<=[.!?])\s+/)[0] : CONNECTION_DEFAULT;
+};
+
+const weakWhyOf = (pair: ManuscriptFlowPair): string | undefined => {
+  const reasons = weakReasons(pair);
+  return reasons.length ? weakReasonText(reasons) : undefined;
 };
 
 const missingLinkWhy = (a: string, b: string) => `${b} comes right after ${a}, but nothing tells the reader how one leads to the other, so the move between them feels sudden.`;
@@ -778,6 +786,7 @@ const buildFix = (result?: BackendScanResult) => {
             : problemOf(pair),
           // The website shows no "Found by" on a linking-sentence card.
           foundBy: suggestion ? undefined : foundByText(items.map((item) => item.foundBy).find(Boolean)),
+          weakWhy: suggestion ? weakWhyOf(pair) : undefined,
           items,
         },
       });
@@ -786,7 +795,7 @@ const buildFix = (result?: BackendScanResult) => {
       const a = name(pair.section_a), b = name(pair.section_b);
       links.push({
         at: manuscriptPosition(pair, [], sections),
-        card: { pairOrder: pair.order, level: 'Suggestion', tag: linkTag(pair), title: cardHeading(a, b, true), why: missingLinkWhy(a, b), items: [],
+        card: { pairOrder: pair.order, level: 'Suggestion', tag: linkTag(pair), title: cardHeading(a, b, true), why: missingLinkWhy(a, b), weakWhy: weakWhyOf(pair), items: [],
           missingLink: { a, b, sectionA: pair.section_a, sectionB: pair.section_b } },
       });
     }

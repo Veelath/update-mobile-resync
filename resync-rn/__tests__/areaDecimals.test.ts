@@ -1,6 +1,6 @@
 // The four area cards print the exact two-decimal score and the formula it came from, from the numbers the report saved (like the website).
 import { describe, expect, it } from '@jest/globals';
-import { areaPercent, areaValue, compactFormula, creditFormula, decimalFormula, fmtCredit, lostPoints2, percentText, snapsWeakLinks, trim2, weakLinkRule } from '../src/data/areaDecimals';
+import { areaPercent, areaValue, compactFormula, creditFormula, decimalFormula, fmtCredit, lostPoints2, lostReason, percentText, snapsWeakLinks, trim2, weakLinkRule, weakReasonText } from '../src/data/areaDecimals';
 
 const entry = (fields: Record<string, unknown>) => ({ penalty: 0, ...fields }) as never;
 
@@ -70,6 +70,15 @@ describe('area decimals', () => {
     expect(lostPoints2(5)).toBe('−5 points');
     expect(lostPoints2(1)).toBe('−1 point');
     expect(trim2(0.1 + 0.2)).toBe('0.3');
+  });
+
+  it('each pair in an area pop-up says why that check earned less than 1.0, in that area', () => {
+    expect(lostReason({ rule: 'loose_link', credit: 0.25, rating: 0.38 })).toBe('The model rated these two parts 38% in this area, below 50%, so this check earns 0.25.');
+    expect(lostReason({ rule: 'contradiction', credit: 0.5, severity: 'Minor' })).toBe('The AI quoted a Minor problem between them in this area, so this check earns 0.5.');
+    expect(lostReason({ rule: 'ai_failed', credit: 0.5, rating: 0.44 })).toBe('The AI review did not finish; the model rated these two parts 44% in this area, so this check earns 0.5.');
+    expect(lostReason({ rule: 'pass_reviewed', credit: 1 })).toBeNull();
+    expect(weakReasonText([{ label: 'Context Alignment', rating: 0.38, credit: 0.25 }, { label: 'Logical Support', rating: 0.41, credit: 0.5 }]))
+      .toBe('the model rated these two parts below 50% in Context Alignment (38%, earns 0.25) and Logical Support (41%, earns 0.5), so each of those areas lost points for this pair.');
   });
 
   it('a weak link reads as 0.5, 0.25 or 0.0 only from the scoring version that does it', () => {

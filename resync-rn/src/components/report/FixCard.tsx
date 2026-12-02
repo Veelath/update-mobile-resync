@@ -28,6 +28,11 @@ export const FixCard: React.FC<{
       </Text>
       <Text style={styles.title}>{card.title}</Text>
       <Text style={styles.why}>{card.why}</Text>
+      {card.weakWhy ? (
+        <Text style={styles.foundBy}>
+          <Text style={styles.foundByLabel}>Why points were lost:</Text> {card.weakWhy}
+        </Text>
+      ) : null}
       {card.foundBy ? (
         <Text style={styles.foundBy}>
           <Text style={styles.foundByLabel}>Found by:</Text> {card.foundBy}

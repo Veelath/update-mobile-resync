@@ -188,6 +188,15 @@ describe('fixCards', () => {
     });
   });
 
+  it('a weak-link card says why each area lost points, with the model rating in each area', () => {
+    const noAdvice = { ...current, recommendations: (current.recommendations ?? []).filter((rec) => rec.pair_order !== 27) };
+    const [card] = fixCards(noAdvice);
+    expect(card.pairOrder).toBe(27);
+    expect(card.weakWhy).toMatch(/^the model rated these two parts below 50% in Context Alignment \(\d+%, earns [\d.]+\)/);
+    expect(card.weakWhy).toContain('Logical Support');
+    expect(card.weakWhy).toMatch(/so each of those areas lost points for this pair\.$/);
+  });
+
   it('labels a missing link by the areas whose loose link lost points, and by the points lost when no area is named', () => {
     const pair27 = (current.manuscript_flow ?? []).find((pair) => pair.order === 27)!;
     const checks = pair27.score_trace!.checks;

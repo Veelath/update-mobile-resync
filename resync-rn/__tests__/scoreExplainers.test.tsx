@@ -114,9 +114,11 @@ describe('area pop-up on the 2026-12-01 high fixture (points over checks)', () =
     expect(has(tree, 'Context Alignment: 96.63%')).toBe(true);
     expect(has(tree, '16 × 1.0 + 0.43 = 16.43 of 17 points = 96.63%')).toBe(true);
     expect(has(tree, 'Where points were lost (1)')).toBe(true);
-    // the grey description under a pair is gone: a pair shows its name and what it earned
+    // the long description under a pair is gone; one short reason with this area's rating stays
     expect(has(tree, 'Weak link: the model rated the two parts below 50% in this area, and nothing joins them')).toBe(false);
     expect(texts(tree)).toContain('0.43 of 1.0');
+    // the reason is for this area: the model's rating of these two parts here
+    expect(has(tree, 'The model rated these two parts 43% in this area, below 50%, so this check earns 0.43.')).toBe(true);
   });
 
   it('the two lists are titled Neighbor Pairs and Cross-Section Pairs', () => {
