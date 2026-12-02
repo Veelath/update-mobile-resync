@@ -83,7 +83,7 @@ test('a fixed-cost area of the older fixture keeps its formula', () => {
 });
 
 test('whole numbers: rounded, never 100 for a paper that lost a point, and points lost in words', () => {
-  expect(CURRENT_SCORING_VERSION).toBe('scoring-2026-12-02.4');
+  expect(CURRENT_SCORING_VERSION).toBe('scoring-2026-12-02.5');
   expect(wholePercent(99.6)).toBe('99');
   expect(wholePercent(94.5)).toBe('95');
   expect(wholePercent(100)).toBe('100');
@@ -110,6 +110,7 @@ test('the scoring version note says whether the report is outdated', () => {
   expect(current.outdated).toBe(false);
   expect(current.text).toContain(CURRENT_SCORING_VERSION);
   // a report made before a check earned only 1.0, 0.5, 0.25 or 0.0 is flagged
+  expect(scoringVersionNote({ scoring: { ...high0.scoring!, scoring_version: 'scoring-2026-12-02.4' } }).outdated).toBe(true);
   expect(scoringVersionNote({ scoring: { ...high0.scoring!, scoring_version: 'scoring-2026-12-02.3' } }).outdated).toBe(true);
   // The fixture was made with 12-01.3, so it is now outdated
   expect(scoringVersionNote(high0).outdated).toBe(true);
