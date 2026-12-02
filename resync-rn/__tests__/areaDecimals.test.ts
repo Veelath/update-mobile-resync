@@ -1,6 +1,6 @@
 // The four area cards print the exact two-decimal score and the formula it came from, from the numbers the report saved (like the website).
 import { describe, expect, it } from '@jest/globals';
-import { areaPercent, areaValue, compactFormula, creditFormula, decimalFormula, fmtCredit, lostPoints2, lostReason, percentText, snapsWeakLinks, trim2, weakLinkRule, weakReasonText } from '../src/data/areaDecimals';
+import { areaPercent, areaValue, compactFormula, creditFormula, decimalFormula, fmtCredit, lostPoints2, lostReason, percentText, snapsWeakLinks, trim2, weakLinkRule, areaFixNotes, areaFixTogether } from '../src/data/areaDecimals';
 
 const entry = (fields: Record<string, unknown>) => ({ penalty: 0, ...fields }) as never;
 
@@ -77,8 +77,27 @@ describe('area decimals', () => {
     expect(lostReason({ rule: 'contradiction', credit: 0.5, severity: 'Minor' })).toBe('The AI quoted a Minor problem between them in this area, so this check earns 0.5.');
     expect(lostReason({ rule: 'ai_failed', credit: 0.5, rating: 0.44 })).toBe('The AI review did not finish; the model rated these two parts 44% in this area, so this check earns 0.5.');
     expect(lostReason({ rule: 'pass_reviewed', credit: 1 })).toBeNull();
-    expect(weakReasonText([{ label: 'Context Alignment', rating: 0.38, credit: 0.25 }, { label: 'Logical Support', rating: 0.41, credit: 0.5 }]))
-      .toBe('the model rated these two parts below 50% in Context Alignment (38%, earns 0.25) and Logical Support (41%, earns 0.5), so each of those areas lost points for this pair.');
+  });
+
+  it('each area that lost points on a pair is judged on its own, with what it checks, what is lacking and what to improve', () => {
+    const weak = (rating: number, credit: number, lost: number) => ({ counted: true, rule: 'loose_link', credit, rating, category_points_lost: lost });
+    const pair = { score_trace: { checks: { context_alignment: weak(0.38, 0.25, 5.77), operational_alignment: weak(0.44, 0.5, 3.85),
+      evidence_consistency: { counted: false, rule: 'no_figures', credit: null }, logical_support: { counted: true, rule: 'pass_model', credit: 1 } } } } as never;
+    const notes = areaFixNotes(pair);
+    expect(notes.map((note) => note.label)).toEqual(['Context Alignment', 'Operational Alignment']);   // an area that lost nothing, or does not apply, is not listed
+    expect(notes[0].credit).toBe('0.25 of 1.0');
+    expect(notes[0].points).toBe('\u22125.77 points of this area');
+    expect(notes[0].reason).toContain('38% in this area, below 50%');
+    expect(notes[0].lacking).toContain('purpose');
+    expect(notes[1].lacking).toContain('method, tool or step');
+    expect(notes[0].lacking).not.toBe(notes[1].lacking);   // each area says its own thing
+    expect(areaFixTogether(notes)).toContain('same reason: nothing joins these two parts');
+    const mixed = areaFixNotes({ score_trace: { checks: { operational_alignment: { counted: true, rule: 'contradiction', credit: 0.5, severity: 'Minor', category_points_lost: 3 },
+      logical_support: weak(0.4, 0.5, 3) } } } as never);
+    expect(areaFixTogether(mixed)).toBeNull();
+    expect(mixed[0].improve).toContain('change the quoted sentence');
+    expect(areaFixNotes({ score_trace: { checks: {} } } as never)).toEqual([]);
+    expect(areaFixNotes({} as never)).toEqual([]);
   });
 
   it('a weak link reads as 0.5, 0.25 or 0.0 only from the scoring version that does it', () => {

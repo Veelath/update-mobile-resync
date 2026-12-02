@@ -110,6 +110,24 @@ describe('FixCard', () => {
     expect(text()).toContain('Add one sentence at the end of A that says what B covers next');
   });
 
+  it('shows, for every area that lost points on the pair, why, what is lacking and what to improve', () => {
+    const notes = [
+      { name: 'context_alignment', label: 'Context Alignment', measures: 'whether the text stays aligned with the purpose and context the paper sets up', credit: '0.25 of 1.0', points: '−5.77 points of this area',
+        reason: 'The model rated these two parts 38% in this area, below 50%, so this check earns 0.25.', lacking: 'nothing ties the second part back to the purpose', improve: 'say in one sentence how the second part continues that purpose', rule: 'loose_link' },
+      { name: 'logical_support', label: 'Logical Support', measures: 'whether statements are backed up by the surrounding text', credit: '0.5 of 1.0', points: '',
+        reason: 'The model rated these two parts 41% in this area, below 50%, so this check earns 0.5.', lacking: 'nothing shows how the point of the first part leads to the second', improve: 'say how the first part leads to the second', rule: 'loose_link' },
+    ];
+    const shown = render({ ...edit, areaNotes: notes, areaTogether: 'These 2 areas lost points for the same reason: nothing joins these two parts.' }).text();
+    expect(shown).toContain('Why points were lost, area by area');
+    expect(shown).toContain('Context Alignment');
+    expect(shown).toContain('Logical Support');
+    expect(shown).toContain('What is lacking:');
+    expect(shown).toContain('To improve:');
+    expect(shown).toContain('Context Alignment checks whether the text stays aligned with the purpose and context the paper sets up.');
+    expect(shown).toContain('same reason: nothing joins these two parts');
+    expect(render(edit).text()).not.toContain('Why points were lost');
+  });
+
   it('puts "n of total · " before the tag when the list has more than one card, and not for a single card', () => {
     expect(render({ ...edit, index: 1, total: 3 }).text()).toContain('1 of 3 · ');
     expect(render({ ...edit, index: 1, total: 3 }).text()).toContain('Moderate: mismatch to review');

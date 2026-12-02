@@ -1,7 +1,8 @@
 // The four area cards (the cards, their pop-up and the PDF) show the exact score with two decimals and the formula it came from, like the website.
 // The backend sends both: `score` as a whole number and `exact` with two decimals, and every credit a check earned in `failures`.
 // Nothing here changes a number; it only chooses which saved number to print. The overall score keeps its whole number.
-import type { DimensionEntry } from './scans';
+import type { DimensionEntry, ManuscriptFlowPair } from './scans';
+import { CATEGORY_ORDER } from './traceability';
 
 type AreaEntry = DimensionEntry;
 
@@ -90,11 +91,41 @@ export function lostReason(check: CheckLike): string | null {
   }
 }
 
-export type WeakReason = { label: string; rating: number | null; credit: number };
+/** Each area judges a pair on its own. What each area checks, what is lacking when a weak link loses points in it, and the one thing to do about it. */
+const AREA_TEXT: Record<string, { measures: string; lacking: string; improve: string }> = {
+  context_alignment: { measures: 'whether the text stays aligned with the purpose and context the paper sets up',
+    lacking: 'nothing ties the second part back to the purpose or topic the first part ends on', improve: 'say in one sentence how the second part continues that purpose' },
+  operational_alignment: { measures: 'whether how the work was done matches the rest of the paper',
+    lacking: 'nothing says which method, tool or step carries over from the first part into the second', improve: 'name the method, tool or step that both parts rely on' },
+  evidence_consistency: { measures: 'whether the numbers and data agree across the paper',
+    lacking: 'the figures of the first part are not carried into the second', improve: 'repeat, or point to, the figures the second part uses' },
+  logical_support: { measures: 'whether statements are backed up by the surrounding text',
+    lacking: 'nothing shows how the point of the first part leads to the second', improve: 'say how the first part leads to the second, so the argument can be followed step by step' },
+};
 
-/** The areas where a weak link lost points, said once for the pair. */
-export function weakReasonText(items: WeakReason[]): string {
-  const parts = items.map((item) => `${item.label} (${item.rating == null ? '' : `${Math.round(item.rating * 100)}%, `}earns ${fmtCredit(item.credit)})`);
-  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0] ?? '';
-  return `the model rated these two parts below 50% in ${list}, so each of those areas lost points for this pair.`;
+export type AreaFixNote = { name: string; label: string; measures: string; credit: string; points: string; reason: string; lacking: string; improve: string; rule: string };
+
+/** For one pair, every area that took points off it, each judged on its own: what the area checks, why it lost points here, what is lacking and what to do. */
+export function areaFixNotes(pair: Pick<ManuscriptFlowPair, 'score_trace'>): AreaFixNote[] {
+  const checks = pair.score_trace?.checks ?? {};
+  return CATEGORY_ORDER.flatMap(({ name, label }) => {
+    const check = checks[name];
+    if (!check?.counted || (check.credit ?? 1) >= 1) return [];
+    const reason = lostReason(check);
+    if (!reason) return [];
+    const area = AREA_TEXT[name];
+    const lost = check.category_points_lost ?? 0;
+    const [lacking, improve] = check.rule === 'contradiction' ? ['the two parts disagree here, as the quoted sentences show', 'change the quoted sentence as suggested on this card so the two parts agree']
+      : check.rule === 'loose_link' ? [area.lacking, area.improve]
+      : check.rule === 'ai_failed' ? ["the AI review of this pair did not finish, so this check rests on the model's rating alone", 'scan again to get its recommendation']
+      : ['the AI could not confirm that both parts are about the same study', 'check that both parts belong to this study, then scan again'];
+    return [{ name, label, measures: area.measures, credit: `${fmtCredit(check.credit ?? 0)} of 1.0`, points: lost > 0.005 ? `${lostPoints2(lost)} of this area` : '',
+      reason, lacking, improve, rule: check.rule ?? '' }];
+  });
+}
+
+/** When several areas lose points on a pair only because its two parts are not joined, one linking sentence covers all of them: say so, and why. */
+export function areaFixTogether(notes: AreaFixNote[]): string | null {
+  if (notes.length < 2 || !notes.every((note) => note.rule === 'loose_link')) return null;
+  return `These ${notes.length} areas lost points for the same reason: nothing joins these two parts. A linking sentence is suggested because it is the fix for each one; the line "To improve" under each area says what it should add for that area.`;
 }

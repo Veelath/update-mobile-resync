@@ -28,10 +28,26 @@ export const FixCard: React.FC<{
       </Text>
       <Text style={styles.title}>{card.title}</Text>
       <Text style={styles.why}>{card.why}</Text>
-      {card.weakWhy ? (
-        <Text style={styles.foundBy}>
-          <Text style={styles.foundByLabel}>Why points were lost:</Text> {card.weakWhy}
-        </Text>
+      {card.areaNotes?.length ? (
+        <View style={styles.areaBox}>
+          <Text style={styles.areaTitle}>Why points were lost, area by area</Text>
+          {card.areaNotes.map((note) => (
+            <View key={note.name} style={styles.areaNote}>
+              <Text style={styles.areaHead}>
+                {note.label}
+                <Text style={styles.areaMeta}>{` \u00b7 ${note.credit}${note.points ? `, ${note.points}` : ''}`}</Text>
+              </Text>
+              <Text style={styles.areaText}>{`${note.reason} ${note.label} checks ${note.measures}.`}</Text>
+              <Text style={styles.areaText}>
+                <Text style={styles.areaLabel}>What is lacking:</Text>
+                {` ${note.lacking}. `}
+                <Text style={styles.areaLabel}>To improve:</Text>
+                {` ${note.improve}.`}
+              </Text>
+            </View>
+          ))}
+          {card.areaTogether ? <Text style={styles.areaText}>{card.areaTogether}</Text> : null}
+        </View>
       ) : null}
       {card.foundBy ? (
         <Text style={styles.foundBy}>
@@ -116,6 +132,13 @@ const styles = StyleSheet.create({
   tag: { fontFamily: fonts.sans[800], fontSize: 12 },
   title: { fontFamily: fonts.sans[800], fontSize: 19, lineHeight: 25, letterSpacing: -0.28, color: brand.ink },
   why: { fontFamily: fonts.sans[400], fontSize: 14.5, lineHeight: 22, color: '#4B5275' },
+  areaBox: { gap: 8, borderRadius: 12, backgroundColor: '#F6F7FB', padding: 12 },
+  areaTitle: { fontFamily: fonts.sans[800], fontSize: 12, color: '#1A0F4B' },
+  areaNote: { gap: 2 },
+  areaHead: { fontFamily: fonts.sans[800], fontSize: 12, color: '#1A0F4B' },
+  areaMeta: { fontFamily: fonts.sans[400], color: '#6B7280' },
+  areaText: { fontFamily: fonts.sans[400], fontSize: 12, lineHeight: 17, color: '#374151' },
+  areaLabel: { fontFamily: fonts.sans[700], color: '#1F2937' },
   foundBy: { fontFamily: fonts.sans[400], fontSize: 11.5, lineHeight: 16, color: '#6B7280' },
   foundByLabel: { fontFamily: fonts.sans[600], color: '#4B5563' },
   count: { color: '#6B7280' },

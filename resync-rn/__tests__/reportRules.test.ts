@@ -188,13 +188,20 @@ describe('fixCards', () => {
     });
   });
 
-  it('a weak-link card says why each area lost points, with the model rating in each area', () => {
+  it('a weak-link card explains each area that lost points on its own, and a problem card does too', () => {
     const noAdvice = { ...current, recommendations: (current.recommendations ?? []).filter((rec) => rec.pair_order !== 27) };
     const [card] = fixCards(noAdvice);
     expect(card.pairOrder).toBe(27);
-    expect(card.weakWhy).toMatch(/^the model rated these two parts below 50% in Context Alignment \(\d+%, earns [\d.]+\)/);
-    expect(card.weakWhy).toContain('Logical Support');
-    expect(card.weakWhy).toMatch(/so each of those areas lost points for this pair\.$/);
+    expect(card.areaNotes?.map((note) => note.label)).toEqual(['Context Alignment', 'Operational Alignment', 'Logical Support']);
+    expect(card.areaNotes?.[0]).toMatchObject({ credit: expect.stringMatching(/of 1\.0$/), reason: expect.stringContaining('in this area') });
+    expect(new Set(card.areaNotes?.map((note) => note.lacking)).size).toBe(3);   // different areas, different things lacking
+    expect(card.areaTogether).toContain('same reason: nothing joins these two parts');
+    // every card of the report: each area that lost points on its pair is listed (none is merged away)
+    for (const each of fixCards(current)) {
+      const pair = (current.manuscript_flow ?? []).find((p) => p.order === each.pairOrder)!;
+      const lost = Object.values(pair.score_trace?.checks ?? {}).filter((check) => check?.counted && (check.credit ?? 1) < 1 && ['loose_link', 'contradiction', 'ai_failed', 'subject_not_checked'].includes(check.rule)).length;
+      expect(each.areaNotes?.length ?? 0).toBe(lost);
+    }
   });
 
   it('labels a missing link by the areas whose loose link lost points, and by the points lost when no area is named', () => {
