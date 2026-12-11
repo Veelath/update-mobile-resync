@@ -376,7 +376,7 @@ export async function discardScanApi(analysisRunId: string): Promise<boolean> {
 
 export interface CreditLedgerEntry { delta: number; balance_after: number; kind: string; created_at: string; }
 
-export type PaymentMethod = 'card' | 'gcash' | 'bank_transfer';
+export type PaymentMethod = 'gcash' | 'bank_transfer';
 
 export interface PurchaseProof {
   reference_number: string;
@@ -384,6 +384,36 @@ export interface PurchaseProof {
   file_name: string;
   content_type: string;
   proof_data: string; // base64
+}
+
+export interface PurchaseResult {
+  pymt_txn_id: string;
+  checkout_reference: string;
+  amount: number;
+  credit_amount: number;
+  balance: number;
+  method: PaymentMethod;
+  status: string;
+  review_state: string;
+}
+
+export type PaymentStatus = 'pending' | 'approved' | 'rejected' | 'failed';
+export type PaymentReviewState = 'unreviewed' | 'confirmed' | 'rejected' | 'not_required';
+
+export interface CreditPayment {
+  pymt_txn_id: string;
+  status: PaymentStatus;
+  credit_amount: number;
+  amount: number;
+  method: string;
+  reference_number: string | null;
+  payer_name: string | null;
+  has_proof: boolean;
+  submitted_at: string;
+  reviewed_at: string | null;
+  reject_reason: string | null;
+  review_state: PaymentReviewState;
+  credits_taken_back: number;
 }
 
 async function creditsRequest<T>(request: AxiosRequestConfig) {
@@ -402,13 +432,16 @@ export const getCreditBalanceApi = async (): Promise<number> =>
 export const getCreditHistoryApi = async (): Promise<CreditLedgerEntry[]> =>
   (await creditsRequest<{ entries: CreditLedgerEntry[] }>({ method: 'GET', url: 'api/credits/history', params: { limit: 200 } })).entries;
 
-/** Adds credits to the wallet. The backend sets the price and takes no real payment yet. */
-export const purchaseCreditsApi = (creditAmount: number, method: PaymentMethod, proof: PurchaseProof | null) =>
-  creditsRequest<{ amount: number; credit_amount: number; balance: number }>({
+/** Submits a GCash or bank-transfer receipt. The credits are added in the same call; the response balance already includes them. */
+export const purchaseCreditsApi = (creditAmount: number, method: PaymentMethod, proof: PurchaseProof) =>
+  creditsRequest<PurchaseResult>({
     method: 'POST',
     url: 'api/credits/purchase',
     data: { credit_amount: creditAmount, method, proof },
   });
+
+export const getCreditPaymentsApi = async (): Promise<CreditPayment[]> =>
+  (await creditsRequest<{ items: CreditPayment[] }>({ method: 'GET', url: 'api/credits/payments' })).items;
 
 export async function loginApi(req: AuthLoginRequest): Promise<AuthResponse> {
   const { data, error } = await supabase.auth.signInWithPassword({

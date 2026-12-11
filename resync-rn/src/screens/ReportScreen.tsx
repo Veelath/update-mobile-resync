@@ -64,7 +64,6 @@ import { AreaExplainer } from '../components/report/AreaExplainer';
 import { OverallExplainer } from '../components/report/OverallExplainer';
 import { getAllScans, unlockScan } from '../services/scanRepository';
 import { useCreditBalance } from '../services/credits';
-import { getSession, UserSession } from '../services/session';
 import { BuyCreditsSheet } from '../components/credits/BuyCreditsSheet';
 import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgress';
 import { NoticeHost } from '../components/NoticeHost';
@@ -445,7 +444,6 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const [sheetCard, setSheetCard] = useState<FixCard | null>(null);
   // Buy credits opens on top of the report, so the report (and its leave dialog) stays where it is
   const [buying, setBuying] = useState(false);
-  const [session, setSession] = useState<UserSession | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const pendingLeave = useRef<NavigationAction | null>(null);
@@ -469,7 +467,6 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   useFocusEffect(
     useCallback(() => {
       load();
-      getSession().then(setSession);
     }, [load]),
   );
 
@@ -926,7 +923,6 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
       </BottomSheet>
       <BuyCreditsSheet
         visible={buying}
-        userName={session?.userName ?? ''}
         onClose={() => setBuying(false)}
         onPurchased={(balance) => {
           setBuying(false);

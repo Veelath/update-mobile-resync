@@ -5,7 +5,7 @@ import { fonts } from '../../theme/colors';
 import { brand } from '../../theme/brand';
 import { LineIcon } from '../LineIcon';
 import { PressableScale } from '../PressableScale';
-import { PaymentMethod, PurchaseProof, purchaseCreditsApi } from '../../services/api';
+import { PaymentMethod, purchaseCreditsApi } from '../../services/api';
 import { readBase64 } from '../../services/wordDoc';
 import { NoticeHost } from '../NoticeHost';
 
@@ -17,12 +17,15 @@ const PACKAGES = [
 ];
 
 const METHODS: { id: PaymentMethod; label: string; verb: string; payee: string; proof: string; payer: string }[] = [
-  { id: 'card', label: 'Card', verb: '', payee: '', proof: '', payer: '' },
   { id: 'gcash', label: 'GCash', verb: 'GCash', payee: 'Resync · 0900 000 0000', proof: 'Send the exact amount, then screenshot the receipt.', payer: 'Name on the GCash account (optional)' },
   { id: 'bank_transfer', label: 'Bank transfer', verb: 'Bank transfer', payee: 'Resync · Bank 0000-0000-00', proof: 'Transfer the exact amount, then photograph or screenshot the deposit slip.', payer: 'Name on the account you paid from (optional)' },
 ];
 
 const MAX_PROOF_BYTES = 2 * 1024 * 1024;
+const REFERENCE_PATTERN = /^[A-Za-z0-9 -]{4,40}$/;
+
+// Same measure the server uses for its 2 MB limit: bytes the base64 text decodes to.
+const decodedBytes = (base64: string) => Math.floor((base64.replace(/=+$/, '').length * 3) / 4);
 
 const creditsWord = (n: number) => `${n} ${n === 1 ? 'Credit' : 'Credits'}`;
 
@@ -30,13 +33,12 @@ type ProofFile = { name: string; type: string; uri: string };
 
 interface Props {
   visible: boolean;
-  userName: string;
   onClose: () => void;
   onPurchased: (balance: number, added: number, amount: number) => void;
 }
 
-/** Two-step purchase from the Credits mockup: pick a package, then a payment method. */
-export const BuyCreditsSheet: React.FC<Props> = ({ visible, userName, onClose, onPurchased }) => {
+/** Two-step purchase from the Credits mockup: pick a package, then GCash or bank transfer with the receipt. */
+export const BuyCreditsSheet: React.FC<Props> = ({ visible, onClose, onPurchased }) => {
   const { width, height } = useWindowDimensions();
   const [step, setStep] = useState<'packages' | 'payment'>('packages');
   const [selected, setSelected] = useState(2);
@@ -60,7 +62,6 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, userName, onClose, o
 
   const pack = PACKAGES[selected];
   const method = METHODS[methodIndex];
-  const isCard = method.id === 'card';
 
   const pickProof = async () => {
     try {
@@ -84,35 +85,33 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, userName, onClose, o
 
   const submit = async () => {
     if (busy) return;
-    if (methodIndex < 0 || methodIndex >= METHODS.length) {
-      setError('Choose how you paid.');
+    const ref = reference.trim();
+    if (!REFERENCE_PATTERN.test(ref)) {
+      setError('Add the reference number from your receipt: 4 to 40 letters, numbers, spaces or dashes.');
       return;
     }
-    const ref = reference.trim();
-    if (!isCard && proofFile && !/^[A-Za-z0-9 -]{4,40}$/.test(ref)) {
-      setError('Add the reference number from your receipt, at least 4 letters or numbers.');
+    if (!proofFile) {
+      setError('Attach a screenshot or PDF of your receipt.');
       return;
     }
     setError(null);
     setBusy(true);
     try {
-      let proof: PurchaseProof | null = null;
-      if (!isCard && proofFile) {
-        proof = {
-          reference_number: ref,
-          payer_name: payerName.trim() || undefined,
-          file_name: proofFile.name.slice(0, 200),
-          content_type: proofFile.type,
-          proof_data: await readBase64(proofFile.uri),
-        };
+      const proofData = await readBase64(proofFile.uri);
+      if (decodedBytes(proofData) > MAX_PROOF_BYTES) {
+        setError('That file is larger than 2 MB. Please choose a smaller one.');
+        return;
       }
-      const result = await purchaseCreditsApi(pack.credits, method.id, proof);
+      const result = await purchaseCreditsApi(pack.credits, method.id, {
+        reference_number: ref,
+        payer_name: payerName.trim() || undefined,
+        file_name: proofFile.name.slice(0, 200),
+        content_type: proofFile.type,
+        proof_data: proofData,
+      });
       onPurchased(result.balance, result.credit_amount, result.amount);
     } catch (err: any) {
-      const fallback = isCard
-        ? 'Your purchase could not be completed. No credits were added. Please try again.'
-        : 'We could not save your proof of payment. Try again.';
-      setError(err?.message || fallback);
+      setError(err?.message || 'We could not save your proof of payment. Try again.');
     } finally {
       setBusy(false);
     }
@@ -194,7 +193,7 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, userName, onClose, o
                         setMethodIndex(i);
                         setError(null);
                       }}
-                      style={[styles.tab, i === 2 && styles.tabWide, i === methodIndex && styles.tabOn]}
+                      style={[styles.tab, i === methodIndex && styles.tabOn]}
                     >
                       <Text style={[styles.tabText, i === methodIndex && styles.tabTextOn]}>{m.label}</Text>
                     </Pressable>
@@ -212,60 +211,32 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, userName, onClose, o
                   </Text>
                 </View>
 
-                {isCard ? (
-                  <View style={styles.form}>
-                    <Text style={styles.note}>This is a test purchase. No card is charged, so these sample details can’t be changed.</Text>
-                    <Text style={styles.label}>CARDHOLDER NAME</Text>
-                    <View style={styles.input}>
-                      <Text style={styles.inputText}>{userName}</Text>
-                    </View>
-                    <Text style={styles.label}>CARD NUMBER</Text>
-                    <View style={styles.input}>
-                      <Text style={styles.inputMono}>4242  4242  4242  4242</Text>
-                    </View>
-                    <View style={styles.formRow}>
-                      <View style={styles.flex1}>
-                        <Text style={styles.label}>EXPIRATION DATE</Text>
-                        <View style={styles.input}>
-                          <Text style={styles.inputMono}>12/28</Text>
-                        </View>
-                      </View>
-                      <View style={styles.flex1}>
-                        <Text style={styles.label}>CVC / CVV</Text>
-                        <View style={styles.input}>
-                          <Text style={styles.inputMono}>123</Text>
-                        </View>
-                      </View>
-                    </View>
-                  </View>
-                ) : (
-                  <View style={styles.form}>
-                    <Text style={styles.note}>
-                      <Text style={styles.summaryBold}>1. Pay {pack.price}</Text> by {method.verb} to <Text style={styles.summaryBold}>{method.payee}</Text>. {method.proof}
+                <View style={styles.form}>
+                  <Text style={styles.note}>
+                    <Text style={styles.summaryBold}>1. Pay {pack.price}</Text> by {method.verb} to <Text style={styles.summaryBold}>{method.payee}</Text>. {method.proof}
+                  </Text>
+                  <Text style={styles.note}>
+                    <Text style={styles.summaryBold}>2. Add the reference number and attach your receipt.</Text> Your credits are added as soon as it is saved.
+                  </Text>
+                  <Text style={styles.label}>REFERENCE NUMBER</Text>
+                  <TextInput
+                    value={reference}
+                    onChangeText={setReference}
+                    placeholder="e.g. 1234 567 890"
+                    placeholderTextColor="#9A98B8"
+                    maxLength={40}
+                    style={[styles.input, styles.inputMono]}
+                  />
+                  <Text style={styles.label}>{method.payer.toUpperCase()}</Text>
+                  <TextInput value={payerName} onChangeText={setPayerName} placeholder="Juan Dela Cruz" placeholderTextColor="#9A98B8" style={[styles.input, styles.inputText]} />
+                  <Text style={styles.label}>RECEIPT</Text>
+                  <Pressable onPress={pickProof} style={styles.upload}>
+                    <Text style={styles.uploadTitle} numberOfLines={1}>
+                      {proofFile ? proofFile.name : 'Choose a screenshot or PDF'}
                     </Text>
-                    <Text style={styles.note}>
-                      <Text style={styles.summaryBold}>2. Add your receipt details</Text> below if you like. This is a test purchase, so they are optional.
-                    </Text>
-                    <Text style={styles.label}>{method.payer.toUpperCase()}</Text>
-                    <TextInput value={payerName} onChangeText={setPayerName} placeholder="Juan Dela Cruz" placeholderTextColor="#9A98B8" style={[styles.input, styles.inputText]} />
-                    <Text style={styles.label}>REFERENCE NUMBER (OPTIONAL)</Text>
-                    <TextInput
-                      value={reference}
-                      onChangeText={setReference}
-                      placeholder="e.g. 1234 567 890"
-                      placeholderTextColor="#9A98B8"
-                      maxLength={40}
-                      style={[styles.input, styles.inputMono]}
-                    />
-                    <Text style={styles.label}>PROOF OF PAYMENT (OPTIONAL)</Text>
-                    <Pressable onPress={pickProof} style={styles.upload}>
-                      <Text style={styles.uploadTitle} numberOfLines={1}>
-                        {proofFile ? proofFile.name : 'Choose a screenshot or PDF'}
-                      </Text>
-                      <Text style={styles.uploadHint}>{proofFile ? 'Tap to choose a different file' : 'PNG, JPEG, WebP or PDF · up to 2 MB'}</Text>
-                    </Pressable>
-                  </View>
-                )}
+                    <Text style={styles.uploadHint}>{proofFile ? 'Tap to choose a different file' : 'PNG, JPEG, WebP or PDF · up to 2 MB'}</Text>
+                  </Pressable>
+                </View>
 
                 {!!error && <Text style={styles.error}>{error}</Text>}
 
@@ -274,9 +245,7 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, userName, onClose, o
                     {busy ? (
                       <ActivityIndicator color="#FFFFFF" />
                     ) : (
-                      <Text style={styles.buyText}>
-                        {isCard ? `BUY ${pack.credits} ${pack.credits === 1 ? 'CREDIT' : 'CREDITS'} · ${pack.price}` : `ADD ${pack.credits} ${pack.credits === 1 ? 'CREDIT' : 'CREDITS'}`}
-                      </Text>
+                      <Text style={styles.buyText}>{`ADD ${pack.credits} ${pack.credits === 1 ? 'CREDIT' : 'CREDITS'}`}</Text>
                     )}
                   </LinearGradient>
                 </PressableScale>
@@ -504,9 +473,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabWide: {
-    flex: 1.2,
-  },
   tabOn: {
     borderColor: '#1D5BFF',
     backgroundColor: '#EEF3FF',
@@ -539,10 +505,6 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: 6,
-  },
-  formRow: {
-    flexDirection: 'row',
-    gap: 12,
   },
   note: {
     marginBottom: 2,

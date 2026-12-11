@@ -7,25 +7,24 @@ import { MainTabParamList } from '../navigation/types';
 import { fonts } from '../theme/colors';
 import { brand, cardStyle } from '../theme/brand';
 import { getSession, UserSession } from '../services/session';
-import { CreditLedgerEntry, getCreditHistoryApi } from '../services/api';
+import { CreditLedgerEntry, CreditPayment, getCreditHistoryApi, getCreditPaymentsApi } from '../services/api';
 import { useCreditBalance } from '../services/credits';
 import { AppHeader, initialsOf } from '../components/AppHeader';
 import { LineIcon } from '../components/LineIcon';
 import { PressableScale } from '../components/PressableScale';
 import { Rise } from '../components/Rise';
 import { BuyCreditsSheet } from '../components/credits/BuyCreditsSheet';
+import { PaymentRows } from '../components/credits/PaymentRows';
 import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgress';
 import { addPaymentNotification, paymentToastNotice } from '../services/notifications';
 import { notify } from '../services/notify';
-
-const formatWhen = (iso: string) =>
-  new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export const UsageScreen: React.FC = () => {
   const tabNav = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
   const [session, setSession] = useState<UserSession | null>(null);
   const [available, setAvailable] = useCreditBalance();
   const [history, setHistory] = useState<CreditLedgerEntry[] | null>(null);
+  const [payments, setPayments] = useState<CreditPayment[] | null>(null);
   const [buying, setBuying] = useState(false);
 
   const loadHistory = useCallback(() => {
@@ -34,22 +33,29 @@ export const UsageScreen: React.FC = () => {
       .catch(() => {});
   }, []);
 
+  const loadPayments = useCallback(() => {
+    getCreditPaymentsApi()
+      .then(setPayments)
+      .catch(() => {});
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       getSession().then(setSession);
       loadHistory();
-    }, [loadHistory]),
+      loadPayments();
+    }, [loadHistory, loadPayments]),
   );
 
   const used = history ? history.reduce((sum, e) => (e.delta < 0 ? sum - e.delta : sum), 0) : null;
   const total = available !== null && used !== null ? available + used : null;
   const usedPct = total ? Math.min(100, ((used ?? 0) / total) * 100) : 0;
-  const purchases = (history ?? []).filter((e) => e.delta > 0);
 
   const onPurchased = (balance: number, added: number, amount: number) => {
     setBuying(false);
     setAvailable(balance);
     loadHistory();
+    loadPayments();
     const alertsEnabled = session?.emailAlerts !== false;
     void addPaymentNotification(amount, added, alertsEnabled).catch(() => {});
     const toast = paymentToastNotice(amount, added, alertsEnabled);
@@ -138,30 +144,19 @@ export const UsageScreen: React.FC = () => {
           </View>
         </Rise>
 
-        {/* Purchase history */}
+        {/* Payments */}
         <Rise delay={360} style={[cardStyle, styles.history]}>
           <View style={styles.historyHead}>
-            <Text style={styles.historyTitle}>Purchase history</Text>
+            <Text style={styles.historyTitle}>Payments</Text>
             <Text style={styles.pill}>
-              {purchases.length} {purchases.length === 1 ? 'purchase' : 'purchases'}
+              {payments ? `${payments.length} ${payments.length === 1 ? 'payment' : 'payments'}` : '…'}
             </Text>
           </View>
-          {purchases.length === 0 && <Text style={styles.empty}>{history ? 'No purchases yet.' : 'Loading your purchases…'}</Text>}
-          {purchases.map((p, i) => (
-            <View key={`${p.created_at}-${i}`} style={styles.historyRow}>
-              <View style={styles.historyLeft}>
-                <Text style={styles.historyName}>Bought credits</Text>
-                <Text style={styles.historyWhen}>{formatWhen(p.created_at)}</Text>
-              </View>
-              <Text style={styles.historyDelta}>
-                +{p.delta} {p.delta === 1 ? 'credit' : 'credits'} · {p.balance_after} total
-              </Text>
-            </View>
-          ))}
+          <PaymentRows payments={payments} />
         </Rise>
       </ScrollView>
 
-      <BuyCreditsSheet visible={buying} userName={session?.userName ?? ''} onClose={() => setBuying(false)} onPurchased={onPurchased} />
+      <BuyCreditsSheet visible={buying} onClose={() => setBuying(false)} onPurchased={onPurchased} />
       <BackgroundScanProgress />
     </View>
   );
@@ -350,41 +345,5 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans[700],
     fontSize: 12,
     color: brand.primary,
-  },
-  empty: {
-    paddingTop: 2,
-    paddingBottom: 12,
-    fontFamily: fonts.sans[400],
-    fontSize: 13,
-    color: brand.hint,
-  },
-  historyRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 10,
-    paddingVertical: 13,
-    borderTopWidth: 1,
-    borderTopColor: '#EEEDF8',
-  },
-  historyLeft: {
-    flexShrink: 1,
-  },
-  historyName: {
-    fontFamily: fonts.sans[600],
-    fontSize: 14,
-    color: brand.ink,
-  },
-  historyWhen: {
-    marginTop: 2,
-    fontFamily: fonts.sans[400],
-    fontSize: 11.5,
-    color: '#7D7B9E',
-  },
-  historyDelta: {
-    marginTop: 2,
-    fontFamily: fonts.sans[700],
-    fontSize: 12.5,
-    color: '#0B9F6E',
   },
 });
