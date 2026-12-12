@@ -173,15 +173,17 @@ describe('area card lines', () => {
     const lines = Object.fromEntries(liveScoreCategories({ dimension_breakdown: high$.dimension_breakdown } as BackendScanResult['score_breakdown'])
       .map((c) => [c.id, c.cardLine]));
     expect(lines).toEqual({
-      context_alignment: 'No problems found',
-      operational_alignment: 'No problems found',
-      logical_support: '1 linking sentence to add',
-      evidence_consistency: '1 disagreement to fix',
+      context_alignment: '0 problems found',
+      operational_alignment: '0 problems found',
+      logical_support: '1 problem found',
+      evidence_consistency: '1 problem found',
     });
   });
 
-  it('names estimated pairs as the AI review not finishing', () => {
-    expect(areaCardLine({ items: 3, passed: 2, failures: [{ reason: 'estimate' }] })).toBe('1 pair estimated: the AI review did not finish');
-    expect(areaCardLine({ items: 3, passed: 1 })).toBe('2 to improve');
+  it('counts the problems in an area as the website does: its deductions, or else its disagreements', () => {
+    expect(areaCardLine({ items: 3, passed: 2, deductions: [{ order: 1, section_a: 'A', section_b: 'B', severity: 'Moderate', points: 15 }, { order: 2, section_a: 'B', section_b: 'C', severity: 'Minor', points: 5 }] })).toBe('2 problems found');
+    expect(areaCardLine({ items: 3, passed: 2, failures: [{ reason: 'contradiction' }, { reason: 'estimate' }] })).toBe('1 problem found');
+    expect(areaCardLine({ items: 3, passed: 1, failures: [{ reason: 'estimate' }] })).toBe('0 problems found');
+    expect(areaCardLine({ passed: 1 })).toBeNull();
   });
 });

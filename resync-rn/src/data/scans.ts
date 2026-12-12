@@ -51,7 +51,7 @@ export interface DimensionEntry extends Partial<CheckCount> {
   cross?: CheckCount;
   points?: CheckPoints;
   /** 'fixed_cost' = 100 minus a fixed cost per problem (scoring-2026-11-30); 'points_over_checks' = points earned / checks counted. */
-  basis?: 'balanced' | 'flow_only' | 'chapters_only' | 'points_over_checks' | 'fixed_cost' | null;
+  basis?: 'balanced' | 'flow_only' | 'chapters_only' | 'points_over_checks' | 'fixed_cost' | 'severity_penalty' | null;
   limited?: boolean;
   /** Checks that rest on the model's rating alone because the AI review did not finish. */
   estimated?: number;

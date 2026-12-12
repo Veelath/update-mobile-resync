@@ -1,9 +1,12 @@
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import notifee, { AndroidForegroundServiceType, AndroidImportance, Event, EventType } from '@notifee/react-native';
 import { supabase } from './supabase';
 import { getSession } from './session';
+import { getCreditPaymentsApi } from './api';
+import { paymentChanges, type SeenPayments } from './paymentStatus';
 import { navigationRef } from '../navigation/navigationRef';
-import type { Notice } from './notify';
+import { notify, type Notice } from './notify';
 
 export type AppNotification = {
   id: string;
@@ -48,9 +51,10 @@ export async function addNotification(item: Omit<AppNotification, 'id' | 'at' | 
   return save([entry, ...(await loadNotifications())]);
 }
 
+// The website's wording (App.tsx onPayment): the credits are in the balance now, and an administrator checks the receipt afterwards.
 export const paymentNotice = (amount: number, credits: number) => ({
-  title: 'Payment received',
-  message: `₱${amount.toLocaleString('en-PH')} paid. ${credits} scan credit${credits === 1 ? '' : 's'} added to your balance.`,
+  title: 'Credits added',
+  message: `₱${amount.toLocaleString('en-PH')} for ${credits} credit${credits === 1 ? '' : 's'}. They are in your balance now; an admin will check your receipt.`,
 });
 
 export const paymentToastNotice = (amount: number, credits: number, alertsEnabled: boolean): Notice | null =>
@@ -59,6 +63,37 @@ export const paymentToastNotice = (amount: number, credits: number, alertsEnable
 export async function addPaymentNotification(amount: number, credits: number, alertsEnabled: boolean): Promise<void> {
   const notice = paymentNotice(amount, credits);
   await addNotification({ kind: 'success', ...notice }, !alertsEnabled);
+}
+
+const PAYMENT_CHECK_MS = 60_000;
+
+/** Tells the person what an administrator confirmed or rejected since the app last looked: each goes to their notifications in
+ *  order, and the newest is shown as a notice, so a rejection that arrives with a confirmation is the one they see. */
+export async function checkPaymentDecisions(): Promise<void> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const userId = data.session?.user.id;
+    if (!userId) return;
+    const items = await getCreditPaymentsApi();
+    const key = `resync_payments_${userId}`;
+    let seen: SeenPayments | null = null;
+    try { const saved = await AsyncStorage.getItem(key); seen = saved ? JSON.parse(saved) as SeenPayments : null; } catch { seen = null; }
+    const next = paymentChanges(seen, items);
+    await AsyncStorage.setItem(key, JSON.stringify(next.seen));
+    for (const notice of next.notices) await addNotification({ kind: notice.kind, title: notice.title, message: notice.message });
+    const shown = next.notices[next.notices.length - 1];
+    if (shown) notify({ kind: shown.kind, title: shown.title, message: shown.message, durationMs: 8000 });
+  } catch {
+    // the server is unreachable or has no payments yet: the next check tries again
+  }
+}
+
+/** Checks for decisions when the app opens, every minute while it is open, and when it comes back to the foreground. Returns the stop function. */
+export function startPaymentDecisionChecks(): () => void {
+  void checkPaymentDecisions();
+  const timer = setInterval(() => { if (AppState.currentState === 'active') void checkPaymentDecisions(); }, PAYMENT_CHECK_MS);
+  const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') void checkPaymentDecisions(); });
+  return () => { clearInterval(timer); subscription.remove(); };
 }
 
 export async function markNotificationsRead(): Promise<AppNotification[]> {

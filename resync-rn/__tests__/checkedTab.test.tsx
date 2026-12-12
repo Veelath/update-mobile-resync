@@ -44,7 +44,7 @@ const press = (tree: renderer.ReactTestRenderer, label: string) => {
   });
 };
 
-const TITLES = ['Neighbor Pairs', 'Objective Pairs', 'Cross-Section Pairs'];
+const TITLES = ['Neighbor Pairs', 'Cross-Section Pairs'];
 
 /** Presses the button whose whole text is `label`. */
 const pressExact = (tree: renderer.ReactTestRenderer, label: string) => {
@@ -75,11 +75,11 @@ const openEach = (tree: renderer.ReactTestRenderer) => {
 };
 
 describe('Pairings: the three lists', () => {
-  it('starts with the three lists closed: titles and counts only, no basis text, no pairs', () => {
+  it('starts with the two lists closed: titles and counts only, no basis text, no pairs', () => {
     const text = allText(render(high$));
-    expect(text).toContain('Neighbor Pairs8 pairs checked · 1 needs a linking sentence');
-    expect(text).toContain('Objective Pairs6 pairs checked · no problems found');
-    expect(text).toContain('Cross-Section Pairs13 pairs checked · 1 with a problem');
+    expect(text).toContain('Neighbor Pairs8 pairs checked · no problems found');
+    expect(text).toContain('Cross-Section Pairs19 pairs checked · 1 with a problem');
+    expect(text).not.toContain('Objective Pairs');
     expect(text).not.toContain('How these were checked:');
     expect(text).not.toContain('Abstract ↔ Conclusion');
     expect(text).not.toContain('Abstract and Conclusion (3 parts)');
@@ -103,16 +103,14 @@ describe('Pairings: the three lists', () => {
     expect(text).toContain('Weakly connected: needs a linking sentence');
   });
 
-  it('Objective Pairs holds the pairs with an objectives role, and only those', () => {
+  it('Cross-Section Pairs holds the objective pairs too, the objective ones first and the basis says so', () => {
     const tree = render(high$);
-    press(tree, 'Objective Pairs');
-    const text = allText(tree);
-    expect(text).toContain('How these were checked: Your objective says what the study set out to do.');
-    expect(text).toContain('Abstract ↔ Statement of the Problem');
-    expect(text).toContain('Statement of the Problem ↔ Results and Discussion');
-    expect(text).not.toContain('Abstract ↔ Conclusion');
     press(tree, 'Cross-Section Pairs');
-    expect(allText(tree)).not.toContain('Abstract ↔ Statement of the Problem');
+    const text = allText(tree);
+    expect(text).toContain('How these were checked: Parts that are far apart but must say the same thing. Your objective or purpose comes first');
+    const objectivePair = text.indexOf('Abstract ↔ Statement of the Problem');
+    expect(objectivePair).toBeGreaterThan(-1);
+    expect(objectivePair).toBeLessThan(text.indexOf('Abstract and Conclusion (3 parts)'));
   });
 
   it('closes the other lists when one is opened', () => {
@@ -131,7 +129,7 @@ describe('Pairings: the objective and pairs', () => {
     const text = allText(render(high$));
     expect(text).toContain("Your paper's general objective");
     expect(text).toContain('The study aimed to determine the effect of weekly spaced review practice');
-    expect(text).toContain('Found in Statement of the Problem. The Methodology, Results, Discussion and Conclusion are each checked against it (see "Objective Pairs").');
+    expect(text).toContain('Found in Statement of the Problem. The Methodology, Results, Discussion and Conclusion are each checked against it (see "Cross-Section Pairs").');
   });
 
   it('shows the finding of the Moderate abstract and conclusion pair, in Cross-Section Pairs, with "Problem"', () => {

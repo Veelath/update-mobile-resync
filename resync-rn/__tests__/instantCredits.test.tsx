@@ -129,7 +129,7 @@ describe('buy credits sheet', () => {
     fillReceipt(renderer);
     await flush();
 
-    press(renderer, 'ADD 20 CREDITS');
+    press(renderer, 'Add 20 credits');
     await flush();
 
     expect(purchase).toHaveBeenCalledWith(20, method, {
@@ -144,13 +144,13 @@ describe('buy credits sheet', () => {
 
   it('asks for a reference number and a receipt before sending anything', async () => {
     const { renderer } = sheetAtPayment();
-    press(renderer, 'ADD 20 CREDITS');
+    press(renderer, 'Add 20 credits');
     await flush();
-    expect(shown(renderer, 'Add the reference number from your receipt')).toBe(true);
+    expect(shown(renderer, 'Enter the reference number: 4 to 40 letters, numbers, spaces or dashes.')).toBe(true);
     expect(purchase).not.toHaveBeenCalled();
 
     typeInto(renderer, 'e.g. 1234 567 890', 'ABCD-1234');
-    press(renderer, 'ADD 20 CREDITS');
+    press(renderer, 'Add 20 credits');
     await flush();
     expect(shown(renderer, 'Attach a screenshot or PDF of your receipt.')).toBe(true);
     expect(purchase).not.toHaveBeenCalled();
@@ -171,7 +171,7 @@ describe('buy credits sheet', () => {
     const { renderer } = sheetAtPayment();
     fillReceipt(renderer);
     await flush();
-    press(renderer, 'ADD 20 CREDITS');
+    press(renderer, 'Add 20 credits');
     await flush();
     expect(shown(renderer, 'That file is larger than 2 MB')).toBe(true);
     expect(purchase).not.toHaveBeenCalled();
@@ -196,7 +196,7 @@ describe('buy credits sheet', () => {
     const { renderer } = sheetAtPayment();
     fillReceipt(renderer);
     await flush();
-    press(renderer, 'ADD 20 CREDITS');
+    press(renderer, 'Add 20 credits');
     await flush();
     expect(shown(renderer, message)).toBe(true);
   });
@@ -261,7 +261,7 @@ describe('usage screen after a purchase', () => {
     press(renderer, 'Continue to Payment');
     fillReceipt(renderer);
     await flush();
-    press(renderer, 'ADD 20 CREDITS');
+    press(renderer, 'Add 20 credits');
     await flush();
 
     expect(renderer.root.findAll((node) => node.props.children === 25).length).toBeGreaterThan(0);

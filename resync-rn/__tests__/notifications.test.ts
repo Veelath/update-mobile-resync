@@ -1,10 +1,13 @@
 import {jest, it, expect, beforeEach} from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import notifee from '@notifee/react-native';
-import {addNotification, addPaymentNotification, loadNotifications, markNotificationsRead, paymentNotice, paymentToastNotice, trackScan} from '../src/services/notifications';
+import {addNotification, addPaymentNotification, checkPaymentDecisions, loadNotifications, markNotificationsRead, paymentNotice, paymentToastNotice, trackScan} from '../src/services/notifications';
+import {getCreditPaymentsApi} from '../src/services/api';
+import {subscribeNotice, type Notice} from '../src/services/notify';
 
 let mockUserId = 'user-a';
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
+jest.mock('../src/services/api', () => ({getCreditPaymentsApi: jest.fn()}));
 jest.mock('../src/services/supabase', () => ({supabase: {auth: {getSession: async () => ({data: {session: {user: {id: mockUserId}}}})}}}));
 jest.mock('../src/navigation/navigationRef', () => ({navigationRef: {isReady: () => false}}));
 
@@ -50,11 +53,27 @@ it('uses neutral completion copy for incomplete reviews', async () => {
 });
 
 it('formats payment notices and marks the bell entry read when alerts are off', async () => {
-  expect(paymentNotice(450, 1)).toEqual({ title: 'Payment received', message: '₱450 paid. 1 scan credit added to your balance.' });
-  expect(paymentToastNotice(450, 1, true)).toEqual({ kind: 'success', title: 'Payment received', message: '₱450 paid. 1 scan credit added to your balance.', durationMs: 8000 });
+  const wording = '₱450 for 1 credit. They are in your balance now; an admin will check your receipt.';
+  expect(paymentNotice(450, 1)).toEqual({ title: 'Credits added', message: wording });
+  expect(paymentToastNotice(450, 1, true)).toEqual({ kind: 'success', title: 'Credits added', message: wording, durationMs: 8000 });
   expect(paymentToastNotice(450, 1, false)).toBeNull();
   await addPaymentNotification(450, 1, false);
-  expect(await loadNotifications()).toMatchObject([{ title: 'Payment received', message: '₱450 paid. 1 scan credit added to your balance.', read: true }]);
+  expect(await loadNotifications()).toMatchObject([{ title: 'Credits added', message: wording, read: true }]);
   await addPaymentNotification(1000, 50, true);
-  expect((await loadNotifications())[0]).toMatchObject({ title: 'Payment received', message: '₱1,000 paid. 50 scan credits added to your balance.', read: false });
+  expect((await loadNotifications())[0]).toMatchObject({ title: 'Credits added', message: '₱1,000 for 50 credits. They are in your balance now; an admin will check your receipt.', read: false });
+});
+
+it('saves each payment decision in order and shows the rejection as the notice', async () => {
+  const item = (id: string, review_state: string, extra: Record<string, unknown> = {}) => ({ pymt_txn_id: id, review_state, reference_number: `GC-${id}`, credit_amount: 5, credits_taken_back: 0, reject_reason: null, ...extra });
+  jest.mocked(getCreditPaymentsApi).mockResolvedValueOnce([item('A', 'unreviewed'), item('R', 'unreviewed')] as never);
+  await checkPaymentDecisions();
+  expect(await loadNotifications()).toEqual([]);
+  jest.mocked(getCreditPaymentsApi).mockResolvedValueOnce([item('A', 'confirmed'), item('R', 'rejected', { reject_reason: 'Blurry', credits_taken_back: 5 })] as never);
+  const shown: Notice[] = [];
+  const stop = subscribeNotice((notice) => { if (notice) shown.push(notice); });
+  await checkPaymentDecisions();
+  stop();
+  expect(shown.at(-1)).toMatchObject({ kind: 'error', title: 'Payment rejected', message: 'GC-R: Blurry. 5 credits taken back.', durationMs: 8000 });
+  // the list keeps the newest first, so the rejection is at the top and the confirmation under it
+  expect((await loadNotifications()).map(n => n.title)).toEqual(['Payment rejected', 'Payment confirmed']);
 });

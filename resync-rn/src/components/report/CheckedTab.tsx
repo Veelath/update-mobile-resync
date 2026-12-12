@@ -1,6 +1,5 @@
-// "What we checked" for a live report: a port of the website's PairAnalysisTab and CheckedSummary (a409bf5). Three lists in the
-// website's order: Neighbor Pairs, Objective Pairs (far-apart pairs that check a part against the objectives) and Cross-Section Pairs
-// (the other far-apart pairs, grouped by the roles they are scored in). Also the general objective, the objectives checklist, and
+// "What we checked" for a live report: a port of the website's PairAnalysisTab and CheckedSummary. Two lists in the website's order:
+// Neighbor Pairs, then Cross-Section Pairs (the far-apart pairs, the objective ones first, grouped by the roles they are scored in). Also the general objective, the objectives checklist, and
 // each pair's result with the text that was read. Lists and pairs render only when opened, so a long paper (82 pairs) stays light.
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -12,7 +11,7 @@ import type { BackendScanResult, ComparedPassage, ManuscriptFlowPair, ObjectiveA
 
 type Sections = NonNullable<BackendScanResult['manuscript_sections']>;
 type PassageHandler = (section: string, text: string, part: 'start' | 'end') => void;
-type ListKind = 'next' | 'objective' | 'far';
+type ListKind = 'next' | 'far';
 
 /** The website's PLAIN map (a409bf5). Every link verdict has its own entry, so a pair that lost points for a missing or weak link
  *  never reads "Fine"; a label the map does not know falls back to "Fine", as on the website. */
@@ -34,8 +33,7 @@ export const statusText = (label: string) => (PLAIN[label] ?? PLAIN['No issue fo
 
 const BASIS = {
   next: 'Your paper is read from its first part to its last. Each part is checked with the part right after it: does it lead into the next one, and does anything in the two disagree? Table labels and short statements (funding, consent) are not parts of the argument, so they are left out.',
-  objective: 'Your objective says what the study set out to do. It is checked against every part that must answer it, in the order they come: does the Methodology plan for it, do the Results report on it, do the Discussion and the Conclusion answer it?',
-  far: 'Parts that are far apart but must say the same thing: the Methods and the Results, the Results and the Conclusion, the Abstract and the rest of the paper. The AI read both parts in full and looked for methods, numbers or claims that disagree.',
+  far: 'Parts that are far apart but must say the same thing. Your objective or purpose comes first: does the Methodology plan for it, do the Results report on it, do the Discussion and the Conclusion answer it? Then the others, such as the Methods and the Results, or the Abstract and the rest of the paper. The AI read both parts in full and looked for aims, methods, numbers or claims that disagree.',
 };
 
 const ORDER: Tone[] = ['red', 'orange', 'blue', 'grey', 'green', 'indigo'];
@@ -44,32 +42,47 @@ const worstVerdict = (pairs: ManuscriptFlowPair[]) => pairs.map(pairVerdict).sor
 /** A far-apart pair that checks a part against the paper's objective (one of its two parts holds the objectives). */
 const isObjectivePair = (pair: ManuscriptFlowPair) => pair.adjacent === false && (pair.roles?.section_a === 'objectives' || pair.roles?.section_b === 'objectives');
 
-interface ListCounts { total: number; reviewed: number; problems: number; links: number }
+interface ListCounts { total: number; reviewed: number; problems: number }
 
-/** The counts line of each list, as the website's checkedCounts (a409bf5): the far-apart pairs are split into objective and other. */
+/** The counts line of each list, as the website's checkedCounts: the far-apart pairs are one list, objective pairs included. */
 function listCounts(flow: ManuscriptFlowPair[]) {
   const rated = flow.filter((pair) => pair.scores?.overall_coherence != null);
-  const looseLink = (pair: ManuscriptFlowPair) => Object.values(pair.score_trace?.checks ?? {}).some((check) => check?.counted && check.rule === 'loose_link');
   const problem = (pair: ManuscriptFlowPair) => pair.severity === 'Critical' || pair.severity === 'Moderate' || pair.severity === 'Minor';
   const reviewed = (pair: ManuscriptFlowPair) => pair.ai_review?.reviewed ?? pair.explanation != null;
   const of = (pairs: ManuscriptFlowPair[]): ListCounts => ({
     total: pairs.length,
     reviewed: pairs.filter(reviewed).length,
     problems: pairs.filter(problem).length,
-    links: pairs.filter((pair) => !problem(pair) && looseLink(pair)).length,
   });
-  const far = rated.filter((pair) => pair.adjacent === false);
   return {
     next: of(rated.filter((pair) => pair.adjacent !== false)),
-    objective: of(far.filter(isObjectivePair)),
-    other: of(far.filter((pair) => !isObjectivePair(pair))),
+    far: of(rated.filter((pair) => pair.adjacent === false)),
   };
 }
 
-// Every list runs in the order of the paper: the first part first, then the part it is paired with.
+// Neighbor Pairs run in the order of the paper: the first part first, then the part it is paired with.
 const byPosition = (a: ManuscriptFlowPair, b: ManuscriptFlowPair) => (a.index_a ?? a.order) - (b.index_a ?? b.order) || (a.index_b ?? 0) - (b.index_b ?? 0);
-// Against the objective: ordered by the part the objective is checked against (Methodology, then Results, Discussion, Conclusion).
-const otherPart = (pair: ManuscriptFlowPair) => pair.roles?.section_a === 'objectives' ? (pair.index_b ?? pair.order) : (pair.index_a ?? pair.order);
+
+// Cross-Section Pairs run the most important first (the website's compareFarPairs): the pairs with the objective, in the order it is
+// answered (Methodology, Results, Discussion, Conclusion), then the pairs whose two parts must agree, then every other pair; each group in paper order.
+const ANSWERED_IN = ['abstract', 'introduction', 'objectives', 'literature', 'methodology', 'results', 'discussion', 'conclusion'];
+/** The 14 pairs of parts that must agree (docs/PAIRING.md), as sorted role names. */
+const FIXED_ROLE_PAIRS = new Set(['methodology|objectives', 'objectives|results', 'discussion|objectives', 'conclusion|objectives', 'methodology|results',
+  'discussion|methodology', 'conclusion|methodology', 'conclusion|introduction', 'abstract|results', 'abstract|conclusion', 'abstract|methodology',
+  'abstract|objectives', 'conclusion|results', 'conclusion|discussion']);
+const importance = (pair: ManuscriptFlowPair): [number, number] => {
+  const a = pair.roles?.section_a, b = pair.roles?.section_b;
+  if (isObjectivePair(pair)) {
+    const other = a === 'objectives' ? b : a;
+    const at = ANSWERED_IN.indexOf(other ?? '');
+    return [0, at < 0 ? ANSWERED_IN.length : at];
+  }
+  return [a && b && FIXED_ROLE_PAIRS.has([a, b].sort().join('|')) ? 1 : 2, 0];
+};
+export const compareFarPairs = (a: ManuscriptFlowPair, b: ManuscriptFlowPair) => {
+  const [tierA, atA] = importance(a), [tierB, atB] = importance(b);
+  return tierA - tierB || atA - atB || (a.index_a ?? a.order) - (b.index_a ?? b.order) || (a.index_b ?? 0) - (b.index_b ?? 0);
+};
 
 const Status: React.FC<{ verdict: { label: string } }> = ({ verdict }) => {
   const plain = PLAIN[verdict.label] ?? PLAIN['No issue found'];
@@ -167,10 +180,7 @@ const CheckedList: React.FC<{
   onToggle: () => void;
   children: React.ReactNode;
 }> = ({ kind, title, counts, open, onToggle, children }) => {
-  const found = [
-    counts.problems ? `${counts.problems} with a problem` : '',
-    counts.links ? `${counts.links} ${counts.links === 1 ? 'needs' : 'need'} a linking sentence` : '',
-  ].filter(Boolean).join(', ');
+  const found = counts.problems ? `${counts.problems} with a problem` : '';
   const checked = `${counts.total} ${counts.total === 1 ? 'pair' : 'pairs'} checked${counts.reviewed === counts.total ? '' : ` (${counts.reviewed} reviewed by the AI)`}`;
   return (
     <View style={styles.card}>
@@ -245,8 +255,7 @@ export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: P
   const flow = useMemo(() => result.manuscript_flow ?? [], [result.manuscript_flow]);
   const counts = useMemo(() => listCounts(flow), [flow]);
   const neighbours = useMemo(() => flow.filter((pair) => pair.adjacent !== false).sort(byPosition), [flow]);
-  const objectivePairs = useMemo(() => flow.filter(isObjectivePair).sort((a, b) => otherPart(a) - otherPart(b) || byPosition(a, b)), [flow]);
-  const cross = useMemo(() => flow.filter((pair) => pair.adjacent === false && !isObjectivePair(pair)).sort(byPosition), [flow]);
+  const cross = useMemo(() => flow.filter((pair) => pair.adjacent === false).sort(compareFarPairs), [flow]);
   const groups = useMemo(() => {
     const map = new Map<string, ManuscriptFlowPair[]>();
     for (const pair of cross) {
@@ -276,7 +285,7 @@ export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: P
             <Text style={styles.sectionLabel}>Your paper's general objective</Text>
             <Text style={styles.objectiveSentence}>{`“${objective.sentence}”`}</Text>
             <Text style={styles.note}>
-              {`Found in ${sectionDisplayName(objective.section, sections)}. The Methodology, Results, Discussion and Conclusion are each checked against it (see "Objective Pairs").`}
+              {`Found in ${sectionDisplayName(objective.section, sections)}. The Methodology, Results, Discussion and Conclusion are each checked against it (see "Cross-Section Pairs").`}
             </Text>
           </View>
         </View>
@@ -288,15 +297,9 @@ export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: P
         <View style={styles.pairs}>{neighbours.map(card)}</View>
       </CheckedList>
 
-      {objectivePairs.length > 0 ? (
-        <CheckedList kind="objective" title="Objective Pairs" counts={counts.objective} open={openList === 'objective'} onToggle={() => toggleList('objective')}>
-          <View style={styles.pairs}>{objectivePairs.map(card)}</View>
-        </CheckedList>
-      ) : null}
-
-      {!cross.length && !objectivePairs.length ? <Text style={styles.note}>Your paper has no Objective Pairs or Cross-Section Pairs.</Text> : null}
+      {!cross.length ? <Text style={styles.note}>Your paper has no Cross-Section Pairs.</Text> : null}
       {cross.length > 0 ? (
-        <CheckedList kind="far" title="Cross-Section Pairs" counts={counts.other} open={openList === 'far'} onToggle={() => toggleList('far')}>
+        <CheckedList kind="far" title="Cross-Section Pairs" counts={counts.far} open={openList === 'far'} onToggle={() => toggleList('far')}>
           <View style={styles.pairs}>
             {groups.map(([name, pairs]) => {
               if (pairs.length === 1) { return card(pairs[0]); }

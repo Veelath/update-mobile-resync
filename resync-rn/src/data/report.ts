@@ -1,5 +1,5 @@
-import type { BackendScanResult, CheckCount, DimensionEntry, DimensionFailure, ManuscriptFlowPair } from './scans';
-import { lostText, missingLinkPoints, weakAreas, wholePercent } from './traceability';
+import type { BackendScanResult, CheckCount, DimensionEntry, ManuscriptFlowPair } from './scans';
+import { costText, lostText, missingLinkPoints, pairCosts, weakAreas, wholePercent } from './traceability';
 import { quotesTable, tableTexts } from '../services/tableContent';
 
 export interface Finding {
@@ -142,20 +142,11 @@ const liveCategoryMeta = (id: string) => ({
   ...(LIVE_CATEGORIES[id] ?? { name: id.replace(/_/g, ' '), color: '#2B25C8', desc: 'Backend score dimension.' }),
 });
 
-/** The one line under an area's card, as the website words it: what lost points, counted. Null when the area has no counts. */
+/** The one line under an area's card, as the website words it: how many problems were found in the area. Null when the area has no counts. */
 export const areaCardLine = (entry: DimensionEntry): string | null => {
   if (entry.items == null || entry.passed == null) return null;
-  const failures: DimensionFailure[] = entry.failures ?? [];
-  if (!failures.length) return entry.items === entry.passed ? 'No problems found' : `${entry.items - entry.passed} to improve`;
-  // the most important first: a disagreement, then a missing link, then a check the AI could not finish (not the student's to fix)
-  const rank = (failure: DimensionFailure) => failure.reason === 'contradiction' ? 0 : failure.reason === 'loose_link' || failure.rule === 'loose_link' ? 1 : 2;
-  const count = (r: number) => failures.filter((failure) => rank(failure) === r).length;
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  return [
-    count(0) ? plural(count(0), 'disagreement to fix', 'disagreements to fix') : '',
-    count(1) ? plural(count(1), 'linking sentence to add', 'linking sentences to add') : '',
-    count(2) ? `${plural(count(2), 'pair', 'pairs')} estimated: the AI review did not finish` : '',
-  ].filter(Boolean).join(', ');
+  const found = entry.deductions?.length || (entry.failures ?? []).filter((failure) => failure.reason === 'contradiction').length || 0;
+  return `${found} ${found === 1 ? 'problem' : 'problems'} found`;
 };
 
 /** Turns a scan's score breakdown into report cards, preferring the per-check counts when the scan has them. */
@@ -627,6 +618,8 @@ export interface FixCard {
   /** Its place in the list, from 1 (the website's "2 of 5"); the card shows it when total is above 1. */
   index?: number;
   total?: number;
+  /** What the pair cost, in words ("−2 points in Operational Alignment"). Empty when it cost nothing. */
+  cost?: string;
 }
 
 const MISMATCH = { Critical: 'serious mismatch', Moderate: 'mismatch to review', Minor: 'small mismatch' } as const;
@@ -745,6 +738,8 @@ const buildFix = (result?: BackendScanResult) => {
   const sections = result?.manuscript_sections ?? [];
   const name = (value: string) => sectionDisplayName(value, sections);
   const shown = visibleRecommendations(result);
+  const breakdown = result?.dimension_breakdown ?? result?.score_breakdown?.dimension_breakdown ?? undefined;
+  const cost = (pair: ManuscriptFlowPair) => costText(pairCosts(pair, result?.manuscript_flow ?? [], breakdown)) || undefined;
   const locked = result?.access?.unlocked === false;
   const pairs = (result?.manuscript_flow ?? []).filter((pair) => usablePair(pair, sections) && pair.scores?.overall_coherence != null);
   const shownOrders = new Set(shown.map((rec) => rec.pair_order));
@@ -774,6 +769,7 @@ const buildFix = (result?: BackendScanResult) => {
           // The website shows no "Found by" on a linking-sentence card.
           foundBy: suggestion ? undefined : foundByText(items.map((item) => item.foundBy).find(Boolean)),
           items,
+          cost: cost(pair),
         },
       });
     }
@@ -782,7 +778,7 @@ const buildFix = (result?: BackendScanResult) => {
       links.push({
         at: manuscriptPosition(pair, [], sections),
         card: { pairOrder: pair.order, level: 'Suggestion', tag: linkTag(pair), title: cardHeading(a, b, true), why: missingLinkWhy(a, b), items: [],
-          missingLink: { a, b, sectionA: pair.section_a, sectionB: pair.section_b } },
+          missingLink: { a, b, sectionA: pair.section_a, sectionB: pair.section_b }, cost: cost(pair) },
       });
     }
   }

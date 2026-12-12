@@ -7,6 +7,7 @@ import { navigationRef as navigation } from './navigation/navigationRef';
 import { authNoticeForCurrentSession, completeAuthRedirect } from './services/api';
 import { NoticeHost } from './components/NoticeHost';
 import { notify } from './services/notify';
+import { startPaymentDecisionChecks } from './services/notifications';
 import { registerSessionEndedHandler } from './services/sessionEvents';
 
 async function handleSessionEnded() {
@@ -18,6 +19,8 @@ async function handleSessionEnded() {
 
 export default function App() {
   useEffect(() => registerSessionEndedHandler(() => { handleSessionEnded(); }), []);
+
+  useEffect(() => startPaymentDecisionChecks(), []);
 
   useEffect(() => {
     const handled = new Set<string>();

@@ -17,8 +17,8 @@ const PACKAGES = [
 ];
 
 const METHODS: { id: PaymentMethod; label: string; verb: string; payee: string; proof: string; payer: string }[] = [
-  { id: 'gcash', label: 'GCash', verb: 'GCash', payee: 'Resync · 0900 000 0000', proof: 'Send the exact amount, then screenshot the receipt.', payer: 'Name on the GCash account (optional)' },
-  { id: 'bank_transfer', label: 'Bank transfer', verb: 'Bank transfer', payee: 'Resync · Bank 0000-0000-00', proof: 'Transfer the exact amount, then photograph or screenshot the deposit slip.', payer: 'Name on the account you paid from (optional)' },
+  { id: 'gcash', label: 'GCash', verb: 'GCash', payee: 'Resync Demo · 0900 000 0000', proof: 'Send the exact amount, then screenshot the GCash receipt.', payer: 'Name on the account you paid from (optional)' },
+  { id: 'bank_transfer', label: 'Bank transfer', verb: 'Bank transfer', payee: 'Resync Demo · Bank 0000-0000-00', proof: 'Transfer the exact amount, then photograph or screenshot the deposit slip.', payer: 'Name on the account you paid from (optional)' },
 ];
 
 const MAX_PROOF_BYTES = 2 * 1024 * 1024;
@@ -87,7 +87,7 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, onClose, onPurchased
     if (busy) return;
     const ref = reference.trim();
     if (!REFERENCE_PATTERN.test(ref)) {
-      setError('Add the reference number from your receipt: 4 to 40 letters, numbers, spaces or dashes.');
+      setError('Enter the reference number: 4 to 40 letters, numbers, spaces or dashes.');
       return;
     }
     if (!proofFile) {
@@ -170,7 +170,7 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, onClose, onPurchased
                   <Text style={styles.summaryText}>
                     Selected: <Text style={styles.summaryBold}>{creditsWord(pack.credits)}</Text> for <Text style={styles.summaryBold}>{pack.price}</Text>
                   </Text>
-                  <Text style={styles.summaryNote}>Instant ledger crediting</Text>
+                  <Text style={styles.summaryNote}>Added at once</Text>
                 </View>
 
                 <View style={styles.actions}>
@@ -216,9 +216,9 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, onClose, onPurchased
                     <Text style={styles.summaryBold}>1. Pay {pack.price}</Text> by {method.verb} to <Text style={styles.summaryBold}>{method.payee}</Text>. {method.proof}
                   </Text>
                   <Text style={styles.note}>
-                    <Text style={styles.summaryBold}>2. Add the reference number and attach your receipt.</Text> Your credits are added as soon as it is saved.
+                    <Text style={styles.summaryBold}>2. Add your receipt details below.</Text> The credits are added as soon as you submit.
                   </Text>
-                  <Text style={styles.label}>REFERENCE NUMBER</Text>
+                  <Text style={styles.label}>Reference number (required)</Text>
                   <TextInput
                     value={reference}
                     onChangeText={setReference}
@@ -227,9 +227,10 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, onClose, onPurchased
                     maxLength={40}
                     style={[styles.input, styles.inputMono]}
                   />
-                  <Text style={styles.label}>{method.payer.toUpperCase()}</Text>
+                  <Text style={styles.note}>4 to 40 letters, numbers, spaces or dashes.</Text>
+                  <Text style={styles.label}>{method.payer}</Text>
                   <TextInput value={payerName} onChangeText={setPayerName} placeholder="Juan Dela Cruz" placeholderTextColor="#9A98B8" style={[styles.input, styles.inputText]} />
-                  <Text style={styles.label}>RECEIPT</Text>
+                  <Text style={styles.label}>Receipt (required)</Text>
                   <Pressable onPress={pickProof} style={styles.upload}>
                     <Text style={styles.uploadTitle} numberOfLines={1}>
                       {proofFile ? proofFile.name : 'Choose a screenshot or PDF'}
@@ -245,7 +246,7 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, onClose, onPurchased
                     {busy ? (
                       <ActivityIndicator color="#FFFFFF" />
                     ) : (
-                      <Text style={styles.buyText}>{`ADD ${pack.credits} ${pack.credits === 1 ? 'CREDIT' : 'CREDITS'}`}</Text>
+                      <Text style={styles.buyText}>{`Add ${pack.credits} ${pack.credits === 1 ? 'credit' : 'credits'}`}</Text>
                     )}
                   </LinearGradient>
                 </PressableScale>

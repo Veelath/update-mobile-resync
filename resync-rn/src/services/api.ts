@@ -402,6 +402,8 @@ export type PaymentReviewState = 'unreviewed' | 'confirmed' | 'rejected' | 'not_
 
 export interface CreditPayment {
   pymt_txn_id: string;
+  /** The server's own code (RS-…). The reference the person typed is reference_number. */
+  reference?: string;
   status: PaymentStatus;
   credit_amount: number;
   amount: number;

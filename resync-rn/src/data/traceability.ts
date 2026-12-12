@@ -229,3 +229,35 @@ export function sectionScores(flow: ManuscriptFlowPair[]): { name: string; score
   }
   return [...totals].map(([name, { earned, total, pairs }]) => ({ name, score: Number((earned / total * 100).toFixed(2)), pairs }));
 }
+
+export const severityPenalty = (entry: AreaEntry) => entry.basis === 'severity_penalty';
+
+/** Whole points each check of an area is shown to have lost, by pair order, shared out so that together they are exactly what the
+ *  area shows as lost (100 minus its whole score). Each check gets its whole points; the spare ones go to the largest remainders, in
+ *  paper order when equal. Empty for reports scored another way (fixed costs), which keep their own numbers. Ported from the website. */
+export function shownLosses(flow: ManuscriptFlowPair[], name: DimensionName, entry: AreaEntry | undefined): Map<number, number> {
+  const shown = new Map<number, number>();
+  if (!entry || !(pointsOverChecks(entry) || severityPenalty(entry)) || typeof entry.score !== 'number') return shown;
+  const lost = flow.flatMap((pair) => {
+    const check = pair.score_trace?.checks?.[name];
+    const value = check?.counted ? check.category_points_lost ?? 0 : 0;
+    return value > 0.005 ? [{ order: pair.order, value }] : [];
+  });
+  let spare = 100 - Number(wholePercent(entry.score));
+  for (const item of lost) { shown.set(item.order, Math.floor(item.value)); spare -= Math.floor(item.value); }
+  [...lost].sort((a, b) => (b.value % 1) - (a.value % 1) || a.order - b.order).slice(0, Math.max(0, spare))
+    .forEach((item) => shown.set(item.order, shown.get(item.order)! + 1));
+  return shown;
+}
+
+/** What one pair cost in each area, in whole points from shownLosses, so the cards of a report add up to the points it lost. */
+export function pairCosts(pair: Pick<ManuscriptFlowPair, 'order'>, flow: ManuscriptFlowPair[], breakdown: DimensionBreakdown | undefined): { label: string; points: number }[] {
+  return CATEGORY_ORDER.flatMap(({ name, label }) => {
+    const points = shownLosses(flow, name, breakdown?.[name]).get(pair.order);
+    return points === undefined ? [] : [{ label, points }];
+  });
+}
+
+/** "−2 points in Operational Alignment", or "" when the pair cost nothing. */
+export const costText = (costs: { label: string; points: number }[]) =>
+  costs.map(({ label, points }) => points === 0 ? `under 1 point in ${label}` : `−${points} ${points === 1 ? 'point' : 'points'} in ${label}`).join(', ');

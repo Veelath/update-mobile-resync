@@ -8,6 +8,7 @@ jest.mock('@react-navigation/native', () => ({ NavigationContainer: ({ children 
 jest.mock('../src/navigation/RootNavigator', () => ({ RootNavigator: () => null }));
 jest.mock('../src/navigation/navigationRef', () => ({ navigationRef: { isReady: () => false } }));
 jest.mock('../src/services/api', () => ({ completeAuthRedirect: jest.fn() }));
+jest.mock('../src/services/notifications', () => ({ startPaymentDecisionChecks: () => () => {} }));
 
 import 'react-native';
 import React from 'react';

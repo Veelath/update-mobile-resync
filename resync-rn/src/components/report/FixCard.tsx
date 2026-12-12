@@ -28,6 +28,7 @@ export const FixCard: React.FC<{
       </Text>
       <Text style={styles.title}>{card.title}</Text>
       <Text style={styles.why}>{card.why}</Text>
+      {card.cost ? <Text style={styles.cost}>{`Cost: ${card.cost}`}</Text> : null}
       {card.foundBy ? (
         <Text style={styles.foundBy}>
           <Text style={styles.foundByLabel}>Found by:</Text> {card.foundBy}
@@ -111,6 +112,7 @@ const styles = StyleSheet.create({
   tag: { fontFamily: fonts.sans[800], fontSize: 12 },
   title: { fontFamily: fonts.sans[800], fontSize: 19, lineHeight: 25, letterSpacing: -0.28, color: brand.ink },
   why: { fontFamily: fonts.sans[400], fontSize: 14.5, lineHeight: 22, color: '#4B5275' },
+  cost: { fontFamily: fonts.sans[700], fontSize: 12, lineHeight: 17, color: '#92400E' },
   foundBy: { fontFamily: fonts.sans[400], fontSize: 11.5, lineHeight: 16, color: '#6B7280' },
   foundByLabel: { fontFamily: fonts.sans[600], color: '#4B5563' },
   count: { color: '#6B7280' },
