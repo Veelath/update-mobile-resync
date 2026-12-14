@@ -162,7 +162,7 @@ describe('payments list', () => {
     mounted.push(renderer);
     expect(shown(renderer, 'No credits were added.')).toBe(true);
     expect(shown(renderer, 'Not completed')).toBe(true);
-    expect(shown(renderer, 'Waiting for review')).toBe(true);
+    expect(shown(renderer, 'Not reviewed')).toBe(true);
     expect(shown(renderer, 'No review needed')).toBe(true);
   });
 

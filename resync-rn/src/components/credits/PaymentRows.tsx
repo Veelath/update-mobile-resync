@@ -13,7 +13,7 @@ const STATUS_WORDS: Record<string, string> = {
 };
 
 const REVIEW_WORDS: Record<string, string> = {
-  unreviewed: 'Waiting for review',
+  unreviewed: 'Not reviewed',
   confirmed: 'Confirmed',
   rejected: 'Rejected by admin',
   not_required: 'No review needed',
