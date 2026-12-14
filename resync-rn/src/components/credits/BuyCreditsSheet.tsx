@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { fonts } from '../../theme/colors';
 import { brand } from '../../theme/brand';
 import { LineIcon } from '../LineIcon';
 import { PressableScale } from '../PressableScale';
-import { PaymentMethod, purchaseCreditsApi } from '../../services/api';
-import { readBase64 } from '../../services/wordDoc';
+import { createCheckoutApi } from '../../services/api';
+import { checkoutPageUrl } from '../../services/checkout';
 import { NoticeHost } from '../NoticeHost';
 
 const PACKAGES = [
@@ -16,102 +16,44 @@ const PACKAGES = [
   { name: 'Research Team', credits: 50, desc: 'Multi-author or lab use', price: '₱1,000', unit: '₱20.00 / credit', off: '20% OFF' },
 ];
 
-const METHODS: { id: PaymentMethod; label: string; verb: string; payee: string; proof: string; payer: string }[] = [
-  { id: 'gcash', label: 'GCash', verb: 'GCash', payee: 'Resync Demo · 0900 000 0000', proof: 'Send the exact amount, then screenshot the GCash receipt.', payer: 'Name on the account you paid from (optional)' },
-  { id: 'bank_transfer', label: 'Bank transfer', verb: 'Bank transfer', payee: 'Resync Demo · Bank 0000-0000-00', proof: 'Transfer the exact amount, then photograph or screenshot the deposit slip.', payer: 'Name on the account you paid from (optional)' },
-];
-
-const MAX_PROOF_BYTES = 2 * 1024 * 1024;
-const REFERENCE_PATTERN = /^[A-Za-z0-9 -]{4,40}$/;
-
-// Same measure the server uses for its 2 MB limit: bytes the base64 text decodes to.
-const decodedBytes = (base64: string) => Math.floor((base64.replace(/=+$/, '').length * 3) / 4);
-
 const creditsWord = (n: number) => `${n} ${n === 1 ? 'Credit' : 'Credits'}`;
-
-type ProofFile = { name: string; type: string; uri: string };
 
 interface Props {
   visible: boolean;
   onClose: () => void;
-  onPurchased: (balance: number, added: number, amount: number) => void;
 }
 
-/** Two-step purchase from the Credits mockup: pick a package, then GCash or bank transfer with the receipt. */
-export const BuyCreditsSheet: React.FC<Props> = ({ visible, onClose, onPurchased }) => {
+/** Buy credits from the Credits mockup: pick a package, then pay on the checkout page, which opens in the browser.
+ *  The app learns the result when the buyer comes back through the payment link (see services/checkout.ts). */
+export const BuyCreditsSheet: React.FC<Props> = ({ visible, onClose }) => {
   const { width, height } = useWindowDimensions();
-  const [step, setStep] = useState<'packages' | 'payment'>('packages');
   const [selected, setSelected] = useState(2);
-  const [methodIndex, setMethodIndex] = useState(0);
-  const [payerName, setPayerName] = useState('');
-  const [reference, setReference] = useState('');
-  const [proofFile, setProofFile] = useState<ProofFile | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!visible) return;
-    setStep('packages');
     setSelected(2);
-    setMethodIndex(0);
-    setPayerName('');
-    setReference('');
-    setProofFile(null);
     setError(null);
   }, [visible]);
 
   const pack = PACKAGES[selected];
-  const method = METHODS[methodIndex];
 
-  const pickProof = async () => {
-    try {
-      const picker = require('@react-native-documents/picker');
-      const [file] = await picker.pick({ mode: 'open', type: [picker.types.images, picker.types.pdf] });
-      if (!file?.uri) return;
-      if ((file.size || 0) > MAX_PROOF_BYTES) {
-        setError('That file is larger than 2 MB. Please choose a smaller one.');
-        return;
-      }
-      if (!['image/png', 'image/jpeg', 'image/webp', 'application/pdf'].includes(file.type || '')) {
-        setError('Upload a PNG, JPEG, WebP or PDF file.');
-        return;
-      }
-      setError(null);
-      setProofFile({ name: file.name || 'receipt', type: file.type || 'image/jpeg', uri: file.uri });
-    } catch {
-      // Cancelling the picker lands here
-    }
-  };
-
-  const submit = async () => {
+  const continueToPayment = async () => {
     if (busy) return;
-    const ref = reference.trim();
-    if (!REFERENCE_PATTERN.test(ref)) {
-      setError('Enter the reference number: 4 to 40 letters, numbers, spaces or dashes.');
-      return;
-    }
-    if (!proofFile) {
-      setError('Attach a screenshot or PDF of your receipt.');
-      return;
-    }
     setError(null);
     setBusy(true);
     try {
-      const proofData = await readBase64(proofFile.uri);
-      if (decodedBytes(proofData) > MAX_PROOF_BYTES) {
-        setError('That file is larger than 2 MB. Please choose a smaller one.');
+      const checkout = await createCheckoutApi(pack.credits, 'app');
+      try {
+        await Linking.openURL(checkoutPageUrl(checkout.session_id));
+      } catch {
+        setError("Couldn't open the payment page. Check your browser and try again.");
         return;
       }
-      const result = await purchaseCreditsApi(pack.credits, method.id, {
-        reference_number: ref,
-        payer_name: payerName.trim() || undefined,
-        file_name: proofFile.name.slice(0, 200),
-        content_type: proofFile.type,
-        proof_data: proofData,
-      });
-      onPurchased(result.balance, result.credit_amount, result.amount);
+      onClose();
     } catch (err: any) {
-      setError(err?.message || 'We could not save your proof of payment. Try again.');
+      setError(err?.message || "We couldn't start your payment. Try again.");
     } finally {
       setBusy(false);
     }
@@ -137,121 +79,52 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, onClose, onPurchased
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {header}
 
-            {step === 'packages' ? (
-              <>
-                {[0, 2].map((start) => (
-                  <View key={start} style={styles.packRow}>
-                    {PACKAGES.slice(start, start + 2).map((p) => {
-                      const on = PACKAGES[selected] === p;
-                      return (
-                        <Pressable key={p.name} onPress={() => setSelected(PACKAGES.indexOf(p))} style={[styles.pack, on && styles.packOn]}>
-                          {!!p.off && (
-                            <View style={styles.off}>
-                              <Text style={styles.offText}>{p.off}</Text>
-                            </View>
-                          )}
-                          <View style={[styles.radio, on && styles.radioOn]}>{on && <View style={styles.radioDot} />}</View>
-                          <Text style={styles.packName}>{p.name}</Text>
-                          <Text style={styles.packCredits}>
-                            <Text style={styles.packCount}>{p.credits}</Text> {p.credits === 1 ? 'Credit' : 'Credits'}
-                          </Text>
-                          <Text style={styles.packDesc}>{p.desc}</Text>
-                          <View style={styles.packFoot}>
-                            <Text style={styles.packPrice}>{p.price}</Text>
-                            <Text style={styles.packUnit}>{p.unit}</Text>
-                          </View>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ))}
-
-                <View style={styles.summary}>
-                  <Text style={styles.summaryText}>
-                    Selected: <Text style={styles.summaryBold}>{creditsWord(pack.credits)}</Text> for <Text style={styles.summaryBold}>{pack.price}</Text>
-                  </Text>
-                  <Text style={styles.summaryNote}>Added at once</Text>
-                </View>
-
-                <View style={styles.actions}>
-                  <Pressable onPress={onClose} hitSlop={6}>
-                    <Text style={styles.cancel}>Cancel</Text>
-                  </Pressable>
-                  <PressableScale onPress={() => setStep('payment')} style={styles.continue}>
-                    <Text style={styles.continueText}>Continue to Payment</Text>
-                    <LineIcon name="arrowRight" size={16} color="#FFFFFF" />
-                  </PressableScale>
-                </View>
-              </>
-            ) : (
-              <>
-                <View style={styles.tabs}>
-                  {METHODS.map((m, i) => (
-                    <Pressable
-                      key={m.id}
-                      onPress={() => {
-                        setMethodIndex(i);
-                        setError(null);
-                      }}
-                      style={[styles.tab, i === methodIndex && styles.tabOn]}
-                    >
-                      <Text style={[styles.tabText, i === methodIndex && styles.tabTextOn]}>{m.label}</Text>
+            {[0, 2].map((start) => (
+              <View key={start} style={styles.packRow}>
+                {PACKAGES.slice(start, start + 2).map((p) => {
+                  const on = PACKAGES[selected] === p;
+                  return (
+                    <Pressable key={p.name} onPress={() => setSelected(PACKAGES.indexOf(p))} style={[styles.pack, on && styles.packOn]}>
+                      {!!p.off && (
+                        <View style={styles.off}>
+                          <Text style={styles.offText}>{p.off}</Text>
+                        </View>
+                      )}
+                      <View style={[styles.radio, on && styles.radioOn]}>{on && <View style={styles.radioDot} />}</View>
+                      <Text style={styles.packName}>{p.name}</Text>
+                      <Text style={styles.packCredits}>
+                        <Text style={styles.packCount}>{p.credits}</Text> {p.credits === 1 ? 'Credit' : 'Credits'}
+                      </Text>
+                      <Text style={styles.packDesc}>{p.desc}</Text>
+                      <View style={styles.packFoot}>
+                        <Text style={styles.packPrice}>{p.price}</Text>
+                        <Text style={styles.packUnit}>{p.unit}</Text>
+                      </View>
                     </Pressable>
-                  ))}
-                </View>
+                  );
+                })}
+              </View>
+            ))}
 
-                <View style={styles.order}>
-                  <Pressable onPress={() => setStep('packages')} hitSlop={6}>
-                    <Text style={styles.orderBack}>← Back to packages</Text>
-                  </Pressable>
-                  <Text style={styles.orderText} numberOfLines={1}>
-                    <Text style={styles.summaryBold}>
-                      {creditsWord(pack.credits)} — {pack.price}
-                    </Text>
-                  </Text>
-                </View>
+            <View style={styles.summary}>
+              <Text style={styles.summaryText}>
+                Selected: <Text style={styles.summaryBold}>{creditsWord(pack.credits)}</Text> for <Text style={styles.summaryBold}>{pack.price}</Text>
+              </Text>
+              <Text style={styles.summaryNote}>Added once the payment is paid</Text>
+              <Text style={styles.summaryNote}>Test mode: no real money is charged.</Text>
+            </View>
 
-                <View style={styles.form}>
-                  <Text style={styles.note}>
-                    <Text style={styles.summaryBold}>1. Pay {pack.price}</Text> by {method.verb} to <Text style={styles.summaryBold}>{method.payee}</Text>. {method.proof}
-                  </Text>
-                  <Text style={styles.note}>
-                    <Text style={styles.summaryBold}>2. Add your receipt details below.</Text> The credits are added as soon as you submit.
-                  </Text>
-                  <Text style={styles.label}>Reference number (required)</Text>
-                  <TextInput
-                    value={reference}
-                    onChangeText={setReference}
-                    placeholder="e.g. 1234 567 890"
-                    placeholderTextColor="#9A98B8"
-                    maxLength={40}
-                    style={[styles.input, styles.inputMono]}
-                  />
-                  <Text style={styles.note}>4 to 40 letters, numbers, spaces or dashes.</Text>
-                  <Text style={styles.label}>{method.payer}</Text>
-                  <TextInput value={payerName} onChangeText={setPayerName} placeholder="Juan Dela Cruz" placeholderTextColor="#9A98B8" style={[styles.input, styles.inputText]} />
-                  <Text style={styles.label}>Receipt (required)</Text>
-                  <Pressable onPress={pickProof} style={styles.upload}>
-                    <Text style={styles.uploadTitle} numberOfLines={1}>
-                      {proofFile ? proofFile.name : 'Choose a screenshot or PDF'}
-                    </Text>
-                    <Text style={styles.uploadHint}>{proofFile ? 'Tap to choose a different file' : 'PNG, JPEG, WebP or PDF · up to 2 MB'}</Text>
-                  </Pressable>
-                </View>
+            {!!error && <Text style={styles.error}>{error}</Text>}
 
-                {!!error && <Text style={styles.error}>{error}</Text>}
-
-                <PressableScale onPress={submit} style={styles.buyWrap}>
-                  <LinearGradient colors={['#1D1BD0', '#2B35E6']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.buy}>
-                    {busy ? (
-                      <ActivityIndicator color="#FFFFFF" />
-                    ) : (
-                      <Text style={styles.buyText}>{`Add ${pack.credits} ${pack.credits === 1 ? 'credit' : 'credits'}`}</Text>
-                    )}
-                  </LinearGradient>
-                </PressableScale>
-              </>
-            )}
+            <View style={styles.actions}>
+              <Pressable onPress={onClose} hitSlop={6}>
+                <Text style={styles.cancel}>Cancel</Text>
+              </Pressable>
+              <PressableScale onPress={continueToPayment} style={styles.continue}>
+                <Text style={styles.continueText}>{busy ? 'Opening payment…' : 'Continue to Payment'}</Text>
+                <LineIcon name="arrowRight" size={16} color="#FFFFFF" />
+              </PressableScale>
+            </View>
           </ScrollView>
         </View>
       </View>
@@ -461,126 +334,10 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     color: '#FFFFFF',
   },
-  tabs: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  tab: {
-    flex: 1,
-    height: 38,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: '#E3E2F4',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabOn: {
-    borderColor: '#1D5BFF',
-    backgroundColor: '#EEF3FF',
-  },
-  tabText: {
-    fontFamily: fonts.sans[700],
-    fontSize: 12.5,
-    color: '#4A476B',
-  },
-  tabTextOn: {
-    color: '#1D3FD0',
-  },
-  order: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#EEEDF8',
-  },
-  orderBack: {
-    fontFamily: fonts.sans[400],
-    fontSize: 11.5,
-    color: '#4A476B',
-  },
-  orderText: {
-    flexShrink: 1,
-    fontSize: 11.5,
-  },
-  form: {
-    gap: 6,
-  },
-  note: {
-    marginBottom: 2,
-    fontFamily: fonts.sans[400],
-    fontSize: 12,
-    lineHeight: 18,
-    color: '#4A476B',
-  },
-  label: {
-    marginTop: 4,
-    marginBottom: 6,
-    fontFamily: fonts.sans[700],
-    fontSize: 10.5,
-    letterSpacing: 0.63,
-    color: '#6B6890',
-  },
-  input: {
-    height: 42,
-    paddingHorizontal: 12,
-    paddingVertical: 0,
-    justifyContent: 'center',
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: '#E3E2F4',
-  },
-  inputText: {
-    fontFamily: fonts.sans[400],
-    fontSize: 13,
-    color: brand.ink,
-  },
-  inputMono: {
-    fontFamily: fonts.mono[500],
-    fontSize: 13,
-    color: brand.ink,
-  },
-  upload: {
-    alignItems: 'center',
-    gap: 5,
-    paddingVertical: 16,
-    paddingHorizontal: 10,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: '#CFCDE6',
-    backgroundColor: '#F9F9FD',
-  },
-  uploadTitle: {
-    fontFamily: fonts.sans[800],
-    fontSize: 12.5,
-    color: brand.ink,
-  },
-  uploadHint: {
-    fontFamily: fonts.sans[400],
-    fontSize: 10.5,
-    color: '#8B89AD',
-  },
   error: {
     fontFamily: fonts.sans[600],
     fontSize: 12.5,
     lineHeight: 18,
     color: brand.danger,
-  },
-  buyWrap: {
-    borderRadius: 13,
-    overflow: 'hidden',
-  },
-  buy: {
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buyText: {
-    fontFamily: fonts.sans[800],
-    fontSize: 13.5,
-    letterSpacing: 0.27,
-    color: '#FFFFFF',
   },
 });

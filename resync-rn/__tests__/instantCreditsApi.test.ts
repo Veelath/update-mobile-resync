@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { apiClient, getCreditPaymentsApi, PurchaseProof, purchaseCreditsApi } from '../src/services/api';
+import { apiClient, createCheckoutApi, getCheckoutApi, getCreditPaymentsApi } from '../src/services/api';
 import { supabase } from '../src/services/supabase';
 
 jest.mock('../src/config.local', () => ({
@@ -14,14 +14,6 @@ jest.mock('../src/services/supabase', () => ({
 }));
 jest.mock('../src/services/session', () => ({ saveSession: jest.fn() }));
 
-const proof: PurchaseProof = {
-  reference_number: '1234 567 890',
-  payer_name: 'Test Reader',
-  file_name: 'receipt.png',
-  content_type: 'image/png',
-  proof_data: 'iVBORw0KGgo=',
-};
-
 beforeEach(() => {
   jest.resetAllMocks();
   jest.mocked(supabase.auth.getSession).mockResolvedValue({
@@ -30,23 +22,32 @@ beforeEach(() => {
   } as never);
 });
 
-describe('credit purchase request', () => {
-  it.each(['gcash', 'bank_transfer'] as const)('posts a %s receipt to /api/credits/purchase with the proof', async (method) => {
+describe('simulated checkout requests', () => {
+  it('creates a checkout for the package, returning to the app', async () => {
     const request = jest.spyOn(apiClient, 'request').mockResolvedValue({
-      data: { pymt_txn_id: 'p1', amount: 450, credit_amount: 20, balance: 25, method, status: 'approved', review_state: 'unreviewed' },
+      data: { session_id: 'cs_sim_abc', checkout_url: '/pay/cs_sim_abc', status: 'pending', amount: 450, credits: 20, expires_at: '2026-12-14T10:00:00Z', return_to: 'app' },
     });
 
-    const result = await purchaseCreditsApi(20, method, proof);
+    const result = await createCheckoutApi(20, 'app');
 
     expect(request).toHaveBeenCalledTimes(1);
-    const sent = request.mock.calls[0][0];
-    expect(sent).toMatchObject({
+    expect(request.mock.calls[0][0]).toMatchObject({
       method: 'POST',
-      url: 'api/credits/purchase',
+      url: 'api/payments/checkout',
       headers: { 'X-User-Id': 'test-user', Authorization: 'Bearer test-access-token' },
-      data: { credit_amount: 20, method, proof },
+      data: { credit_amount: 20, return_to: 'app' },
     });
-    expect(result.balance).toBe(25);
+    expect(result.session_id).toBe('cs_sim_abc');
+  });
+
+  it('reads one checkout by its session id and maps the balance and status', async () => {
+    const body = { session_id: 'cs_sim_abc', status: 'paid', amount: 450, credits: 20, method: 'gcash', created_at: '', expires_at: '', paid_at: '2026-12-14T09:00:00Z', balance: 25, return_to: 'app' };
+    const request = jest.spyOn(apiClient, 'request').mockResolvedValue({ data: body });
+
+    const result = await getCheckoutApi('cs_sim_abc');
+
+    expect(request.mock.calls[0][0]).toMatchObject({ method: 'GET', url: 'api/payments/cs_sim_abc' });
+    expect(result).toMatchObject({ status: 'paid', credits: 20, balance: 25 });
   });
 });
 

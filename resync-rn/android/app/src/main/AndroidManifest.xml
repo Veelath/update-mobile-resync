@@ -33,6 +33,14 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="com.resync.app" android:host="auth" android:path="/callback" />
         </intent-filter>
+        <!-- Separate filter: data elements in one filter combine, which would let auth/payment hosts and paths cross-match -->
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="com.resync.app" android:host="payment" android:path="/return" />
+            <data android:scheme="com.resync.app" android:host="payment" android:path="/cancelled" />
+        </intent-filter>
       </activity>
       <!-- Keeps the app alive while a scan is polled in the background (Android 14 needs a service type) -->
       <service

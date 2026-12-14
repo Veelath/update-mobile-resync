@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, StatusBar } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -8,7 +8,7 @@ import { fonts } from '../theme/colors';
 import { brand, cardStyle } from '../theme/brand';
 import { getSession, UserSession } from '../services/session';
 import { CreditLedgerEntry, CreditPayment, getCreditHistoryApi, getCreditPaymentsApi } from '../services/api';
-import { useCreditBalance } from '../services/credits';
+import { onCreditsChanged, useCreditBalance } from '../services/credits';
 import { AppHeader, initialsOf } from '../components/AppHeader';
 import { LineIcon } from '../components/LineIcon';
 import { PressableScale } from '../components/PressableScale';
@@ -16,13 +16,11 @@ import { Rise } from '../components/Rise';
 import { BuyCreditsSheet } from '../components/credits/BuyCreditsSheet';
 import { PaymentRows } from '../components/credits/PaymentRows';
 import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgress';
-import { addPaymentNotification, paymentToastNotice } from '../services/notifications';
-import { notify } from '../services/notify';
 
 export const UsageScreen: React.FC = () => {
   const tabNav = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
   const [session, setSession] = useState<UserSession | null>(null);
-  const [available, setAvailable] = useCreditBalance();
+  const [available] = useCreditBalance();
   const [history, setHistory] = useState<CreditLedgerEntry[] | null>(null);
   const [payments, setPayments] = useState<CreditPayment[] | null>(null);
   const [buying, setBuying] = useState(false);
@@ -47,20 +45,12 @@ export const UsageScreen: React.FC = () => {
     }, [loadHistory, loadPayments]),
   );
 
+  // A paid checkout comes back through the payment link while this screen may already be showing
+  useEffect(() => onCreditsChanged(() => { loadHistory(); loadPayments(); }), [loadHistory, loadPayments]);
+
   const used = history ? history.reduce((sum, e) => (e.delta < 0 ? sum - e.delta : sum), 0) : null;
   const total = available !== null && used !== null ? available + used : null;
   const usedPct = total ? Math.min(100, ((used ?? 0) / total) * 100) : 0;
-
-  const onPurchased = (balance: number, added: number, amount: number) => {
-    setBuying(false);
-    setAvailable(balance);
-    loadHistory();
-    loadPayments();
-    const alertsEnabled = session?.emailAlerts !== false;
-    void addPaymentNotification(amount, added, alertsEnabled).catch(() => {});
-    const toast = paymentToastNotice(amount, added, alertsEnabled);
-    if (toast) notify(toast);
-  };
 
   return (
     <View style={styles.page}>
@@ -156,7 +146,7 @@ export const UsageScreen: React.FC = () => {
         </Rise>
       </ScrollView>
 
-      <BuyCreditsSheet visible={buying} onClose={() => setBuying(false)} onPurchased={onPurchased} />
+      <BuyCreditsSheet visible={buying} onClose={() => setBuying(false)} />
       <BackgroundScanProgress />
     </View>
   );

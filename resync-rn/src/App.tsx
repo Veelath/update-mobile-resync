@@ -8,6 +8,7 @@ import { authNoticeForCurrentSession, completeAuthRedirect } from './services/ap
 import { NoticeHost } from './components/NoticeHost';
 import { notify } from './services/notify';
 import { startPaymentDecisionChecks } from './services/notifications';
+import { checkoutLinkOf, handleCheckoutLink } from './services/checkout';
 import { registerSessionEndedHandler } from './services/sessionEvents';
 
 async function handleSessionEnded() {
@@ -27,6 +28,8 @@ export default function App() {
     const handleUrl = async (url: string | null) => {
       if (!url || handled.has(url)) { return; }
       handled.add(url);
+      const checkout = checkoutLinkOf(url);
+      if (checkout) { void handleCheckoutLink(checkout); return; }
       try {
         if (await completeAuthRedirect(url)) {
           if (navigation.isReady()) { navigation.resetRoot({ index: 0, routes: [{ name: 'Main' }] }); }

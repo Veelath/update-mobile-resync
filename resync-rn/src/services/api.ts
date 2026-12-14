@@ -19,7 +19,8 @@ export const apiClient = axios.create({
   },
 });
 
-export const RESET_PASSWORD_REDIRECT_URL = 'https://resync-web-m.onrender.com/reset-password';
+export const WEB_BASE_URL = 'https://resync-web-m.onrender.com';
+export const RESET_PASSWORD_REDIRECT_URL = `${WEB_BASE_URL}/reset-password`;
 
 export async function resetPasswordForEmail(email: string): Promise<void> {
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: RESET_PASSWORD_REDIRECT_URL });
@@ -376,27 +377,6 @@ export async function discardScanApi(analysisRunId: string): Promise<boolean> {
 
 export interface CreditLedgerEntry { delta: number; balance_after: number; kind: string; created_at: string; }
 
-export type PaymentMethod = 'gcash' | 'bank_transfer';
-
-export interface PurchaseProof {
-  reference_number: string;
-  payer_name?: string;
-  file_name: string;
-  content_type: string;
-  proof_data: string; // base64
-}
-
-export interface PurchaseResult {
-  pymt_txn_id: string;
-  checkout_reference: string;
-  amount: number;
-  credit_amount: number;
-  balance: number;
-  method: PaymentMethod;
-  status: string;
-  review_state: string;
-}
-
 export type PaymentStatus = 'pending' | 'approved' | 'rejected' | 'failed';
 export type PaymentReviewState = 'unreviewed' | 'confirmed' | 'rejected' | 'not_required';
 
@@ -407,10 +387,15 @@ export interface CreditPayment {
   status: PaymentStatus;
   credit_amount: number;
   amount: number;
-  method: string;
+  method: string | null;
   reference_number: string | null;
   payer_name: string | null;
   has_proof: boolean;
+  /** Old receipt rows have no provider; simulated checkouts say "simulated". */
+  provider?: 'receipt' | 'simulated';
+  gateway_status?: 'pending' | 'paid' | 'cancelled' | 'expired' | null;
+  session_id?: string | null;
+  paid_at?: string | null;
   submitted_at: string;
   reviewed_at: string | null;
   reject_reason: string | null;
@@ -434,13 +419,36 @@ export const getCreditBalanceApi = async (): Promise<number> =>
 export const getCreditHistoryApi = async (): Promise<CreditLedgerEntry[]> =>
   (await creditsRequest<{ entries: CreditLedgerEntry[] }>({ method: 'GET', url: 'api/credits/history', params: { limit: 200 } })).entries;
 
-/** Submits a GCash or bank-transfer receipt. The credits are added in the same call; the response balance already includes them. */
-export const purchaseCreditsApi = (creditAmount: number, method: PaymentMethod, proof: PurchaseProof) =>
-  creditsRequest<PurchaseResult>({
+export type CheckoutStatus = 'pending' | 'paid' | 'cancelled' | 'expired';
+
+export interface CheckoutCreated {
+  session_id: string;
+  checkout_url: string;
+  status: CheckoutStatus;
+  amount: number;
+  credits: number;
+  expires_at: string;
+  return_to: 'web' | 'app';
+}
+
+export interface Checkout extends Omit<CheckoutCreated, 'checkout_url'> {
+  method: 'gcash' | 'maya' | 'card' | null;
+  created_at: string;
+  paid_at: string | null;
+  /** The owner's balance now, so a paid checkout shows the new total at once. */
+  balance: number;
+}
+
+/** Starts a simulated checkout for one of the server's packages. Pay it on the web page at /pay/<session_id>. */
+export const createCheckoutApi = (creditAmount: number, returnTo: 'app' | 'web') =>
+  creditsRequest<CheckoutCreated>({
     method: 'POST',
-    url: 'api/credits/purchase',
-    data: { credit_amount: creditAmount, method, proof },
+    url: 'api/payments/checkout',
+    data: { credit_amount: creditAmount, return_to: returnTo },
   });
+
+export const getCheckoutApi = (sessionId: string) =>
+  creditsRequest<Checkout>({ method: 'GET', url: `api/payments/${encodeURIComponent(sessionId)}` });
 
 export const getCreditPaymentsApi = async (): Promise<CreditPayment[]> =>
   (await creditsRequest<{ items: CreditPayment[] }>({ method: 'GET', url: 'api/credits/payments' })).items;

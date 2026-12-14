@@ -6,7 +6,7 @@ import { getSession } from './session';
 import { getCreditPaymentsApi } from './api';
 import { paymentChanges, type SeenPayments } from './paymentStatus';
 import { navigationRef } from '../navigation/navigationRef';
-import { notify, type Notice } from './notify';
+import { notify } from './notify';
 
 export type AppNotification = {
   id: string;
@@ -49,20 +49,6 @@ async function save(items: AppNotification[]): Promise<AppNotification[]> {
 export async function addNotification(item: Omit<AppNotification, 'id' | 'at' | 'read'>, read = false): Promise<AppNotification[]> {
   const entry: AppNotification = { ...item, id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, at: Date.now(), read };
   return save([entry, ...(await loadNotifications())]);
-}
-
-// The website's wording (App.tsx onPayment): the credits are in the balance now, and an administrator checks the receipt afterwards.
-export const paymentNotice = (amount: number, credits: number) => ({
-  title: 'Credits added',
-  message: `₱${amount.toLocaleString('en-PH')} for ${credits} credit${credits === 1 ? '' : 's'}. They are in your balance now; an admin will check your receipt.`,
-});
-
-export const paymentToastNotice = (amount: number, credits: number, alertsEnabled: boolean): Notice | null =>
-  alertsEnabled ? { kind: 'success', ...paymentNotice(amount, credits), durationMs: 8000 } : null;
-
-export async function addPaymentNotification(amount: number, credits: number, alertsEnabled: boolean): Promise<void> {
-  const notice = paymentNotice(amount, credits);
-  await addNotification({ kind: 'success', ...notice }, !alertsEnabled);
 }
 
 const PAYMENT_CHECK_MS = 60_000;

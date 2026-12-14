@@ -23,6 +23,12 @@ const request = (id: string, review_state: string, extra: Partial<CreditPayment>
   }) as CreditPayment;
 
 describe('paymentChanges', () => {
+  it('never announces simulated checkouts, which have no review', () => {
+    const simulated = (id: string, gateway_status: string) => request(id, 'not_required', { provider: 'simulated', gateway_status, status: 'approved' } as never);
+    const first = paymentChanges(null, [simulated('S', 'pending')]);
+    expect(paymentChanges(first.seen, [simulated('S', 'paid')]).notices).toEqual([]);
+  });
+
   it('announces a purchase an administrator confirms or rejects once, with the typed reference and the reason', () => {
     const first = paymentChanges(null, [request('A', 'unreviewed'), request('B', 'unreviewed')]);
     expect(first.notices).toEqual([]);

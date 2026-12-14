@@ -1,7 +1,7 @@
 import {jest, it, expect, beforeEach} from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import notifee from '@notifee/react-native';
-import {addNotification, addPaymentNotification, checkPaymentDecisions, loadNotifications, markNotificationsRead, paymentNotice, paymentToastNotice, trackScan} from '../src/services/notifications';
+import {addNotification, checkPaymentDecisions, loadNotifications, markNotificationsRead, trackScan} from '../src/services/notifications';
 import {getCreditPaymentsApi} from '../src/services/api';
 import {subscribeNotice, type Notice} from '../src/services/notify';
 
@@ -50,17 +50,6 @@ it('runs the scan even when notification permission fails', async () => {
 it('uses neutral completion copy for incomplete reviews', async () => {
   await trackScan('Thesis', async () => ({analysis_run_id: 'run-3', ai_synthesis: {review_status: {whole_paper_check: 'failed'}}}));
   expect(await loadNotifications()).toMatchObject([{title: 'Scan finished', message: 'Open your report to review its status.'}]);
-});
-
-it('formats payment notices and marks the bell entry read when alerts are off', async () => {
-  const wording = '₱450 for 1 credit. They are in your balance now; an admin will check your receipt.';
-  expect(paymentNotice(450, 1)).toEqual({ title: 'Credits added', message: wording });
-  expect(paymentToastNotice(450, 1, true)).toEqual({ kind: 'success', title: 'Credits added', message: wording, durationMs: 8000 });
-  expect(paymentToastNotice(450, 1, false)).toBeNull();
-  await addPaymentNotification(450, 1, false);
-  expect(await loadNotifications()).toMatchObject([{ title: 'Credits added', message: wording, read: true }]);
-  await addPaymentNotification(1000, 50, true);
-  expect((await loadNotifications())[0]).toMatchObject({ title: 'Credits added', message: '₱1,000 for 50 credits. They are in your balance now; an admin will check your receipt.', read: false });
 });
 
 it('saves each payment decision in order and shows the rejection as the notice', async () => {

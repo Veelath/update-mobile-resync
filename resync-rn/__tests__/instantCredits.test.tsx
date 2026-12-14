@@ -1,17 +1,14 @@
 import React from 'react';
+import { Linking } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { BuyCreditsSheet } from '../src/components/credits/BuyCreditsSheet';
 import { PaymentRows } from '../src/components/credits/PaymentRows';
 import { UsageScreen } from '../src/screens/UsageScreen';
-import { ApiError, CreditPayment, getCreditBalanceApi, getCreditHistoryApi, getCreditPaymentsApi, purchaseCreditsApi } from '../src/services/api';
-import { readBase64 } from '../src/services/wordDoc';
+import { announceCreditsChanged } from '../src/services/credits';
+import { ApiError, createCheckoutApi, CreditPayment, getCreditBalanceApi, getCreditHistoryApi, getCreditPaymentsApi } from '../src/services/api';
 import { notify } from '../src/services/notify';
 
-jest.mock('@react-native-documents/picker', () => ({
-  types: { images: 'images', pdf: 'pdf' },
-  pick: jest.fn(),
-}));
 jest.mock('react-native-linear-gradient', () => 'Gradient');
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('@react-navigation/native', () => ({
@@ -22,12 +19,7 @@ jest.mock('../src/components/LineIcon', () => ({ LineIcon: () => null }));
 jest.mock('../src/components/NoticeHost', () => ({ NoticeHost: () => null }));
 jest.mock('../src/components/AppHeader', () => ({ AppHeader: () => null, initialsOf: () => '' }));
 jest.mock('../src/components/scan/BackgroundScanProgress', () => ({ BackgroundScanProgress: () => null }));
-jest.mock('../src/services/wordDoc', () => ({ readBase64: jest.fn(async () => 'AAAA') }));
 jest.mock('../src/services/notify', () => ({ notify: jest.fn() }));
-jest.mock('../src/services/notifications', () => ({
-  addPaymentNotification: jest.fn(async () => undefined),
-  paymentToastNotice: jest.fn(() => null),
-}));
 jest.mock('../src/services/session', () => ({ getSession: jest.fn(async () => ({ userName: 'Test Reader', emailAlerts: false })) }));
 jest.mock('../src/services/api', () => {
   class MockApiError extends Error {
@@ -39,21 +31,20 @@ jest.mock('../src/services/api', () => {
   }
   return {
     ApiError: MockApiError,
+    WEB_BASE_URL: 'https://resync-web-m.onrender.com',
     getCreditBalanceApi: jest.fn(),
     getCreditHistoryApi: jest.fn(),
     getCreditPaymentsApi: jest.fn(),
-    purchaseCreditsApi: jest.fn(),
+    createCheckoutApi: jest.fn(),
+    getCheckoutApi: jest.fn(),
   };
 });
 
-const pick = require('@react-native-documents/picker').pick as jest.Mock<any>;
-const purchase = jest.mocked(purchaseCreditsApi);
-const readFile = jest.mocked(readBase64);
+const checkoutApi = jest.mocked(createCheckoutApi);
 const balanceApi = jest.mocked(getCreditBalanceApi);
 const historyApi = jest.mocked(getCreditHistoryApi);
 const paymentsApi = jest.mocked(getCreditPaymentsApi);
-
-const PNG = { uri: 'file://receipt.png', name: 'receipt.png', type: 'image/png', size: 1000 };
+const openUrl = jest.spyOn(Linking, 'openURL');
 
 const shown = (renderer: ReactTestRenderer, text: string) => JSON.stringify(renderer.toJSON()).includes(text);
 
@@ -68,27 +59,6 @@ const press = (renderer: ReactTestRenderer, label: string) => {
   });
 };
 
-const typeInto = (renderer: ReactTestRenderer, placeholder: string, value: string) => {
-  const input = renderer.root.findAll((node) => node.props.placeholder === placeholder && typeof node.props.onChangeText === 'function')[0];
-  act(() => input.props.onChangeText(value));
-};
-
-const sheetAtPayment = (onPurchased = jest.fn()) => {
-  let renderer!: ReactTestRenderer;
-  act(() => {
-    renderer = create(<BuyCreditsSheet visible onClose={jest.fn()} onPurchased={onPurchased} />);
-    mounted.push(renderer);
-  });
-  press(renderer, 'Continue to Payment');
-  return { renderer, onPurchased };
-};
-
-const fillReceipt = (renderer: ReactTestRenderer, reference = '1234 567 890') => {
-  typeInto(renderer, 'e.g. 1234 567 890', reference);
-  typeInto(renderer, 'Juan Dela Cruz', 'Juan Dela Cruz');
-  press(renderer, 'Choose a screenshot or PDF');
-};
-
 const flush = async () => {
   await act(async () => {
     for (let i = 0; i < 5; i += 1) await Promise.resolve();
@@ -97,108 +67,67 @@ const flush = async () => {
 
 const mounted: ReactTestRenderer[] = [];
 
+const sheet = (onClose = jest.fn()) => {
+  let renderer!: ReactTestRenderer;
+  act(() => {
+    renderer = create(<BuyCreditsSheet visible onClose={onClose} />);
+    mounted.push(renderer);
+  });
+  return { renderer, onClose };
+};
+
 afterEach(() => {
   for (const renderer of mounted.splice(0)) act(() => renderer.unmount());
 });
 
 beforeEach(() => {
   jest.clearAllMocks();
-  pick.mockResolvedValue([PNG]);
-  readFile.mockResolvedValue('AAAA');
-  purchase.mockResolvedValue({
-    pymt_txn_id: 'p9', checkout_reference: 'c9', amount: 450, credit_amount: 20, balance: 25,
-    method: 'gcash', status: 'approved', review_state: 'unreviewed',
+  openUrl.mockResolvedValue(true);
+  checkoutApi.mockResolvedValue({
+    session_id: 'cs_sim_abc', checkout_url: '/pay/cs_sim_abc', status: 'pending', amount: 450, credits: 20,
+    expires_at: '2026-12-14T10:00:00Z', return_to: 'app',
   });
 });
 
 describe('buy credits sheet', () => {
-  it('offers GCash and bank transfer only, never card', () => {
-    const { renderer } = sheetAtPayment();
-    expect(shown(renderer, 'GCash')).toBe(true);
-    expect(shown(renderer, 'Bank transfer')).toBe(true);
-    expect(shown(renderer, 'Card')).toBe(false);
-    expect(shown(renderer, '4242')).toBe(false);
+  it('shows the packages and the test-mode note, with no receipt fields', () => {
+    const { renderer } = sheet();
+    expect(shown(renderer, 'Research Team')).toBe(true);
+    expect(shown(renderer, 'Test mode: no real money is charged.')).toBe(true);
+    expect(shown(renderer, 'Reference number')).toBe(false);
+    expect(shown(renderer, 'Choose a screenshot or PDF')).toBe(false);
   });
 
-  it.each<[string, string]>([
-    ['gcash', 'GCash'],
-    ['bank_transfer', 'Bank transfer'],
-  ])('submits a %s purchase with the reference, receipt and payer name, then reports the server balance', async (method, tab) => {
-    const { renderer, onPurchased } = sheetAtPayment();
-    if (method === 'bank_transfer') press(renderer, tab);
-    fillReceipt(renderer);
+  it('creates a checkout for the selected package and opens its page in the browser with return_to=app', async () => {
+    const { renderer, onClose } = sheet();
+    press(renderer, 'Research Team');
+    press(renderer, 'Continue to Payment');
     await flush();
 
-    press(renderer, 'Add 20 credits');
-    await flush();
-
-    expect(purchase).toHaveBeenCalledWith(20, method, {
-      reference_number: '1234 567 890',
-      payer_name: 'Juan Dela Cruz',
-      file_name: 'receipt.png',
-      content_type: 'image/png',
-      proof_data: 'AAAA',
-    });
-    expect(onPurchased).toHaveBeenCalledWith(25, 20, 450);
+    expect(checkoutApi).toHaveBeenCalledWith(50, 'app');
+    expect(openUrl).toHaveBeenCalledWith('https://resync-web-m.onrender.com/pay/cs_sim_abc?return_to=app');
+    expect(onClose).toHaveBeenCalled();
   });
 
-  it('asks for a reference number and a receipt before sending anything', async () => {
-    const { renderer } = sheetAtPayment();
-    press(renderer, 'Add 20 credits');
+  it('shows the server message and stays open when no checkout can be made', async () => {
+    checkoutApi.mockRejectedValue(new ApiError(503, 'The payment gateway is not configured.'));
+    const { renderer, onClose } = sheet();
+    press(renderer, 'Continue to Payment');
     await flush();
-    expect(shown(renderer, 'Enter the reference number: 4 to 40 letters, numbers, spaces or dashes.')).toBe(true);
-    expect(purchase).not.toHaveBeenCalled();
 
-    typeInto(renderer, 'e.g. 1234 567 890', 'ABCD-1234');
-    press(renderer, 'Add 20 credits');
-    await flush();
-    expect(shown(renderer, 'Attach a screenshot or PDF of your receipt.')).toBe(true);
-    expect(purchase).not.toHaveBeenCalled();
+    expect(shown(renderer, 'The payment gateway is not configured.')).toBe(true);
+    expect(openUrl).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('refuses a receipt over 2 MB before sending', async () => {
-    pick.mockResolvedValue([{ ...PNG, size: 3 * 1024 * 1024 }]);
-    const { renderer } = sheetAtPayment();
-    press(renderer, 'Choose a screenshot or PDF');
+  it('says so when the browser cannot open the checkout page', async () => {
+    openUrl.mockRejectedValue(new Error('no browser'));
+    const { renderer, onClose } = sheet();
+    press(renderer, 'Continue to Payment');
     await flush();
-    expect(shown(renderer, 'That file is larger than 2 MB')).toBe(true);
-    expect(purchase).not.toHaveBeenCalled();
-  });
 
-  it('refuses a receipt whose encoded data is over 2 MB, even when the picker gave no size', async () => {
-    pick.mockResolvedValue([{ ...PNG, size: null }]);
-    readFile.mockResolvedValue('A'.repeat(3_000_000));
-    const { renderer } = sheetAtPayment();
-    fillReceipt(renderer);
-    await flush();
-    press(renderer, 'Add 20 credits');
-    await flush();
-    expect(shown(renderer, 'That file is larger than 2 MB')).toBe(true);
-    expect(purchase).not.toHaveBeenCalled();
-  });
-
-  it('refuses a file that is not PNG, JPEG, WebP or PDF before sending', async () => {
-    pick.mockResolvedValue([{ ...PNG, name: 'notes.txt', type: 'text/plain' }]);
-    const { renderer } = sheetAtPayment();
-    press(renderer, 'Choose a screenshot or PDF');
-    await flush();
-    expect(shown(renderer, 'Upload a PNG, JPEG, WebP or PDF file.')).toBe(true);
-    expect(purchase).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    [409, 'That reference number has already been used.'],
-    [413, 'The proof of payment is larger than 2 MB.'],
-    [422, 'Enter a reference number of 4 to 40 letters, numbers, spaces or dashes.'],
-    [503, 'Your payment could not be recorded. No credits were added.'],
-  ])('shows the server message on %i', async (status, message) => {
-    purchase.mockRejectedValue(new ApiError(status, message));
-    const { renderer } = sheetAtPayment();
-    fillReceipt(renderer);
-    await flush();
-    press(renderer, 'Add 20 credits');
-    await flush();
-    expect(shown(renderer, message)).toBe(true);
+    expect(shown(renderer, "Couldn't open the payment page. Check your browser and try again.")).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
 
@@ -210,7 +139,7 @@ describe('payments list', () => {
     review_state: 'unreviewed', credits_taken_back: 0,
   };
 
-  it('renders a rejected payment with its reason, the credits taken back and the review state', () => {
+  it('renders a rejected receipt with its reason, the credits taken back and the review state', () => {
     let renderer!: ReactTestRenderer;
     act(() => {
       renderer = create(
@@ -225,7 +154,7 @@ describe('payments list', () => {
     expect(shown(renderer, 'Bank transfer')).toBe(true);
   });
 
-  it('says in plain words what happened to a failed or waiting payment', () => {
+  it('says in plain words what happened to a failed or waiting receipt', () => {
     let renderer!: ReactTestRenderer;
     act(() => {
       renderer = create(<PaymentRows payments={[{ ...base, status: 'failed', review_state: 'not_required' }, { ...base, pymt_txn_id: 'p3' }]} />);
@@ -236,17 +165,40 @@ describe('payments list', () => {
     expect(shown(renderer, 'Waiting for review')).toBe(true);
     expect(shown(renderer, 'No review needed')).toBe(true);
   });
+
+  it('lists simulated checkouts by their gateway status, with no review or receipt wording', () => {
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(
+        <PaymentRows
+          payments={[
+            { ...base, pymt_txn_id: 's1', provider: 'simulated', session_id: 'cs_sim_a', gateway_status: 'paid', status: 'approved', method: 'gcash', review_state: 'not_required' },
+            { ...base, pymt_txn_id: 's2', provider: 'simulated', session_id: 'cs_sim_b', gateway_status: 'expired', status: 'failed', method: null, reference_number: null, review_state: 'not_required' },
+            { ...base, pymt_txn_id: 's3', provider: 'simulated', session_id: 'cs_sim_c', gateway_status: 'cancelled', status: 'failed', method: 'maya', review_state: 'not_required' },
+          ]}
+        />,
+      );
+    });
+    mounted.push(renderer);
+    expect(shown(renderer, '5 credits · ₱125')).toBe(true);
+    expect(shown(renderer, 'Paid')).toBe(true);
+    expect(shown(renderer, 'Expired')).toBe(true);
+    expect(shown(renderer, 'Cancelled')).toBe(true);
+    expect(shown(renderer, 'Maya')).toBe(true);
+    expect(shown(renderer, 'No review needed')).toBe(false);
+    expect(shown(renderer, 'No credits were added.')).toBe(false);
+    expect(shown(renderer, 'Ref ')).toBe(false);
+  });
 });
 
-describe('usage screen after a purchase', () => {
-  it('shows the server balance at once and lists the new payment', async () => {
+describe('usage screen after a checkout', () => {
+  it('lists the simulated purchase once the payment comes back as paid', async () => {
     balanceApi.mockResolvedValue(5);
     historyApi.mockResolvedValue([]);
     paymentsApi.mockResolvedValueOnce([]).mockResolvedValue([{
-      pymt_txn_id: 'p9', status: 'approved', credit_amount: 20, amount: 450, method: 'gcash',
-      reference_number: '1234 567 890', payer_name: null, has_proof: true,
-      submitted_at: '2026-12-12T03:00:00Z', reviewed_at: null, reject_reason: null,
-      review_state: 'unreviewed', credits_taken_back: 0,
+      pymt_txn_id: 's9', provider: 'simulated', session_id: 'cs_sim_abc', gateway_status: 'paid', status: 'approved', credit_amount: 20, amount: 450,
+      method: 'gcash', reference_number: null, payer_name: null, has_proof: false, submitted_at: '2026-12-12T03:00:00Z', reviewed_at: null,
+      reject_reason: null, review_state: 'not_required', credits_taken_back: 0,
     }]);
 
     let renderer!: ReactTestRenderer;
@@ -259,14 +211,13 @@ describe('usage screen after a purchase', () => {
 
     press(renderer, 'Buy credits');
     press(renderer, 'Continue to Payment');
-    fillReceipt(renderer);
     await flush();
-    press(renderer, 'Add 20 credits');
-    await flush();
+    expect(openUrl).toHaveBeenCalledWith('https://resync-web-m.onrender.com/pay/cs_sim_abc?return_to=app');
 
-    expect(renderer.root.findAll((node) => node.props.children === 25).length).toBeGreaterThan(0);
-    expect(shown(renderer, 'Credits added')).toBe(true);
+    act(() => announceCreditsChanged());
+    await flush();
     expect(shown(renderer, '20 credits · ₱450')).toBe(true);
+    expect(shown(renderer, 'Paid')).toBe(true);
     expect(notify).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'error' }));
   });
 });

@@ -17,6 +17,8 @@ export function paymentChanges(seen: SeenPayments | null, items: CreditPayment[]
   const next: SeenPayments = {};
   const notices: PaymentNotice[] = [];
   for (const item of items) {
+    // Simulated checkouts are paid at once and never reviewed: only old receipts have decisions to announce
+    if (item.provider === 'simulated') continue;
     next[item.pymt_txn_id] = item.review_state;
     if (!seen || (seen[item.pymt_txn_id] ?? 'unreviewed') !== 'unreviewed') continue;
     if (item.review_state === 'confirmed') notices.push({ kind: 'success', title: 'Payment confirmed', message: `${ref(item)}: ${credits(item.credit_amount)} in your balance.` });

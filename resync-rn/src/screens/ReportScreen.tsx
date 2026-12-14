@@ -921,14 +921,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
           </ScrollView>
         )}
       </BottomSheet>
-      <BuyCreditsSheet
-        visible={buying}
-        onClose={() => setBuying(false)}
-        onPurchased={(balance) => {
-          setBuying(false);
-          setCredits(balance);
-        }}
-      />
+      <BuyCreditsSheet visible={buying} onClose={() => setBuying(false)} />
       <BackgroundScanProgress />
       {explain?.kind === 'area' && explainArea && explainEntry && scan?.result && (
         <AreaExplainer name={explain.name} label={explainArea.name} description={explainArea.desc} color={explainArea.color} entry={explainEntry} result={scan.result} onClose={() => setExplain(null)} />

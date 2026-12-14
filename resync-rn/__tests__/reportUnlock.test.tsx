@@ -44,7 +44,7 @@ const scan = {
 
 const buySheetProps = () => {
   const calls = jest.mocked(BuyCreditsSheet).mock.calls;
-  return calls[calls.length - 1][0] as { visible: boolean; onClose: () => void; onPurchased: (balance: number, added: number, amount: number) => void };
+  return calls[calls.length - 1][0] as { visible: boolean; onClose: () => void };
 };
 
 /** Presses the nearest pressable above the text that reads `text`. */
