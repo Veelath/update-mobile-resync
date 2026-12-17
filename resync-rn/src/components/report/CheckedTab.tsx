@@ -3,9 +3,10 @@
 // each pair's result with the text that was read. Lists and pairs render only when opened, so a long paper (82 pairs) stays light.
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { pairingSummary } from '../../data/reportPairings';
+import { hasNoScore, pairVerdict, passageWhere, type Tone } from '../../data/traceability';
 import { fonts } from '../../theme/colors';
 import { brand } from '../../theme/brand';
-import { pairVerdict, passageWhere, type Tone } from '../../data/traceability';
 import { groupTitle, roleGroupOf, sectionDisplayName } from '../../data/report';
 import type { BackendScanResult, ComparedPassage, ManuscriptFlowPair, ObjectiveAim, ObjectiveTrace } from '../../data/scans';
 
@@ -250,6 +251,76 @@ const ObjectiveTraceBox: React.FC<{ trace?: ObjectiveTrace; sections: Sections }
   );
 };
 
+/** The picture at the top of "Pairings" (design "5 · Report", the website's PairingsSummary): the score as blocks, the pairs that
+ *  do not match, the pairs that line up, and what could not be checked. Every number comes from the scan's own pairs. */
+const PairingsSummary: React.FC<{ result: BackendScanResult }> = ({ result }) => {
+  const [allAligned, setAllAligned] = useState(false);
+  const summary = useMemo(() => pairingSummary(result), [result]);
+  const breakdown = result.dimension_breakdown ?? result.score_breakdown?.dimension_breakdown ?? undefined;
+  const noScore = hasNoScore(result, breakdown);
+  const overall = Math.round(result.overall_coherence_score);
+  const problems = summary.problems;
+  const shownAligned = allAligned ? summary.aligned : summary.aligned.slice(0, 4);
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  return (
+    <View style={styles.summary}>
+      <View style={styles.card}>
+        <View style={styles.summaryPad}>
+          <Text style={[styles.sumLabel, { color: brand.sub }]}>HOW YOUR SCORE WAS MADE</Text>
+          <View style={styles.blocks}>
+            <Text style={[styles.block, styles.blockIndigo]}>100</Text>
+            {problems.map((p) => (
+              <React.Fragment key={p.order}>
+                <Text style={styles.minus}>−</Text>
+                <Text style={[styles.block, styles.blockRose]}>{String(p.points)}</Text>
+              </React.Fragment>
+            ))}
+            <Text style={styles.minus}>=</Text>
+            <Text style={[styles.block, styles.blockSolid]}>{noScore ? '–' : String(overall)}</Text>
+          </View>
+          <Text style={styles.note}>{`${plural(summary.checked, 'pair', 'pairs')} checked · ${summary.problems.length} don’t match`}</Text>
+        </View>
+      </View>
+
+      {problems.length > 0 ? (
+        <View style={styles.card}>
+          <View style={styles.summaryPad}>
+            <Text style={[styles.sumLabel, { color: '#E11D48' }]}>SHOULD AGREE, BUT DON’T</Text>
+            {problems.map((p) => (
+              <View key={p.order} style={styles.problemRow}>
+                <Text style={styles.problemPoints}>{p.points > 0 ? `−${p.points}` : 'under 1'}</Text>
+                <View style={styles.problemText}>
+                  <Text style={styles.pairName}>{`${p.a} ↔ ${p.b}`}</Text>
+                  <Text style={styles.note}>These should agree, but don’t.</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      {summary.aligned.length > 0 ? (
+        <View style={styles.card}>
+          <View style={styles.summaryPad}>
+            <Text style={[styles.sumLabel, { color: brand.success }]}>{`LINE UP NICELY · ${summary.aligned.length}`}</Text>
+            {shownAligned.map((p) => (
+              <Text key={p.order} style={styles.okLine}>{`✓ ${p.a} ↔ ${p.b}`}</Text>
+            ))}
+            {summary.aligned.length > 4 ? (
+              <Pressable accessibilityRole="button" onPress={() => setAllAligned((v) => !v)} hitSlop={6}>
+                <Text style={styles.moreLink}>{allAligned ? 'Show fewer' : `+${summary.aligned.length - 4} more`}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+
+      {summary.unchecked > 0 ? <Text style={styles.warnNote}>{`${plural(summary.unchecked, 'pair', 'pairs')} could not be checked.`}</Text> : null}
+      {summary.noAbstract ? <Text style={styles.warnNote}>No Abstract found, so its pairs weren’t checked.</Text> : null}
+    </View>
+  );
+};
+
 export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: PassageHandler }> = ({ result, onShowPassage }) => {
   const sections = useMemo<Sections>(() => result.manuscript_sections ?? [], [result.manuscript_sections]);
   const flow = useMemo(() => result.manuscript_flow ?? [], [result.manuscript_flow]);
@@ -279,6 +350,8 @@ export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: P
 
   return (
     <View style={styles.root}>
+      <PairingsSummary result={result} />
+
       {objective?.sentence ? (
         <View style={styles.card}>
           <View style={styles.objectiveBox}>
@@ -292,6 +365,8 @@ export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: P
       ) : null}
 
       <ObjectiveTraceBox trace={result.pairing?.objective_trace} sections={sections} />
+
+      <Text style={styles.allLabel}>All pairings</Text>
 
       <CheckedList kind="next" title="Neighbor Pairs" counts={counts.next} open={openList === 'next'} onToggle={() => toggleList('next')}>
         <View style={styles.pairs}>{neighbours.map(card)}</View>
@@ -325,6 +400,22 @@ export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: P
 
 const styles = StyleSheet.create({
   root: { gap: 10 },
+  summary: { gap: 10 },
+  summaryPad: { padding: 14, gap: 8 },
+  sumLabel: { fontFamily: fonts.sans[800], fontSize: 11, letterSpacing: 0.6 },
+  blocks: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 4 },
+  block: { minWidth: 40, height: 34, borderRadius: 10, paddingHorizontal: 10, textAlign: 'center', textAlignVertical: 'center', fontFamily: fonts.sans[800], fontSize: 15, lineHeight: 34, overflow: 'hidden' },
+  blockIndigo: { backgroundColor: '#EEEDFF', color: brand.primary },
+  blockRose: { backgroundColor: '#FFE4E9', color: '#E11D48' },
+  blockSolid: { backgroundColor: brand.primary, color: '#FFFFFF' },
+  minus: { fontFamily: fonts.sans[700], fontSize: 14, color: '#9A98AE' },
+  problemRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: brand.softLine },
+  problemPoints: { minWidth: 46, textAlign: 'center', overflow: 'hidden', borderRadius: 999, paddingVertical: 3, fontFamily: fonts.sans[800], fontSize: 11.5, color: '#E11D48', backgroundColor: '#FFE4E9' },
+  problemText: { flex: 1, minWidth: 0, gap: 2 },
+  okLine: { fontFamily: fonts.sans[600], fontSize: 12.5, lineHeight: 18, color: brand.label },
+  moreLink: { fontFamily: fonts.sans[700], fontSize: 12, color: brand.primary, paddingTop: 2 },
+  warnNote: { borderRadius: 12, backgroundColor: '#FFFBEB', paddingHorizontal: 12, paddingVertical: 9, fontFamily: fonts.sans[700], fontSize: 12, lineHeight: 17, color: '#92400E' },
+  allLabel: { marginTop: 6, fontFamily: fonts.sans[800], fontSize: 11, letterSpacing: 0.6, color: brand.hint, textTransform: 'uppercase' },
   card: { borderRadius: 16, borderWidth: 1, borderColor: brand.line, backgroundColor: '#FFFFFF', overflow: 'hidden' },
   objectiveBox: { padding: 14, gap: 6 },
   objectiveSentence: { fontFamily: fonts.sans[500], fontSize: 13.5, lineHeight: 20, color: brand.ink },

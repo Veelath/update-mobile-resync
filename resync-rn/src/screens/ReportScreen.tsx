@@ -70,6 +70,7 @@ import { FixCard as FixCardView } from '../components/report/FixCard';
 import { FixPreview } from '../components/report/FixPreview';
 import { FixSummary, NothingToFix } from '../components/report/FixSummary';
 import { ScoreCard } from '../components/report/ScoreCard';
+import { CitationsPanel } from '../components/report/CitationsPanel';
 import { CheckedTab } from '../components/report/CheckedTab';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Report'>;
@@ -94,21 +95,6 @@ const SmallIssueList: React.FC<{ title: string; items: SmallIssue[] }> = ({ titl
       </View>
     ))}
     <Text style={styles.citeIntro}>No change is required; this only lowered the score.</Text>
-  </View>
-);
-
-const CitationCard: React.FC<{ citation: Citation; number: number }> = ({ citation: c, number }) => (
-  <View style={[styles.citation, !c.accessible && styles.citationPrivate]}>
-    <View style={styles.citationBody}>
-      <Text style={styles.citationNum}>{number}</Text>
-      <Text style={styles.citationText}>
-        {c.text}
-        {c.url ? <Text style={styles.citationUrl}>{`\n${c.url}`}</Text> : null}
-      </Text>
-    </View>
-    <Text style={[styles.citationPill, !c.accessible && styles.citationPillPrivate]}>
-      {c.status === 'no_link' ? 'No link to check' : c.accessible ? 'Accessible (Public)' : 'Inaccessible (Private)'}
-    </Text>
   </View>
 );
 
@@ -243,9 +229,6 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const emptyReport = isLiveScan && isEmptyReport(scan?.result, shownCount);
   const allCitations = isLiveScan ? liveCitations(scan) : CITATIONS;
   const counts = reportCounts(scan?.result, { recommendations: isLiveScan ? flow.issues : recs.length, all_clear: (isLiveScan && locked ? lockedCounts?.all_clear : undefined) ?? allClear.length, citations: allCitations.length + (isLiveScan ? lockedCounts?.citations || 0 : 0) });
-  const citations = allCitations
-    .map((c, i) => ({ c, number: i + 1 }))
-    .filter(({ c }) => citationFilter === null || c.accessible === citationFilter);
   const manuscriptBlocks = isLiveScan ? liveManuscriptBlocks(scan) : MANUSCRIPT_BLOCKS;
   const openBlocks = locked && !isLiveScan ? manuscriptBlocks.slice(0, FREE_MANUSCRIPT_BLOCKS) : manuscriptBlocks;
 
@@ -458,33 +441,11 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
             {tab === 'citations' && (
               <View style={styles.panel}>
                 {locked && isLiveScan ? <Text style={styles.citeIntro}>{lockedCounts?.citations ?? 0} citations checked in the full report.</Text> : <>
-                <Text style={styles.citeIntro}>Tap any status card to filter the list. Tap it again to clear.</Text>
-                <View style={styles.citeStats}>
-                  {[
-                    { value: true, label: 'ACCESSIBLE (PUBLIC)' },
-                    { value: false, label: 'INACCESSIBLE (PRIVATE)' },
-                  ].map((o) => (
-                    <Pressable
-                      key={o.label}
-                      onPress={() => setCitationFilter(citationFilter === o.value ? null : o.value)}
-                      style={[styles.citeStat, citationFilter === o.value && styles.citeStatOn]}
-                    >
-                      <Text style={styles.citeStatLabel}>{o.label}</Text>
-                      <Text style={styles.citeStatValue}>{allCitations.filter((c) => c.accessible === o.value).length}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-                <Text style={styles.citeLegend}>
-                  Accessible (Public) = anyone can open the source · Inaccessible (Private) = private, needs permission or a login, or has no link to check.
-                </Text>
-                {citations.map(({ c, number }) => (
-                  <CitationCard key={number} citation={c} number={number} />
-                ))}
+                <CitationsPanel citations={allCitations} filter={citationFilter} onFilter={setCitationFilter} />
                 {locked && <Text style={styles.citeMore}>+ {isLiveScan ? lockedCounts?.citations || 0 : CITATIONS.length - FREE_CITATIONS} more citations</Text>}
                 </>}
               </View>
             )}
-
           </View>
         </ScrollView>
       )}
@@ -767,104 +728,18 @@ const styles = StyleSheet.create({
   },
 
   // Citations
+  citeMore: {
+    fontFamily: fonts.sans[700],
+    fontSize: 12.5,
+    color: brand.muted,
+    textAlign: 'center',
+    paddingVertical: 8,
+  },
   citeIntro: {
     fontFamily: fonts.sans[400],
     fontSize: 13,
     lineHeight: 20,
     color: brand.sub,
-  },
-  citeStats: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  citeStat: {
-    flex: 1,
-    minWidth: 0,
-    gap: 6,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#E0DEF5',
-    backgroundColor: '#FFFFFF',
-  },
-  citeStatOn: {
-    borderColor: brand.primary,
-    backgroundColor: '#F6F5FF',
-  },
-  citeStatLabel: {
-    fontFamily: fonts.mono[400],
-    fontSize: 10.5,
-    letterSpacing: 0.84,
-    color: brand.label,
-  },
-  citeStatValue: {
-    fontFamily: fonts.sans[800],
-    fontSize: 26,
-    lineHeight: 28,
-    color: brand.ink,
-  },
-  citeLegend: {
-    fontFamily: fonts.sans[400],
-    fontSize: 12.5,
-    lineHeight: 19,
-    color: brand.hint,
-  },
-  citation: {
-    gap: 10,
-    padding: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#A7F0CE',
-    backgroundColor: '#E9FBF3',
-  },
-  citationPrivate: {
-    borderColor: brand.dangerBorder,
-    backgroundColor: '#FFF4F6',
-  },
-  citationBody: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  citationNum: {
-    minWidth: 10,
-    paddingTop: 2,
-    fontFamily: fonts.sans[700],
-    fontSize: 11,
-    color: brand.label,
-  },
-  citationText: {
-    flex: 1,
-    minWidth: 0,
-    fontFamily: fonts.sans[400],
-    fontSize: 13.5,
-    lineHeight: 22,
-    color: '#1B1A47',
-  },
-  citationUrl: {
-    color: brand.bright,
-  },
-  citationPill: {
-    alignSelf: 'flex-end',
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    overflow: 'hidden',
-    backgroundColor: '#C9F5E0',
-    fontFamily: fonts.sans[700],
-    fontSize: 11,
-    color: '#0F7A55',
-  },
-  citationPillPrivate: {
-    backgroundColor: '#FBDDE4',
-    color: brand.danger,
-  },
-  citeMore: {
-    paddingVertical: 4,
-    fontFamily: fonts.sans[400],
-    fontSize: 12.5,
-    color: brand.hint,
-    textAlign: 'center',
   },
 
   smallIssues: { marginTop: 16, gap: 8 },
