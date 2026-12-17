@@ -29,7 +29,7 @@ import { getSession, saveSession, UserSession } from '../services/session';
 import { useCreditBalance } from '../services/credits';
 import { clearPendingScan, executeScan, getPendingScan, resumeScan, saveNewScan, scanFromBackend } from '../services/scanRepository';
 import { MANUSCRIPT_BLOCKS, ManuscriptBlock, PAPER_SECTIONS, TITLE_PAGE } from '../data/report';
-import { ApiError, ScanProgress, downloadGoogleDocx, getManuscriptOutline } from '../services/api';
+import { ApiError, ManuscriptOutline, ScanProgress, downloadGoogleDocx, getManuscriptOutline } from '../services/api';
 import { slimWordFile } from '../services/slimDocx';
 import { GoogleDoc, GoogleDocResult, fetchGoogleDoc } from '../services/googleDocs';
 import { clearActiveScan, startActiveScan, updateActiveScan } from '../services/activeScan';
@@ -45,6 +45,10 @@ import { ScanTour, TourRect, TOUR_STEPS } from '../components/scan/ScanTour';
 import { ProblemDialog } from '../components/ProblemDialog';
 import { notify } from '../services/notify';
 import { blocksScan, isPaperProblem, paperProblemTitle } from '../services/paperProblem';
+import { chosenSections, enoughSections, offeredSections, selectionToSend, templateSelection } from '../lib/sectionSelection';
+import { areaGaps, recommendedSections } from '../lib/areaCheck';
+import { AreaWarning } from '../components/scan/AreaWarning';
+import { SectionPicker, SelectBox } from '../components/scan/SectionPicker';
 
 type Phase = 'template' | 'upload' | 'confirm' | 'analyzing';
 type Source = 'file' | 'gdocs';
@@ -188,7 +192,12 @@ export const UploadScreen: React.FC = () => {
   const templateToc = useMemo(() => buildTemplateToc(templateChapters), [templateChapters]);
   const hasTemplateSections = templateChapters.some(chapter => chapter.sections.length > 0);
   const [templateError, setTemplateError] = useState('');
-  const [outline, setOutline] = useState<{ looks_like_paper?: boolean; paper_problem?: string | null } | null>(null);
+  const [outline, setOutline] = useState<ManuscriptOutline | null>(null);
+  // The sections the person has ticked, kept with the paper and template they were ticked for (pickKey); otherwise the template decides.
+  const [pick, setPick] = useState<{ key: string; names: string[] } | null>(null);
+  // Template editing: the chapter whose sections are being ticked to delete, with their positions.
+  const [chapterPick, setChapterPick] = useState<{ id: string; sIdxs: number[] } | null>(null);
+  const [viewingAttached, setViewingAttached] = useState(false);
   const [outlineLoading, setOutlineLoading] = useState(false);
   const [source, setSource] = useState<Source>('file');
   const [file, setFile] = useState<PickedFile | null>(null);
@@ -405,7 +414,40 @@ export const UploadScreen: React.FC = () => {
   };
 
   const removeSection = (cIdx: number, sIdx: number) => {
+    setChapterPick(null);   // the positions shift, so an old selection would point at other headings
     setTemplateChapters(prev => prev.map((ch, i) => i === cIdx ? { ...ch, sections: ch.sections.filter((_, si) => si !== sIdx) } : ch));
+  };
+
+  const deleteChapter = (chapter: TemplateChapter) => {
+    const n = chapter.sections.length;
+    Alert.alert(`Remove "${chapter.title}"?`, `Its ${n} ${n === 1 ? 'section' : 'sections'} will leave the template.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => { setChapterPick(null); setTemplateChapters(prev => prev.filter(ch => ch.id !== chapter.id)); } },
+    ]);
+  };
+
+  const togglePick = (id: string, sIdx: number) => setChapterPick(prev => {
+    const current = prev?.id === id ? prev.sIdxs : [];
+    return { id, sIdxs: current.includes(sIdx) ? current.filter(i => i !== sIdx) : [...current, sIdx] };
+  });
+
+  const pickAll = (chapter: TemplateChapter) => setChapterPick(prev => {
+    const every = chapter.sections.map((_, i) => i);
+    const full = prev?.id === chapter.id && every.every(i => prev.sIdxs.includes(i));
+    return { id: chapter.id, sIdxs: full ? [] : every };
+  });
+
+  const deletePicked = (chapter: TemplateChapter) => {
+    const sIdxs = chapterPick?.sIdxs ?? [];
+    if (!sIdxs.length) return;
+    const n = sIdxs.length;
+    Alert.alert(`Remove ${n} ${n === 1 ? 'section' : 'sections'}?`, undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => {
+        setChapterPick(null);
+        setTemplateChapters(prev => prev.map(ch => ch.id === chapter.id ? { ...ch, sections: ch.sections.filter((_, i) => !sIdxs.includes(i)) } : ch));
+      } },
+    ]);
   };
 
   const addSection = (cIdx: number) => {
@@ -552,6 +594,22 @@ export const UploadScreen: React.FC = () => {
   }, [phase, source, file, gdocsUrl, uploadValid, templateToc, hasTemplateSections]);
   const notAPaper = blocksScan(outline, hasTemplateSections);
 
+  // Which sections the scan reads. The template suggests them (the server's match, or its own headings); the ticks decide.
+  const offered = offeredSections(outline);
+  const suggested = useMemo(() => (!hasTemplateSections ? null : outline?.template_sections ?? templateSelection(templateChapters, outline)), [hasTemplateSections, templateChapters, outline]);
+  const pickKey = JSON.stringify([offered, suggested]);
+  const selected = pick?.key === pickKey ? pick.names : suggested;
+  const chosen = chosenSections(offered, selected);
+  const sectionsToSend = selectionToSend(offered, selected);
+  const enoughChosen = enoughSections(offered, selected);
+  // Score areas with nothing to compare among the chosen sections: said before the scan, never blocking it.
+  const checked = offered.map(name => ({ name, role: outline?.sections?.find(section => section.name === name)?.role }));
+  const gaps = outline && enoughChosen ? areaGaps(checked, chosen) : [];
+  const recommended = gaps.length ? recommendedSections(checked, chosen) : [];
+  const setChosen = (names: string[]) => setPick({ key: pickKey, names: offered.filter(name => names.includes(name)) });
+  const toggleSection = (name: string) => setChosen(chosen.includes(name) ? chosen.filter(n => n !== name) : [...chosen, name]);
+  const addSections = (names: string[]) => setChosen([...chosen, ...names]);
+
   // --- Confirm / run ---
   const touringConfirm = tourStep !== null && phase === 'confirm' && !uploadValid;
   const doc = touringConfirm
@@ -681,8 +739,8 @@ export const UploadScreen: React.FC = () => {
       updateActiveScan(progress);
     };
     runningScan.current = trackScan(title || 'Manuscript', () => executeScan(source === 'file'
-      ? { file: file ? { uri: file.uri, name: file.name, type: file.type } : undefined, manuscript_title: title, template_toc: templateToc }
-      : { document_url: gdocsUrl, manuscript_title: title, template_toc: templateToc }, { onStatus, onStarted: () => onStatus({ state: 'processing', message: 'Analyzing your manuscript' }) }, { title: title || 'Manuscript', isGoogleDoc: source === 'gdocs' }));
+      ? { file: file ? { uri: file.uri, name: file.name, type: file.type } : undefined, manuscript_title: title, template_toc: templateToc, selected_sections: sectionsToSend }
+      : { document_url: gdocsUrl, manuscript_title: title, template_toc: templateToc, selected_sections: sectionsToSend }, { onStatus, onStarted: () => onStatus({ state: 'processing', message: 'Analyzing your manuscript' }) }, { title: title || 'Manuscript', isGoogleDoc: source === 'gdocs' }));
     goTo('analyzing');
   };
 
@@ -836,6 +894,31 @@ export const UploadScreen: React.FC = () => {
 
             {!!templateError && <Text accessibilityRole="alert" style={styles.error}>{templateError}</Text>}
 
+            {template && templateChapters.length > 0 && (
+              <PressableScale onPress={() => setViewingAttached(true)} style={[styles.linkBtn, { alignSelf: 'flex-start' }]} accessibilityRole="button">
+                <Text style={styles.linkBtnText}>View uploaded template</Text>
+              </PressableScale>
+            )}
+            <Modal visible={viewingAttached && !!template} transparent animationType="fade" onRequestClose={() => setViewingAttached(false)}>
+              <View style={styles.modalBackdrop}>
+                <View style={styles.modalCard}>
+                  <Text style={styles.modalTitle}>{template?.name ?? 'Uploaded template'}</Text>
+                  <ScrollView>
+                    {templateChapters.map(chapter => (
+                      <View key={chapter.id} style={styles.modalChapter}>
+                        <Text style={styles.chapterTitle}>{chapter.title}</Text>
+                        {chapter.sections.map((section, i) => (
+                          <Text key={i} style={styles.modalSection}>{`• ${section}`}</Text>
+                        ))}
+                      </View>
+                    ))}
+                  </ScrollView>
+                  <PressableScale onPress={() => setViewingAttached(false)} style={styles.linkBtn}>
+                    <Text style={styles.linkBtnText}>Close</Text>
+                  </PressableScale>
+                </View>
+              </View>
+            </Modal>
             {templateChapters.length > 0 && (
               <View style={styles.chapters}>
                 <Text style={styles.chapterHint}>Tap a heading pill to rename it. Your manuscript must have most of these headings to be scanned.</Text>
@@ -851,8 +934,14 @@ export const UploadScreen: React.FC = () => {
                     <View style={styles.chips}>
                       {chapter.sections.map((section, sIdx) => {
                         const editing = editingSection?.cIdx === cIdx && editingSection?.sIdx === sIdx;
+                        const picking = chapterPick?.id === chapter.id;
                         return (
                           <View key={sIdx} style={styles.chip}>
+                            {picking && (
+                              <Pressable onPress={() => togglePick(chapter.id, sIdx)} hitSlop={6} accessibilityRole="checkbox" accessibilityLabel={`Select ${section}`}>
+                                <SelectBox size={16} checked={chapterPick?.sIdxs.includes(sIdx) ?? false} />
+                              </Pressable>
+                            )}
                             {editing ? (
                               <TextInput
                                 autoFocus
@@ -866,7 +955,7 @@ export const UploadScreen: React.FC = () => {
                               />
                             ) : (
                               <Pressable
-                                onPress={() => setEditingSection({ cIdx, sIdx, text: section })}
+                                onPress={picking ? () => togglePick(chapter.id, sIdx) : () => setEditingSection({ cIdx, sIdx, text: section })}
                                 accessibilityRole="button"
                                 accessibilityLabel={`Edit heading ${section}`}
                               >
@@ -905,6 +994,29 @@ export const UploadScreen: React.FC = () => {
                           <Text style={styles.addChipText}>Add section</Text>
                         </Pressable>
                       )}
+                    </View>
+                    <View style={styles.chapterActions}>
+                      {chapterPick?.id === chapter.id ? (
+                        <>
+                          <Pressable onPress={() => pickAll(chapter)} accessibilityRole="button">
+                            <Text style={styles.actionText}>{chapter.sections.every((_, i) => chapterPick.sIdxs.includes(i)) ? 'Unselect all' : 'Select all'}</Text>
+                          </Pressable>
+                          <Pressable onPress={() => deletePicked(chapter)} disabled={!chapterPick.sIdxs.length} accessibilityRole="button" style={!chapterPick.sIdxs.length && styles.btnOff}>
+                            <Text style={styles.dangerText}>{`Delete selected (${chapterPick.sIdxs.length})`}</Text>
+                          </Pressable>
+                          <Pressable onPress={() => setChapterPick(null)} accessibilityRole="button">
+                            <Text style={styles.actionText}>Done</Text>
+                          </Pressable>
+                        </>
+                      ) : (
+                        <Pressable onPress={() => setChapterPick({ id: chapter.id, sIdxs: [] })} accessibilityRole="button">
+                          <Text style={styles.actionText}>Select sections</Text>
+                        </Pressable>
+                      )}
+                      <Pressable onPress={() => deleteChapter(chapter)} accessibilityRole="button" accessibilityLabel={`Delete chapter ${chapter.title}`} style={styles.chapterDelete}>
+                        <LineIcon name="close" size={12} color={brand.danger} />
+                        <Text style={styles.dangerText}>Delete chapter</Text>
+                      </Pressable>
                     </View>
                   </View>
                 ))}
@@ -1112,13 +1224,24 @@ export const UploadScreen: React.FC = () => {
 
             <View style={[cardStyle, styles.cardPad]}>
               <View style={styles.summaryHead}>
-                <Text style={styles.eyebrowSmall}>PAPER STRUCTURE</Text>
-                <Text style={styles.sectionsPill}>{preview.sections.length} sections</Text>
+                <Text style={styles.eyebrowSmall}>SECTIONS TO SCAN</Text>
+                <Text style={styles.sectionsPill} testID="sections-count">
+                  {offered.length ? (sectionsToSend ? `${chosen.length} of ${offered.length}` : `All ${offered.length}`) : `${preview.sections.length} sections`}
+                </Text>
               </View>
-              {!preview.sections.length && (
+              {offered.length > 0 && (
+                <>
+                  <AreaWarning gaps={gaps} recommended={recommended} onAdd={addSections} disabled={outlineLoading} />
+                  <SectionPicker names={offered} chosen={chosen} onToggle={toggleSection} disabled={outlineLoading} />
+                  {!enoughChosen && (
+                    <Text accessibilityRole="alert" style={styles.error}>At least two sections are needed. A score is how well sections agree with each other.</Text>
+                  )}
+                </>
+              )}
+              {!offered.length && !preview.sections.length && (
                 <Text style={styles.hint}>No headings found. Resync will try to detect sections when it scans.</Text>
               )}
-              <ScrollView nestedScrollEnabled persistentScrollbar style={styles.sectionList}>
+              {!offered.length && <ScrollView nestedScrollEnabled persistentScrollbar style={styles.sectionList}>
                 {preview.sections.map((s, i) => (
                   <View key={`${i}-${s.title}`} style={styles.sectionRow}>
                     <View style={styles.sectionNum}>
@@ -1130,7 +1253,7 @@ export const UploadScreen: React.FC = () => {
                     <Text style={styles.sectionWords}>{s.words.toLocaleString('en-US')} words</Text>
                   </View>
                 ))}
-              </ScrollView>
+              </ScrollView>}
             </View>
 
             <View style={[cardStyle, styles.cardPad, styles.scanSummary]}>
@@ -1167,7 +1290,7 @@ export const UploadScreen: React.FC = () => {
         {phase === 'confirm' && (
           <>
             <View ref={targets.runButton} collapsable={false}>
-              <PrimaryButton label={outlineLoading ? 'Checking document' : 'Yes, run coherence scan'} disabled={outlineLoading || notAPaper || !uploadValid} onPress={beginScan} />
+              <PrimaryButton label={outlineLoading ? 'Checking document' : 'Yes, run coherence scan'} disabled={outlineLoading || notAPaper || !uploadValid || !enoughChosen} onPress={beginScan} />
             </View>
             <GhostButton label="Choose a different document" onPress={() => goTo('upload')} />
           </>
@@ -1250,6 +1373,9 @@ const styles = StyleSheet.create({
   chapterNumText: { fontFamily: fonts.sans[800], fontSize: 12, color: '#FFFFFF' },
   chapterTitle: { flex: 1, minWidth: 0, fontFamily: fonts.sans[800], fontSize: 14.5, color: brand.ink },
   chapterCount: { fontFamily: fonts.sans[600], fontSize: 12, color: brand.muted },
+  chapterActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 },
+  actionText: { fontFamily: fonts.sans[800], fontSize: 13, color: brand.primary },
+  chapterDelete: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 'auto' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, paddingRight: 10, paddingVertical: 7, maxWidth: '100%', borderRadius: 11, borderWidth: 1, borderColor: brand.border, backgroundColor: '#F6F5FF' },
   chipText: { flexShrink: 1, fontFamily: fonts.sans[600], fontSize: 13, color: brand.ink },

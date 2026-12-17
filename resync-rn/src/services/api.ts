@@ -90,6 +90,8 @@ export interface ScanRunRequest {
   manuscript_title?: string;
   file?: { uri: string; name: string; type: string };
   template_toc?: string[];
+  /** Names of the sections to scan (the outline's scan_sections). Leave out to scan every section. */
+  selected_sections?: string[];
 }
 
 // Builds the outline check form; template_toc is sent only when a template has headings (same field as the scan upload).
@@ -101,9 +103,18 @@ export function outlineForm(source: { file: NonNullable<ScanRunRequest['file']> 
   return form;
 }
 
-export async function getManuscriptOutline(source: { file: NonNullable<ScanRunRequest['file']> } | { docUrl: string }, templateToc?: string[]) {
+/** The outline check: the sections of the paper, and the names a scan can be limited to (scan_sections; missing on an older server). */
+export interface ManuscriptOutline {
+  sections?: { name: string; words: number; role?: string | null; label?: string | null; excerpt?: string[] }[];
+  scan_sections?: string[];
+  template_sections?: string[];
+  looks_like_paper?: boolean;
+  paper_problem?: string | null;
+}
+
+export async function getManuscriptOutline(source: { file: NonNullable<ScanRunRequest['file']> } | { docUrl: string }, templateToc?: string[]): Promise<ManuscriptOutline> {
   const form = outlineForm(source, templateToc);
-  const response = await authenticatedRequest<{ looks_like_paper?: boolean; paper_problem?: string | null }>({
+  const response = await authenticatedRequest<ManuscriptOutline>({
     method: 'POST', url: 'api/manuscripts/outline', data: form, headers: { 'Content-Type': 'multipart/form-data' },
   });
   return response.data;
@@ -326,6 +337,7 @@ export async function startScanApi(
       form.append('user_id', userId);
       if (req.manuscript_title) form.append('manuscript_title', req.manuscript_title);
       if (req.template_toc?.length) form.append('template_toc', JSON.stringify(req.template_toc));
+      if (req.selected_sections?.length) form.append('selected_sections', JSON.stringify(req.selected_sections));
       response = await authenticatedRequest<ScanJobResponse>({
         method: 'POST', url: 'api/scans/upload', data: form, headers: { 'Content-Type': 'multipart/form-data' },
       });
@@ -333,7 +345,11 @@ export async function startScanApi(
       if (!req.document_url || !validateGoogleDocsUrl(req.document_url)) throw new ApiError(422, 'Invalid Google Docs URL');
       response = await authenticatedRequest<ScanJobResponse>({
         method: 'POST', url: 'api/scans/start',
-        data: { user_id: userId, doc_url: req.document_url, manuscript_title: req.manuscript_title, ...(req.template_toc?.length ? { template_toc: req.template_toc } : {}) },
+        data: {
+          user_id: userId, doc_url: req.document_url, manuscript_title: req.manuscript_title,
+          ...(req.template_toc?.length ? { template_toc: req.template_toc } : {}),
+          ...(req.selected_sections?.length ? { selected_sections: req.selected_sections } : {}),
+        },
       });
     }
     if (!response.data.analysis_run_id) throw new ApiError(undefined, 'Backend accepted the scan but returned no analysis_run_id.');
