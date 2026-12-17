@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -19,11 +19,11 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../navigation/types';
 import { fonts } from '../theme/colors';
-import { loginUser, registerUser } from '../services/scanRepository';
+import { loginUser } from '../services/scanRepository';
+import { CODE_RESENT_MESSAGE, RESEND_WAIT_SECONDS, cleanCode, codeReady, resendSignupCode, startSignup, verifySignupCode } from '../services/authCode';
 import { loginWithGoogle, resetPasswordForEmail } from '../services/api';
 import { notify } from '../services/notify';
 import { emailError } from '../services/validation';
-import { signupConfirmationNotice } from '../services/authNotice';
 import { BrandBackdrop } from '../components/BrandBackdrop';
 import { IssueTag, useBobClock } from '../components/IssueTag';
 import { LineIcon, LineIconName } from '../components/LineIcon';
@@ -133,6 +133,10 @@ export const AuthScreen: React.FC<Props> = ({ navigation, route }) => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [resetting, setResetting] = useState(false);
+  // Set once the sign-up email is sent: the form then asks for the emailed code instead.
+  const [codeEmail, setCodeEmail] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [resendWait, setResendWait] = useState(0);
 
   const isLogin = mode === 'login';
 
@@ -162,6 +166,49 @@ export const AuthScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const goToApp = () => navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
 
+  useEffect(() => {
+    if (resendWait <= 0) return;
+    const timer = setTimeout(() => setResendWait(resendWait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendWait]);
+
+  const handleVerifyCode = async () => {
+    if (loading || !codeEmail) return;
+    if (!codeReady(code)) {
+      setErrors((current) => ({ ...current, code: 'Enter the code from your email' }));
+      return;
+    }
+    setLoading(true);
+    try {
+      const { notice } = await verifySignupCode(codeEmail, code);
+      goToApp();
+      if (notice) notify(notice);
+    } catch (err: any) {
+      setErrors((current) => ({ ...current, code: err.message }));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (resendWait > 0 || !codeEmail) return;
+    setResendWait(RESEND_WAIT_SECONDS);
+    setErrors((current) => ({ ...current, code: '' }));
+    try {
+      await resendSignupCode(codeEmail);
+      notify({ kind: 'info', title: 'New code sent', message: CODE_RESENT_MESSAGE });
+    } catch (err: any) {
+      setErrors((current) => ({ ...current, code: err.message }));
+    }
+  };
+
+  // Wrong or inactive address: back to the form with everything filled in, so the email can be changed.
+  const useDifferentEmail = () => {
+    setCodeEmail(null);
+    setCode('');
+    setErrors({});
+  };
+
   const handleForgotPassword = async () => {
     if (resetting) return;
     const problem = emailError(email);
@@ -187,13 +234,17 @@ export const AuthScreen: React.FC<Props> = ({ navigation, route }) => {
       if (isLogin) {
         response = await loginUser({ email, password });
       } else {
-        const name = [firstName, middleName, lastName].map((s) => s.trim()).filter(Boolean).join(' ');
-        response = await registerUser({ name, email, school: '', password });
-        if (!response) {
-          notify(signupConfirmationNotice(email));
-          setMode('login');
+        const outcome = await startSignup({ firstName, middleName, lastName, email, password });
+        if (outcome.state === 'code-sent') {
+          setCodeEmail(email.trim().toLowerCase());
+          setCode('');
+          setErrors({});
+          setResendWait(RESEND_WAIT_SECONDS);
           return;
         }
+        goToApp();
+        if (outcome.notice) notify(outcome.notice);
+        return;
       }
       goToApp();
       if (response.notice) notify(response.notice);
@@ -343,6 +394,40 @@ export const AuthScreen: React.FC<Props> = ({ navigation, route }) => {
                 {googleButton(50)}
               </Rise>
             </>
+          ) : codeEmail ? (
+            <>
+              <Rise delay={300} style={styles.signupFields}>
+                <Text style={styles.sub}>
+                  We sent a verification code to {codeEmail}. Enter it below to confirm the address is yours.
+                </Text>
+                <PillField
+                  height={48}
+                  icon="mail"
+                  placeholder="12345678"
+                  keyboardType="number-pad"
+                  autoComplete="one-time-code"
+                  value={code}
+                  onChangeText={(t) => {
+                    setCode(cleanCode(t));
+                    if (errors.code) setErrors((e) => ({ ...e, code: '' }));
+                  }}
+                  error={errors.code}
+                />
+                {!!errors.code && <Text style={styles.errorText}>{errors.code}</Text>}
+              </Rise>
+              <Rise delay={420}>
+                <PrimaryButton title="Verify and continue" loading={loading} onPress={handleVerifyCode} style={{ marginTop: 16 }} />
+                <Text style={[styles.footerLink, { marginTop: 14 }]} onPress={handleResendCode}>
+                  {resendWait > 0 ? `Send a new code (${resendWait}s)` : 'Send a new code'}
+                </Text>
+                <Text style={[styles.footerLink, { marginTop: 10 }]} onPress={useDifferentEmail}>
+                  Use a different email address
+                </Text>
+                <Text style={[styles.sub, { marginTop: 14 }]}>
+                  Didn't get the code? Check your Spam or Junk folder, and wait a minute.
+                </Text>
+              </Rise>
+            </>
           ) : (
             <>
               <Rise delay={300} style={styles.signupFields}>
@@ -438,8 +523,9 @@ export const AuthScreen: React.FC<Props> = ({ navigation, route }) => {
                     }}
                   >
                     <Text style={[styles.chkText, styles.flex1]}>
-                      I agree to the <Text style={styles.inlineLink}>Terms of Service</Text> and{' '}
-                      <Text style={styles.inlineLink}>Privacy Policy</Text>
+                      I agree to the{' '}
+                      <Text style={styles.inlineLink} onPress={() => navigation.navigate('Legal', { kind: 'terms' })}>Terms of Service</Text> and{' '}
+                      <Text style={styles.inlineLink} onPress={() => navigation.navigate('Legal', { kind: 'privacy' })}>Privacy Policy</Text>
                     </Text>
                   </CheckBox>
                   {!!errors.agree && <Text style={styles.errorText}>{errors.agree}</Text>}

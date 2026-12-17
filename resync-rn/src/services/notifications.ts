@@ -21,6 +21,8 @@ export type AppNotification = {
 
 const MAX = 20;
 const RESULT_CHANNEL = 'scan-results';
+// Same notices with no sound: Android fixes a channel's sound when it is created, so the switch picks a channel.
+const QUIET_CHANNEL = 'scan-results-quiet';
 const PROGRESS_CHANNEL = 'scan-progress';
 const RUNNING_ID = 'scan-running';
 const listeners = new Set<(items: AppNotification[]) => void>();
@@ -49,6 +51,25 @@ async function save(items: AppNotification[]): Promise<AppNotification[]> {
 export async function addNotification(item: Omit<AppNotification, 'id' | 'at' | 'read'>, read = false): Promise<AppNotification[]> {
   const entry: AppNotification = { ...item, id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, at: Date.now(), read };
   return save([entry, ...(await loadNotifications())]);
+}
+
+export type AlertPrefs = { alerts: boolean; sound: boolean };
+
+/** Flat keys on the account, so changing one switch never drops the other (the same keys the website uses). */
+export const alertPrefsToMetadata = (prefs: AlertPrefs) => ({ alerts_enabled: prefs.alerts, alert_sound: prefs.sound });
+
+/** Both switches default to on until the account has a saved choice. */
+export function alertPrefsFromMetadata(meta?: Record<string, unknown> | null): AlertPrefs {
+  return { alerts: meta?.alerts_enabled !== false, sound: meta?.alert_sound !== false };
+}
+
+export async function loadAlertPrefs(): Promise<AlertPrefs> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return alertPrefsFromMetadata(data.session?.user.user_metadata);
+  } catch {
+    return alertPrefsFromMetadata(null);
+  }
 }
 
 const PAYMENT_CHECK_MS = 60_000;
@@ -137,12 +158,13 @@ export function registerNotificationHandlers() {
 
 async function createChannels() {
   await notifee.createChannel({ id: RESULT_CHANNEL, name: 'Scan results', importance: AndroidImportance.HIGH, sound: 'default' });
+  await notifee.createChannel({ id: QUIET_CHANNEL, name: 'Scan results (no sound)', importance: AndroidImportance.HIGH });
   await notifee.createChannel({ id: PROGRESS_CHANNEL, name: 'Scan in progress', importance: AndroidImportance.LOW });
 }
 
 let settled = false;
 
-async function finish(item: Omit<AppNotification, 'id' | 'at' | 'read'>, notify: boolean, read = false) {
+async function finish(item: Omit<AppNotification, 'id' | 'at' | 'read'>, notify: boolean, read = false, sound = true) {
   if (settled) return;
   settled = true;
   finishService?.();
@@ -154,7 +176,7 @@ async function finish(item: Omit<AppNotification, 'id' | 'at' | 'read'>, notify:
       title: item.title,
       body: item.message,
       data: item.scanId ? { scanId: item.scanId } : {},
-      android: { channelId: RESULT_CHANNEL, pressAction: { id: 'default' } },
+      android: { channelId: sound ? RESULT_CHANNEL : QUIET_CHANNEL, pressAction: { id: 'default' } },
     }).catch(() => {});
   }
 }
@@ -163,8 +185,10 @@ async function finish(item: Omit<AppNotification, 'id' | 'at' | 'read'>, notify:
 export async function trackScan<T extends { analysis_run_id?: string; rescan_unchanged?: boolean; ai_synthesis?: { review_status?: { status?: string; unreviewed?: number; whole_paper_check?: string } } }>(documentTitle: string, run: () => Promise<T>): Promise<T> {
   settled = false;
   const session = await getSession();
-  const notify = session.pushNotifications;
-  const alertsEnabled = session.emailAlerts;
+  // The account's Scan alerts and Completion sound switches (web lib/accountPrefs.ts keys) decide what the phone shows.
+  const prefs = await loadAlertPrefs();
+  const notify = session.pushNotifications && prefs.alerts;
+  const alertsEnabled = prefs.alerts;
   // The scan must never wait on notifications: a stuck permission prompt or service start would hang it
   const setup = (async () => {
     try {
@@ -202,12 +226,12 @@ export async function trackScan<T extends { analysis_run_id?: string; rescan_unc
       message: unchanged ? 'Your manuscript is the same as your last scan, so the report is unchanged.' : incomplete ? 'Open your report to review its status.' : `${scanOf} is successful. Your report is ready.`,
       documentTitle,
       scanId: result.analysis_run_id,
-    }, notify, !alertsEnabled);
+    }, notify, !alertsEnabled, prefs.sound);
     return result;
   } catch (error) {
     await setupSettled();
     const message = error instanceof Error && error.message ? error.message : 'Something went wrong. Please try again.';
-    await finish({ kind: 'error', title: 'Scan failed', message, documentTitle }, notify, !alertsEnabled);
+    await finish({ kind: 'error', title: 'Scan failed', message, documentTitle }, notify, !alertsEnabled, prefs.sound);
     throw error;
   }
 }

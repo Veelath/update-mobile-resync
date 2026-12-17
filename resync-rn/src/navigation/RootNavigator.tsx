@@ -10,6 +10,7 @@ import { ReportScreen } from '../screens/ReportScreen';
 import { CheckoutScreen } from '../screens/payment/CheckoutScreen';
 import { PaymentSuccessScreen } from '../screens/payment/PaymentSuccessScreen';
 import { PaymentNotCompletedScreen } from '../screens/payment/PaymentNotCompletedScreen';
+import { LegalScreen } from '../screens/LegalScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -34,6 +35,7 @@ export const RootNavigator: React.FC = () => {
       <Stack.Screen name="Checkout" component={CheckoutScreen} />
       <Stack.Screen name="PaymentSuccess" component={PaymentSuccessScreen} />
       <Stack.Screen name="PaymentNotCompleted" component={PaymentNotCompletedScreen} />
+      <Stack.Screen name="Legal" component={LegalScreen} />
     </Stack.Navigator>
   );
 };

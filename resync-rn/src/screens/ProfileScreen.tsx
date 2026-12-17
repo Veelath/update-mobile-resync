@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, TextInput, ScrollView, StyleSheet, StatusBar, Pressable, Modal, Alert, KeyboardAvoidingView } from 'react-native';
+import { View, Text, TextInput, ScrollView, StyleSheet, StatusBar, Pressable, Modal, Alert, KeyboardAvoidingView, Image } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import * as SvgModule from 'react-native-svg';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -19,6 +19,8 @@ import { Rise } from '../components/Rise';
 import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgress';
 import { NoticeHost } from '../components/NoticeHost';
 import { notify } from '../services/notify';
+import { supabase } from '../services/supabase';
+import { loadAvatar, pickAvatar, removeAvatar, saveAvatar } from '../services/avatar';
 import { profileSaveFailedNotice, profileSavedNotice } from '../services/noticeMessages';
 
 const Svg = SvgModule.Svg || (SvgModule as any).default || SvgModule;
@@ -133,14 +135,50 @@ export const ProfileScreen: React.FC = () => {
   const [credits] = useCreditBalance();
   const [scansRun, setScansRun] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
+  const [avatarUri, setAvatarUri] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState('');
+  const [userId, setUserId] = useState<string | undefined>(undefined);
   const [draft, setDraft] = useState<Partial<Record<EditableKey, string>>>({});
 
   useFocusEffect(
     useCallback(() => {
       getSession().then(setSession);
       getAllScans().then((scans) => setScansRun(scans.length));
+      supabase.auth.getSession().then(async ({ data }) => {
+        const id = data.session?.user.id;
+        setUserId(id);
+        setAvatarUri(await loadAvatar(id));
+      });
     }, []),
   );
+
+  const changePhoto = async () => {
+    setAvatarError('');
+    const picked = await pickAvatar();
+    if (!picked) return;
+    if ('error' in picked) {
+      setAvatarError(picked.error);
+      return;
+    }
+    try {
+      await saveAvatar(userId, picked.dataUrl);
+      setAvatarUri(picked.dataUrl);
+      notify({ kind: 'success', title: 'Profile picture updated', message: 'Your new photo is saved.' });
+    } catch {
+      setAvatarError('Photo updated, but it could not be saved on this device.');
+    }
+  };
+
+  const removePhoto = async () => {
+    setAvatarError('');
+    try {
+      await removeAvatar(userId);
+      setAvatarUri(null);
+      notify({ kind: 'success', title: 'Profile picture removed', message: 'Your photo was removed.' });
+    } catch {
+      notify({ kind: 'error', title: "Couldn't remove your photo", message: 'Please try again.' });
+    }
+  };
 
   const openEditor = () => {
     if (!session) return;
@@ -209,14 +247,20 @@ export const ProfileScreen: React.FC = () => {
           <View style={styles.identityBody}>
             <View style={styles.avatarWrap}>
               <View style={styles.avatar}>
-                <AvatarArt />
+                {avatarUri ? <Image source={{ uri: avatarUri }} style={styles.avatarImg} accessibilityLabel="Profile picture" /> : <AvatarArt />}
               </View>
-              <View style={styles.cameraBadge}>
+              <Pressable onPress={changePhoto} style={styles.cameraBadge} accessibilityRole="button" accessibilityLabel="Change profile picture">
                 <LineIcon name="camera" size={12} color="#FFFFFF" />
-              </View>
+              </Pressable>
             </View>
             <Text style={styles.name}>{name}</Text>
             <Text style={styles.email}>{session?.userEmail}</Text>
+            {avatarUri && (
+              <Pressable onPress={removePhoto} accessibilityRole="button">
+                <Text style={styles.photoLink}>Remove photo</Text>
+              </Pressable>
+            )}
+            {!!avatarError && <Text style={styles.photoError} accessibilityRole="alert">{avatarError}</Text>}
             <Text style={styles.activePill}>● Active</Text>
 
             <View style={styles.stats}>
@@ -381,6 +425,9 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 8,
   },
+  avatarImg: { width: '100%', height: '100%', borderRadius: 48 },
+  photoLink: { fontFamily: fonts.sans[600], fontSize: 12, color: brand.primary, marginTop: 4 },
+  photoError: { fontFamily: fonts.sans[600], fontSize: 12, color: brand.danger, textAlign: 'center', marginTop: 4 },
   cameraBadge: {
     position: 'absolute',
     right: 2,
