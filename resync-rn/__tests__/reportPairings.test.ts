@@ -1,3 +1,4 @@
+import {describe, expect, it} from '@jest/globals';
 import { pairingSummary } from '../src/data/reportPairings';
 import type { BackendScanResult } from '../src/data/scans';
 

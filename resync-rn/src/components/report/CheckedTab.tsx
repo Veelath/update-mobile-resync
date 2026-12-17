@@ -368,9 +368,12 @@ export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: P
 
       <Text style={styles.allLabel}>All pairings</Text>
 
-      <CheckedList kind="next" title="Neighbor Pairs" counts={counts.next} open={openList === 'next'} onToggle={() => toggleList('next')}>
-        <View style={styles.pairs}>{neighbours.map(card)}</View>
-      </CheckedList>
+      {/* Only old reports compared neighbouring sections; the website no longer lists them. */}
+      {neighbours.length > 0 ? (
+        <CheckedList kind="next" title="Neighbor Pairs" counts={counts.next} open={openList === 'next'} onToggle={() => toggleList('next')}>
+          <View style={styles.pairs}>{neighbours.map(card)}</View>
+        </CheckedList>
+      ) : null}
 
       {!cross.length ? <Text style={styles.note}>Your paper has no Cross-Section Pairs.</Text> : null}
       {cross.length > 0 ? (

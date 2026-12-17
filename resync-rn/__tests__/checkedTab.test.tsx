@@ -81,7 +81,8 @@ describe('Pairings: the three lists', () => {
     expect(text).toContain('Cross-Section Pairs19 pairs checked · 1 with a problem');
     expect(text).not.toContain('Objective Pairs');
     expect(text).not.toContain('How these were checked:');
-    expect(text).not.toContain('Abstract ↔ Conclusion');
+    // the redesign names the pairs that don't agree up front; the full list underneath stays closed
+    expect(text).toContain('SHOULD AGREE, BUT DON’T');
     expect(text).not.toContain('Abstract and Conclusion (3 parts)');
   });
 
