@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Animated, Easing, Image, StatusBar } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import * as SvgModule from 'react-native-svg';
@@ -8,7 +8,9 @@ import { brand } from '../../theme/brand';
 import { LineIcon } from '../LineIcon';
 import { PressableScale } from '../PressableScale';
 import { Rise } from '../Rise';
-import { ScanProgress } from '../../services/api';
+import { ScanProgress, scanProgress } from '../../services/api';
+import { ResyMascot } from '../resy/ResyMascot';
+import { resyLine } from '../resy/resyLines';
 
 const Svg = SvgModule.Svg || (SvgModule as any).default || SvgModule;
 const { Defs, Pattern, Circle, Rect, RadialGradient, Stop, Mask } = SvgModule;
@@ -27,6 +29,9 @@ export const CHECKS = [
 // Each check covers a quarter of the bar. The bar's value comes from scanProgress() in services/api (the server's progress, or time pacing).
 export const QUARTER = 100 / CHECKS.length;
 
+/** How often the clock ticks, so the bar and Resy's line move on their own. */
+const TICK_MS = 1000;
+
 const useLoop = (duration: number, { delay = 0, easing = Easing.linear } = {}) => {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -40,28 +45,49 @@ const useLoop = (duration: number, { delay = 0, easing = Easing.linear } = {}) =
   return v;
 };
 
-const Spinner: React.FC = () => {
-  const spin = useLoop(900);
-  return (
-    <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
-      <Svg width={30} height={30} viewBox="0 0 30 30" fill="none">
-        <Circle cx={15} cy={15} r={13.5} stroke="#E4E2FF" strokeWidth={3} />
-        <Circle cx={15} cy={15} r={13.5} stroke={brand.primary} strokeWidth={3} strokeDasharray="21 64" />
-      </Svg>
-    </Animated.View>
-  );
+/** One of Resy's lines. Each line is its own element, so a new one fades in and never overlaps the last. */
+const Say: React.FC<{ text: string }> = ({ text }) => {
+  const fade = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(fade, { toValue: 1, duration: 320, useNativeDriver: true }).start();
+  }, [fade]);
+  return <Animated.Text style={[styles.say, { opacity: fade }]}>{text}</Animated.Text>;
 };
 
-export const AnalyzingView: React.FC<{ progress: ScanProgress; onBackground: () => void }> = ({ progress: scanProgress, onBackground }) => {
+const TypingDot: React.FC<{ delay: number }> = ({ delay }) => {
+  const v = useLoop(1200, { delay, easing: Easing.inOut(Easing.ease) });
+  return <Animated.View style={[styles.typingDot, { opacity: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.35, 1, 0.35] }) }]} />;
+};
+
+export const AnalyzingView: React.FC<{ progress: ScanProgress; onBackground: () => void }> = ({ progress: scanState, onBackground }) => {
   const insets = useSafeAreaInsets();
+  const sending = scanState.state === 'sending';
+  const title = sending ? 'Sending your manuscript' : 'Analyzing your manuscript';
 
   const pulseA = useLoop(2800, { easing: Easing.out(Easing.ease) });
   const pulseB = useLoop(2800, { delay: 1400, easing: Easing.out(Easing.ease) });
   const orbit = useLoop(38000);
+  const bob = useLoop(2600, { easing: Easing.inOut(Easing.ease) });
   const pulseStyle = (v: Animated.Value) => ({
     opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }),
     transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1.22] }) }],
   });
+
+  // The bar is the server's real progress when it reports one (otherwise time pacing), and never moves back.
+  const mountedAt = useRef(Date.now()).current;
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), TICK_MS);
+    return () => clearInterval(timer);
+  }, []);
+  const elapsed = Math.max(0, now - mountedAt);
+  const shownRef = useRef(0);
+  const percent = Math.max(shownRef.current, scanProgress(scanState.percent, elapsed));
+  shownRef.current = percent;
+
+  const line = resyLine(elapsed, percent, sending, false);
+  // The server's own status (e.g. "This is taking longer than usual"), shown only when it says something new.
+  const note = scanState.message && scanState.message !== title ? scanState.message : null;
 
   return (
     <View style={styles.page}>
@@ -110,19 +136,50 @@ export const AnalyzingView: React.FC<{ progress: ScanProgress; onBackground: () 
         </Rise>
 
         <Rise delay={250} style={styles.center}>
-          <Text style={styles.title}>{scanProgress.state === 'sending' ? 'Sending your manuscript' : 'Analyzing your manuscript'}</Text>
+          <Text style={styles.title}>{title}</Text>
         </Rise>
 
         <Rise delay={400} style={styles.card}>
-          <View style={styles.statusRow} accessibilityRole="progressbar" accessibilityLabel={scanProgress.message}>
-            <Text style={styles.statusText}>{scanProgress.message}</Text>
-            <Spinner />
+          <View style={styles.progressHead}>
+            <View style={styles.labelRow}>
+              <View style={styles.labelDot} />
+              <Text style={styles.label} numberOfLines={1}>
+                {sending ? 'Sending your manuscript…' : 'Your scan is in progress…'}
+              </Text>
+            </View>
+            <Text style={styles.pct}>{percent}%</Text>
+          </View>
+          <View
+            style={styles.track}
+            accessibilityRole="progressbar"
+            accessibilityLabel="Manuscript analysis progress"
+            accessibilityValue={{ min: 0, max: 100, now: percent }}
+          >
+            <LinearGradient colors={['#2D35E8', brand.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fill, { width: `${percent}%` }]} />
+          </View>
+          {note ? <Text style={styles.note}>{note}</Text> : null}
+        </Rise>
+
+        {/* Resy bobs beside the line it says; one line at a time. */}
+        <Rise delay={400} style={styles.resyRow}>
+          <Animated.View style={{ transform: [{ translateY: bob.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -5, 0] }) }] }}>
+            <ResyMascot width={84} />
+          </Animated.View>
+          <View style={styles.bubble}>
+            <View style={styles.bubbleTail} />
+            <Text style={styles.resyName}>RESY SAYS</Text>
+            <Say key={line} text={line} />
+            <View style={styles.typing}>
+              <TypingDot delay={0} />
+              <TypingDot delay={200} />
+              <TypingDot delay={400} />
+            </View>
           </View>
         </Rise>
 
         <Rise delay={400} style={styles.footer}>
           <LineIcon name="clock" size={15} color={brand.muted} />
-          <Text style={styles.footerText}>This can take a moment. You can leave this page; we will tell you when your report is ready.</Text>
+          <Text style={styles.footerText}>Feel free to close this page. Your report will be on your dashboard when it is done.</Text>
         </Rise>
 
         <Rise delay={400}>
@@ -139,10 +196,6 @@ const styles = StyleSheet.create({
   page: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-  },
-  flex1: {
-    flex: 1,
-    minWidth: 0,
   },
   main: {
     flexGrow: 1,
@@ -195,7 +248,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    marginTop: 28,
+    marginTop: 24,
     fontFamily: fonts.sans[800],
     fontSize: 30,
     lineHeight: 33,
@@ -203,23 +256,15 @@ const styles = StyleSheet.create({
     color: brand.ink,
     textAlign: 'center',
   },
-  sub: {
-    marginTop: 12,
-    fontFamily: fonts.sans[400],
-    fontSize: 15,
-    lineHeight: 22,
-    color: brand.sub,
-    textAlign: 'center',
-  },
   card: {
-    marginTop: 28,
+    marginTop: 24,
     alignSelf: 'stretch',
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: brand.line,
-    borderRadius: 24,
-    paddingTop: 20,
-    paddingHorizontal: 16,
+    borderRadius: 20,
+    paddingTop: 18,
+    paddingHorizontal: 22,
     paddingBottom: 18,
     shadowColor: brand.primary,
     shadowOffset: { width: 0, height: 24 },
@@ -227,92 +272,110 @@ const styles = StyleSheet.create({
     shadowRadius: 24,
     elevation: 4,
   },
-  statusRow: {
+  progressHead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 4,
+    gap: 12,
   },
-  statusLeft: {
+  labelRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
+    minWidth: 0,
+    flexShrink: 1,
   },
-  statusDot: {
+  labelDot: {
     width: 9,
     height: 9,
     borderRadius: 5,
-    backgroundColor: '#8F8BF0',
+    backgroundColor: '#747CF0',
   },
-  statusText: {
+  label: {
+    flexShrink: 1,
     fontFamily: fonts.mono[500],
-    fontSize: 12,
+    fontSize: 13,
     color: brand.primary,
   },
   pct: {
     fontFamily: fonts.mono[700],
-    fontSize: 13,
+    fontSize: 14,
     color: brand.primary,
   },
   track: {
     marginTop: 14,
-    marginBottom: 22,
-    marginHorizontal: 4,
     height: 10,
     borderRadius: 999,
-    backgroundColor: brand.softLine,
+    backgroundColor: '#EEEDFB',
     overflow: 'hidden',
   },
   fill: {
     height: '100%',
     borderRadius: 999,
-    overflow: 'hidden',
   },
-  shine: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: 120,
-  },
-  rowSlot: {
-    height: 74,
-  },
-  row: {
-    ...StyleSheet.absoluteFillObject,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 18,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#8F8BF0',
-    backgroundColor: '#FFFFFF',
-  },
-  rowDone: {
-    backgroundColor: '#F1FAF5',
-    borderColor: '#CDEBD9',
-  },
-  rowTitle: {
-    fontFamily: fonts.sans[700],
-    fontSize: 14.5,
-    color: brand.ink,
-  },
-  rowTitleDone: {
-    color: '#1F7A4A',
-  },
-  rowSub: {
-    marginTop: 3,
+  note: {
+    marginTop: 12,
     fontFamily: fonts.sans[400],
     fontSize: 12.5,
-    color: brand.hint,
+    lineHeight: 18,
+    color: brand.sub,
   },
-  tick: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#34C16F',
-    alignItems: 'center',
-    justifyContent: 'center',
+  resyRow: {
+    marginTop: 22,
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 6,
+  },
+  bubble: {
+    flex: 1,
+    marginBottom: 14,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: brand.line,
+    backgroundColor: '#FFFFFF',
+    shadowColor: brand.primary,
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.2,
+    shadowRadius: 18,
+    elevation: 4,
+  },
+  bubbleTail: {
+    position: 'absolute',
+    left: -8,
+    bottom: 18,
+    width: 14,
+    height: 14,
+    backgroundColor: '#FFFFFF',
+    borderLeftWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: brand.line,
+    transform: [{ rotate: '45deg' }],
+  },
+  resyName: {
+    fontFamily: fonts.mono[500],
+    fontSize: 9.5,
+    letterSpacing: 0.5,
+    color: brand.primary,
+  },
+  say: {
+    marginTop: 2,
+    fontFamily: fonts.sans[700],
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: '#1F1D3A',
+  },
+  typing: {
+    marginTop: 5,
+    flexDirection: 'row',
+    gap: 3,
+  },
+  typingDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: brand.primary,
   },
   footer: {
     marginTop: 22,
@@ -330,18 +393,21 @@ const styles = StyleSheet.create({
   },
   backgroundBtn: {
     marginTop: 14,
-    height: 44,
+    height: 40,
     paddingHorizontal: 22,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#CFCDF3',
-    backgroundColor: '#FFFFFF',
+    borderRadius: 11,
+    backgroundColor: brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: brand.primary,
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 6,
   },
   backgroundText: {
     fontFamily: fonts.sans[800],
-    fontSize: 14,
-    color: brand.primary,
+    fontSize: 13,
+    color: '#FFFFFF',
   },
 });
