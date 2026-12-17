@@ -55,6 +55,8 @@ test('an analysis with nothing to score shows "No score", not 0', () => {
   expect(hasNoScore(scan, breakdown)).toBe(false);
   const empty = Object.fromEntries(Object.keys(breakdown).map(name => [name, { score: 'N/A', penalty: 0 }])) as DimensionBreakdown;
   expect(hasNoScore({ scoring: undefined }, empty)).toBe(true);
+  // The current server scoring marks every area 'N/A' and gives one Overall Score
+  expect(hasNoScore({ scoring: { ...scan.scoring!, ledger: [] } }, empty)).toBe(false);
   expect(hasNoScore({ scoring: { ...scan.scoring!, no_score: true } }, breakdown)).toBe(true);
 });
 

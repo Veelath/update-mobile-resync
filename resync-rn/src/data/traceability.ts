@@ -19,6 +19,8 @@ export function scoringVersionNote(result: Pick<BackendScanResult, 'scoring'>): 
 /** True when nothing in the paper could be scored: show "No score" instead of 0. */
 export function hasNoScore(result: Pick<BackendScanResult, 'scoring'>, breakdown: DimensionBreakdown | undefined): boolean {
   if (result.scoring?.no_score) return true;
+  // One Overall Score (the report has a pairing ledger): every area is 'N/A' by design, so only no_score decides
+  if (result.scoring?.ledger) return false;
   return !!breakdown && Object.values(breakdown).length > 0 && Object.values(breakdown).every(entry => entry.score === 'N/A');
 }
 
