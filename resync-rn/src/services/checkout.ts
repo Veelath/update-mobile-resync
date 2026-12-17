@@ -1,6 +1,7 @@
-// Buying credits through the simulated checkout. The checkout page opens in the browser, and the web return pages send the
-// buyer back to com.resync.app://payment/return|cancelled?session=<id>. The app then asks the server what really happened.
-import { getCheckoutApi, WEB_BASE_URL, type Checkout } from './api';
+// Buying credits through the simulated checkout. The app shows its own Checkout screen and pays through the API. A checkout started
+// on the website (or any other way) still returns to the app through com.resync.app://payment/return|cancelled?session=<id>; the app
+// then asks the server what really happened.
+import { getCheckoutApi, WEB_BASE_URL, type Checkout, type CheckoutMethodId } from './api';
 import { announceCreditsChanged } from './credits';
 import { notify, type Notice } from './notify';
 
@@ -19,6 +20,26 @@ export function checkoutLinkOf(url: string): CheckoutLink | null {
     return null;
   }
 }
+
+export const CHECKOUT_METHODS: { id: CheckoutMethodId; label: string }[] = [
+  { id: 'gcash', label: 'GCash' },
+  { id: 'maya', label: 'Maya' },
+  { id: 'card', label: 'Card' },
+];
+
+export const checkoutMethodLabel = (id: CheckoutMethodId | null | undefined) =>
+  CHECKOUT_METHODS.find((method) => method.id === id)?.label ?? '';
+
+/** Whole seconds until the checkout expires, from the server's expires_at. */
+export function secondsLeft(expiresAt: string, now: number): number {
+  const end = Date.parse(expiresAt);
+  return Number.isNaN(end) ? 0 : Math.max(0, Math.ceil((end - now) / 1000));
+}
+
+export const formatCountdown = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+/** Pesos with two decimals and a thousands comma, e.g. ₱1,000.00. */
+export const pesos = (amount: number) => `₱${amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 
 const credits = (n: number) => `${n} ${n === 1 ? 'credit' : 'credits'}`;
 
@@ -42,3 +63,6 @@ export async function handleCheckoutLink(link: CheckoutLink): Promise<void> {
     notify({ kind: 'error', title: "Couldn't check your payment", message: 'Try again in a moment.' });
   }
 }
+
+/** Where the buyer asks for help. The same address as the website's CONTACT_EMAIL (src/data/legalText.tsx). */
+export const SUPPORT_EMAIL = 'resync.uc.edu@gmail.com';

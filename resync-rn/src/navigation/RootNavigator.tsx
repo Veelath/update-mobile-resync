@@ -7,6 +7,9 @@ import { AuthScreen } from '../screens/AuthScreen';
 import { MainTabs } from './MainTabs';
 import { ScreenPop } from '../components/ScreenPop';
 import { ReportScreen } from '../screens/ReportScreen';
+import { CheckoutScreen } from '../screens/payment/CheckoutScreen';
+import { PaymentSuccessScreen } from '../screens/payment/PaymentSuccessScreen';
+import { PaymentNotCompletedScreen } from '../screens/payment/PaymentNotCompletedScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -28,6 +31,9 @@ export const RootNavigator: React.FC = () => {
       <Stack.Screen name="Auth" component={AuthScreen} />
       <Stack.Screen name="Main" component={MainTabs} />
       <Stack.Screen name="Report" component={ReportScreen} />
+      <Stack.Screen name="Checkout" component={CheckoutScreen} />
+      <Stack.Screen name="PaymentSuccess" component={PaymentSuccessScreen} />
+      <Stack.Screen name="PaymentNotCompleted" component={PaymentNotCompletedScreen} />
     </Stack.Navigator>
   );
 };

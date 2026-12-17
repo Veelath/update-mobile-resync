@@ -432,14 +432,14 @@ export interface CheckoutCreated {
 }
 
 export interface Checkout extends Omit<CheckoutCreated, 'checkout_url'> {
-  method: 'gcash' | 'maya' | 'card' | null;
+  method: CheckoutMethodId | null;
   created_at: string;
   paid_at: string | null;
   /** The owner's balance now, so a paid checkout shows the new total at once. */
   balance: number;
 }
 
-/** Starts a simulated checkout for one of the server's packages. Pay it on the web page at /pay/<session_id>. */
+/** Starts a simulated checkout for one of the server's packages. The app pays it in-app with payCheckoutApi. */
 export const createCheckoutApi = (creditAmount: number, returnTo: 'app' | 'web') =>
   creditsRequest<CheckoutCreated>({
     method: 'POST',
@@ -449,6 +449,20 @@ export const createCheckoutApi = (creditAmount: number, returnTo: 'app' | 'web')
 
 export const getCheckoutApi = (sessionId: string) =>
   creditsRequest<Checkout>({ method: 'GET', url: `api/payments/${encodeURIComponent(sessionId)}` });
+
+export type CheckoutMethodId = 'gcash' | 'maya' | 'card';
+
+/** Pays a pending simulated checkout (test mode). Paying a paid checkout again changes nothing on the server. */
+export const payCheckoutApi = (sessionId: string, method: CheckoutMethodId) =>
+  creditsRequest<Checkout>({
+    method: 'POST',
+    url: `api/payments/${encodeURIComponent(sessionId)}/pay`,
+    data: { method },
+  });
+
+/** Cancels a pending simulated checkout. Nothing is charged. */
+export const cancelCheckoutApi = (sessionId: string) =>
+  creditsRequest<Checkout>({ method: 'POST', url: `api/payments/${encodeURIComponent(sessionId)}/cancel` });
 
 export const getCreditPaymentsApi = async (): Promise<CreditPayment[]> =>
   (await creditsRequest<{ items: CreditPayment[] }>({ method: 'GET', url: 'api/credits/payments' })).items;
