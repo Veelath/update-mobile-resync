@@ -1,5 +1,4 @@
 import React from 'react';
-import { Linking } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { BuyCreditsSheet } from '../src/components/credits/BuyCreditsSheet';
@@ -12,7 +11,7 @@ import { notify } from '../src/services/notify';
 jest.mock('react-native-linear-gradient', () => 'Gradient');
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({ navigate: jest.fn(), push: jest.fn() }),
+  useNavigation: () => ({ navigate: mockNavigate, push: jest.fn() }),
   useFocusEffect: (callback: () => void) => require('react').useEffect(callback, [callback]),
 }));
 jest.mock('../src/components/LineIcon', () => ({ LineIcon: () => null }));
@@ -44,7 +43,7 @@ const checkoutApi = jest.mocked(createCheckoutApi);
 const balanceApi = jest.mocked(getCreditBalanceApi);
 const historyApi = jest.mocked(getCreditHistoryApi);
 const paymentsApi = jest.mocked(getCreditPaymentsApi);
-const openUrl = jest.spyOn(Linking, 'openURL');
+const mockNavigate = jest.fn();
 
 const shown = (renderer: ReactTestRenderer, text: string) => JSON.stringify(renderer.toJSON()).includes(text);
 
@@ -82,7 +81,6 @@ afterEach(() => {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  openUrl.mockResolvedValue(true);
   checkoutApi.mockResolvedValue({
     session_id: 'cs_sim_abc', checkout_url: '/pay/cs_sim_abc', status: 'pending', amount: 450, credits: 20,
     expires_at: '2026-12-14T10:00:00Z', return_to: 'app',
@@ -98,14 +96,14 @@ describe('buy credits sheet', () => {
     expect(shown(renderer, 'Choose a screenshot or PDF')).toBe(false);
   });
 
-  it('creates a checkout for the selected package and opens its page in the browser with return_to=app', async () => {
+  it('creates a checkout for the selected package and opens it in the in-app Checkout screen', async () => {
     const { renderer, onClose } = sheet();
     press(renderer, 'Research Team');
     press(renderer, 'Continue to Payment');
     await flush();
 
     expect(checkoutApi).toHaveBeenCalledWith(50, 'app');
-    expect(openUrl).toHaveBeenCalledWith('https://resync-web-m.onrender.com/pay/cs_sim_abc?return_to=app');
+    expect(mockNavigate).toHaveBeenCalledWith('Checkout', { sessionId: 'cs_sim_abc' });
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -116,17 +114,7 @@ describe('buy credits sheet', () => {
     await flush();
 
     expect(shown(renderer, 'The payment gateway is not configured.')).toBe(true);
-    expect(openUrl).not.toHaveBeenCalled();
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it('says so when the browser cannot open the checkout page', async () => {
-    openUrl.mockRejectedValue(new Error('no browser'));
-    const { renderer, onClose } = sheet();
-    press(renderer, 'Continue to Payment');
-    await flush();
-
-    expect(shown(renderer, "Couldn't open the payment page. Check your browser and try again.")).toBe(true);
+    expect(mockNavigate).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
 });
@@ -212,7 +200,7 @@ describe('usage screen after a checkout', () => {
     press(renderer, 'Buy credits');
     press(renderer, 'Continue to Payment');
     await flush();
-    expect(openUrl).toHaveBeenCalledWith('https://resync-web-m.onrender.com/pay/cs_sim_abc?return_to=app');
+    expect(mockNavigate).toHaveBeenCalledWith('Checkout', { sessionId: 'cs_sim_abc' });
 
     act(() => announceCreditsChanged());
     await flush();

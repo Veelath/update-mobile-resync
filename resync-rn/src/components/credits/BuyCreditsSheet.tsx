@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { fonts } from '../../theme/colors';
 import { brand } from '../../theme/brand';
 import { LineIcon } from '../LineIcon';
 import { PressableScale } from '../PressableScale';
 import { createCheckoutApi } from '../../services/api';
-import { checkoutPageUrl } from '../../services/checkout';
+import { RootStackParamList } from '../../navigation/types';
 import { NoticeHost } from '../NoticeHost';
 
 const PACKAGES = [
@@ -23,10 +24,10 @@ interface Props {
   onClose: () => void;
 }
 
-/** Buy credits from the Credits mockup: pick a package, then pay on the checkout page, which opens in the browser.
- *  The app learns the result when the buyer comes back through the payment link (see services/checkout.ts). */
+/** Buy credits: pick a package, then the in-app Checkout screen takes the payment (see screens/payment/CheckoutScreen.tsx). */
 export const BuyCreditsSheet: React.FC<Props> = ({ visible, onClose }) => {
   const { width, height } = useWindowDimensions();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [selected, setSelected] = useState(2);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,13 +46,8 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, onClose }) => {
     setBusy(true);
     try {
       const checkout = await createCheckoutApi(pack.credits, 'app');
-      try {
-        await Linking.openURL(checkoutPageUrl(checkout.session_id));
-      } catch {
-        setError("Couldn't open the payment page. Check your browser and try again.");
-        return;
-      }
       onClose();
+      navigation.navigate('Checkout', { sessionId: checkout.session_id });
     } catch (err: any) {
       setError(err?.message || "We couldn't start your payment. Try again.");
     } finally {
@@ -121,7 +117,7 @@ export const BuyCreditsSheet: React.FC<Props> = ({ visible, onClose }) => {
                 <Text style={styles.cancel}>Cancel</Text>
               </Pressable>
               <PressableScale onPress={continueToPayment} style={styles.continue}>
-                <Text style={styles.continueText}>{busy ? 'Opening payment…' : 'Continue to Payment'}</Text>
+                <Text style={styles.continueText}>{busy ? 'Starting payment…' : 'Continue to Payment'}</Text>
                 <LineIcon name="arrowRight" size={16} color="#FFFFFF" />
               </PressableScale>
             </View>

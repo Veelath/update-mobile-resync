@@ -1,4 +1,5 @@
 import { NavigatorScreenParams } from '@react-navigation/native';
+import type { CheckoutMethodId } from '../services/api';
 
 export type MainTabParamList = {
   Home: undefined;
@@ -15,4 +16,8 @@ export type RootStackParamList = {
   Auth: { mode?: 'signup' | 'login' } | undefined;
   Main: NavigatorScreenParams<MainTabParamList> | undefined;
   Report: { scanId?: string; heavy?: boolean } | undefined;
+  /** The in-app checkout for a session the server has just created. */
+  Checkout: { sessionId: string; initialMethod?: CheckoutMethodId };
+  PaymentSuccess: { sessionId: string };
+  PaymentNotCompleted: { sessionId: string };
 };
