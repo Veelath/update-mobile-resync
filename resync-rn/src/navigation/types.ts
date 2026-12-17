@@ -20,4 +20,6 @@ export type RootStackParamList = {
   Checkout: { sessionId: string; initialMethod?: CheckoutMethodId };
   PaymentSuccess: { sessionId: string };
   PaymentNotCompleted: { sessionId: string };
+  /** The Terms of Service or the Privacy Policy, from the sign-up, welcome and settings screens. */
+  Legal: { kind: 'terms' | 'privacy' };
 };

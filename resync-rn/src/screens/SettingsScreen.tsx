@@ -27,6 +27,7 @@ import { PasswordRules, meetsPasswordRules } from '../components/PasswordRules';
 import { Rise } from '../components/Rise';
 import { BackgroundScanProgress } from '../components/scan/BackgroundScanProgress';
 import { changePassword } from '../services/api';
+import { AlertPrefs, alertPrefsFromMetadata, alertPrefsToMetadata, loadAlertPrefs } from '../services/notifications';
 import { notify } from '../services/notify';
 import { settingsSaveFailedNotice, settingsSavedNotice } from '../services/noticeMessages';
 
@@ -101,29 +102,36 @@ const PasswordInput: React.FC<{
 export const SettingsScreen: React.FC = () => {
   const tabNav = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
   const [session, setSession] = useState<UserSession | null>(null);
-  const [emailAlerts, setEmailAlerts] = useState(true);
+  const [alerts, setAlerts] = useState(true);
+  const [sound, setSound] = useState(true);
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
-  const [errors, setErrors] = useState<{ current?: string; next?: string }>({});
+  const [confirmPw, setConfirmPw] = useState('');
+  const [errors, setErrors] = useState<{ current?: string; next?: string; confirm?: string }>({});
 
   useFocusEffect(
     useCallback(() => {
       getSession().then((s) => {
         setSession(s);
-        setEmailAlerts(s.emailAlerts);
+      });
+      loadAlertPrefs().then((prefs) => {
+        setAlerts(prefs.alerts);
+        setSound(prefs.sound);
       });
     }, []),
   );
 
-  const handleEmailToggle = async (val: boolean) => {
-    const previous = emailAlerts;
-    setEmailAlerts(val);
+  // Scan alerts and Completion sound are saved on the account under the website's keys, so both apps agree.
+  const savePrefs = async (next: AlertPrefs, previous: AlertPrefs) => {
+    setAlerts(next.alerts);
+    setSound(next.sound);
     try {
-      await saveAccountMetadata(profileToMetadata({ emailAlerts: val }));
-      await saveSession({ emailAlerts: val });
+      await saveAccountMetadata(alertPrefsToMetadata(next));
+      await saveSession({ emailAlerts: next.alerts });
       notify(settingsSavedNotice());
     } catch {
-      setEmailAlerts(previous);
+      setAlerts(previous.alerts);
+      setSound(previous.sound);
       notify(settingsSaveFailedNotice());
     }
   };
@@ -133,6 +141,7 @@ export const SettingsScreen: React.FC = () => {
     if (!currentPw) next.current = 'Enter your current password';
     if (!meetsPasswordRules(newPw)) next.next = 'New password does not meet all the requirements';
     else if (newPw === currentPw) next.next = 'Choose a password different from your current one';
+    if (confirmPw !== newPw) next.confirm = 'Passwords do not match.';
     setErrors(next);
     if (Object.keys(next).length) return;
 
@@ -146,6 +155,7 @@ export const SettingsScreen: React.FC = () => {
       if (result === 'updated') {
         setCurrentPw('');
         setNewPw('');
+        setConfirmPw('');
       }
     } catch {
       notify({ kind: 'error', title: 'Password update failed', message: 'We could not reach the server. Check your connection and try again.' });
@@ -207,16 +217,43 @@ export const SettingsScreen: React.FC = () => {
 
         {/* Notifications */}
         <Rise delay={190} style={[cardStyle, styles.card]}>
-          <CardHead icon="bell" title="Notifications" sub="Scan alerts sent to your email." />
+          <CardHead icon="bell" title="Notifications" sub="Choose how finished scans reach you." />
           <View style={styles.row}>
-            <Text style={[styles.rowText, styles.flex1]}>Scan completion emails</Text>
+            <View style={[styles.flex1, styles.prefText]}>
+              <Text style={styles.rowText}>Scan alerts</Text>
+              <Text style={styles.cardSub}>A pop-up and a bell notification for finished scans and payments.</Text>
+            </View>
             <View style={styles.rowRight}>
-              <Text style={[styles.status, emailAlerts ? styles.statusOn : styles.statusOff]}>
-                {emailAlerts ? 'Enabled' : 'Disabled'}
-              </Text>
-              <Toggle value={emailAlerts} onChange={handleEmailToggle} />
+              <Text style={[styles.status, alerts ? styles.statusOn : styles.statusOff]}>{alerts ? 'Enabled' : 'Disabled'}</Text>
+              <Toggle value={alerts} onChange={(v) => savePrefs({ alerts: v, sound: sound }, { alerts, sound })} />
             </View>
           </View>
+          <View style={styles.row}>
+            <View style={[styles.flex1, styles.prefText]}>
+              <Text style={styles.rowText}>Completion sound</Text>
+              <Text style={styles.cardSub}>A short chime when a scan finishes.</Text>
+            </View>
+            <View style={styles.rowRight}>
+              <Text style={[styles.status, sound && alerts ? styles.statusOn : styles.statusOff]}>{sound && alerts ? 'Enabled' : 'Disabled'}</Text>
+              <Toggle value={sound} onChange={(v) => savePrefs({ alerts: alerts, sound: v }, { alerts, sound })} />
+            </View>
+          </View>
+        </Rise>
+
+        {/* Legal */}
+        <Rise delay={200} style={[cardStyle, styles.card]}>
+          <CardHead icon="doc" title="Legal" sub="The terms you agree to when you use Resync." />
+          {(['terms', 'privacy'] as const).map((kind) => (
+            <Pressable
+              key={kind}
+              onPress={() => tabNav.getParent()?.navigate('Legal', { kind })}
+              style={styles.row}
+              accessibilityRole="link"
+            >
+              <Text style={[styles.rowText, styles.flex1]}>{kind === 'terms' ? 'Terms of Service' : 'Privacy Policy'}</Text>
+              <LineIcon name="arrowRight" size={16} color={brand.ink} />
+            </Pressable>
+          ))}
         </Rise>
 
         {/* Change password */}
@@ -243,6 +280,16 @@ export const SettingsScreen: React.FC = () => {
                 if (errors.next) setErrors((e) => ({ ...e, next: undefined }));
               }}
               error={errors.next}
+            />
+            <PasswordInput
+              label="Confirm New Password"
+              placeholder="Confirm new password"
+              value={confirmPw}
+              onChangeText={(t) => {
+                setConfirmPw(t);
+                if (errors.confirm) setErrors((e) => ({ ...e, confirm: undefined }));
+              }}
+              error={errors.confirm}
             />
             {newPw.length > 0 && <PasswordRules password={newPw} style={styles.rules} />}
           </View>
@@ -324,6 +371,7 @@ const styles = StyleSheet.create({
     fontSize: 16.5,
     color: brand.ink,
   },
+  prefText: { gap: 2 },
   cardSub: {
     marginTop: 2,
     fontFamily: fonts.sans[400],

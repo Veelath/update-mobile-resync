@@ -19,6 +19,7 @@ import { IssueTag, useBobClock } from '../components/IssueTag';
 import { Rise } from '../components/Rise';
 import { PressableScale } from '../components/PressableScale';
 import { fonts } from '../theme/colors';
+import { brand } from '../theme/brand';
 
 const Svg = SvgModule.Svg || (SvgModule as any).default || SvgModule;
 const Path = SvgModule.Path;
@@ -132,7 +133,11 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
             <PressableScale onPress={() => openAuth('login')} style={styles.btnGhost}>
               <Text style={styles.btnGhostText}>I already have an account</Text>
             </PressableScale>
-            <Text style={styles.legal}>By continuing you agree to the Terms and Privacy Policy.</Text>
+            <Text style={styles.legal}>
+              By continuing you agree to the{' '}
+              <Text style={styles.legalLink} onPress={() => navigation.navigate('Legal', { kind: 'terms' })}>Terms</Text> and{' '}
+              <Text style={styles.legalLink} onPress={() => navigation.navigate('Legal', { kind: 'privacy' })}>Privacy Policy</Text>.
+            </Text>
           </Rise>
         </ScrollView>
       </View>
@@ -291,6 +296,11 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans[700],
     fontSize: 15,
     color: C.ink,
+  },
+  legalLink: {
+    fontWeight: '700',
+    color: brand.primary,
+    textDecorationLine: 'underline',
   },
   legal: {
     marginTop: 4,
