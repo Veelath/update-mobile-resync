@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { Animated } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { ReportScreen } from '../src/screens/ReportScreen';
 import { BuyCreditsSheet } from '../src/components/credits/BuyCreditsSheet';
 import { getAllScans } from '../src/services/scanRepository';
@@ -57,18 +58,26 @@ const press = (renderer: ReactTestRenderer, text: string) => {
 
 const textShown = (renderer: ReactTestRenderer, text: string) => renderer.root.findAll((n) => n.props.children === text).length > 0;
 
+// Screens are closed after each test, so the score card's animation stops with them.
+const mounted: ReactTestRenderer[] = [];
 const renderReport = async () => {
   const navigation = { navigate: jest.fn(), popTo: jest.fn(), dispatch: jest.fn(), addListener: jest.fn(() => () => {}) };
   let renderer!: ReactTestRenderer;
   await act(async () => {
     renderer = create(<ReportScreen navigation={navigation as never} route={{ params: { scanId: 'scan-1' } } as never} />);
   });
+  mounted.push(renderer);
   return { renderer, navigation };
 };
 
 describe('ReportScreen unlock with too few credits', () => {
+  afterEach(() => {
+    mounted.splice(0).forEach((renderer) => act(() => renderer.unmount()));
+  });
   beforeEach(() => {
     jest.clearAllMocks();
+    // The score card's confetti loops for ever; these tests are about unlocking, so it stays still.
+    jest.spyOn(Animated, 'loop').mockReturnValue({ start: () => {}, stop: () => {}, reset: () => {} } as never);
     jest.mocked(getAllScans).mockResolvedValue([scan]);
     jest.mocked(useCreditBalance).mockReturnValue([0, jest.fn()] as never);
   });
