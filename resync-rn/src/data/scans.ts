@@ -94,8 +94,23 @@ export interface SubjectCheck { first_ai: string; topic_overlap: { section_a: nu
 /** The overall score cap: a Critical finding caps it at 69, a Moderate one at 84. */
 export interface ScoreCap { score: number; uncapped: number; applied: boolean; grade: 'Critical' | 'Moderate' | null; ceiling: number | null; band: string | null; pairs: string[]; note: string }
 
+/** One pairing in the ledger of a report made with one Overall Score (scoring-2026-12-15 and later). The categories only label the pairing. */
+export type LedgerResult = 'aligned' | 'problem' | 'duplicate' | 'held' | 'not_evaluated' | 'not_selected' | 'outside_lists';
+export interface LedgerRow {
+  /** A Whole-Manuscript Cross-Check: a pair on no scored list, read for contradictions (marked from 2026-12-17). */
+  cross_check?: boolean;
+  /** The AI answered for this pairing (older reports do not say). */
+  reviewed?: boolean;
+  order: number | null; section_a: string; section_b: string;
+  categories: string[]; charged: string | null;
+  basis: { kind: 'literature' | 'design-decision' };
+  result: LedgerResult; severity: 'Critical' | 'Moderate' | 'Minor' | null; points: number;
+}
+
 export interface ScoringInfo {
   scoring_version: string;
+  /** One row per pairing the score looked at. Missing in reports made before one Overall Score. */
+  ledger?: LedgerRow[];
   /** Nothing could be scored: show "No score", never the 0 in overall_coherence_score. */
   no_score?: boolean;
   severity_rulebook?: Record<string, string>;
