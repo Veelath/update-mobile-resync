@@ -173,7 +173,8 @@ const CHUNK_BYTES = 3 * 256 * 1024;
 /** A local file as bytes, read in chunks into one buffer of its size. */
 export const readFileBytes = async (uri: string): Promise<Uint8Array> => {
   const ReactNativeBlobUtil = require('react-native-blob-util').default;
-  const path = uri.replace(/^file:\/\//, '');
+  // The picker encodes its copy's uri (a space is %20); the file system wants the plain path
+  const path = decodeURIComponent(uri.replace(/^file:\/\//, ''));
   const { size } = await ReactNativeBlobUtil.fs.stat(path);
   const bytes = new Uint8Array(size);
   let at = 0;
@@ -186,6 +187,7 @@ export const readFileBytes = async (uri: string): Promise<Uint8Array> => {
     });
     stream.onError(reject);
     stream.onEnd(resolve);
+    stream.open(); // nothing is read until this
   });
   return bytes.subarray(0, at);
 };

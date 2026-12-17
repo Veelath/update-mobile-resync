@@ -14,11 +14,11 @@ jest.mock('react-native-blob-util', () => ({
       readStream: jest.fn(async (path: string, _encoding: string, bufferSize: number) => {
         const bytes = mockFiles[path];
         const on: Record<string, (value?: any) => void> = {};
-        setTimeout(() => {
+        const open = () => setTimeout(() => {
           for (let at = 0; at < bytes.length; at += bufferSize) on.data(Buffer.from(bytes.subarray(at, at + bufferSize)).toString('base64'));
           on.end();
         }, 0);
-        return { onData: (fn: any) => { on.data = fn; }, onError: (fn: any) => { on.error = fn; }, onEnd: (fn: any) => { on.end = fn; } };
+        return { open, onData: (fn: any) => { on.data = fn; }, onError: (fn: any) => { on.error = fn; }, onEnd: (fn: any) => { on.end = fn; } };
       }),
     },
   },
@@ -98,11 +98,11 @@ describe('slimWordFile', () => {
 
   it('shrinks a large local copy read in chunks, without one big base64 read', async () => {
     const original = docx(300, { 'word/media/a.png': picture(3_000_000, 7) });
-    mockFiles['/cache/picked.docx'] = original;
-    const file = { name: 'picked.docx', uri: 'file:///cache/picked.docx', type: 'x', sizeMb: 3 };
+    mockFiles['/cache/my thesis.docx'] = original;
+    const file = { name: 'picked.docx', uri: 'file:///cache/my%20thesis.docx', type: 'x', sizeMb: 3 };
     const slim = await slimWordFile(file);
     const RNBU = require('react-native-blob-util').default;
-    expect(RNBU.fs.readStream).toHaveBeenCalledWith('/cache/picked.docx', 'base64', 3 * 256 * 1024);
+    expect(RNBU.fs.readStream).toHaveBeenCalledWith('/cache/my thesis.docx', 'base64', 3 * 256 * 1024);
     expect(slim.uri).toMatch(/^file:\/\/\/cache\/slim-/);
     expect(slim.sizeMb).toBeLessThan(1);
     // The written file is the slimmed document: same text, pictures gone
