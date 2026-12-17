@@ -17,6 +17,7 @@ jest.mock('react-native-linear-gradient', () => 'Gradient');
 jest.mock('@react-native-documents/picker', () => ({
   types: { doc: 'doc', docx: 'docx', plainText: 'text/plain' },
   pick: jest.fn(async () => [{ uri: 'file://template', name: 'template.docx', type: 'application/docx', size: 100 }]),
+  keepLocalCopy: jest.fn(async ({ files }: { files: { uri: string; fileName: string }[] }) => [{ status: 'success', sourceUri: files[0].uri, localUri: `file:///cache/${files[0].fileName}` }]),
 }));
 jest.mock('../src/services/api', () => ({
   ApiError: class ApiError extends Error {},

@@ -2,7 +2,27 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { slimDocxBytes, slimWordFile } from '../src/services/slimDocx';
 
-jest.mock('react-native-blob-util', () => ({ __esModule: true, default: { fs: { dirs: { CacheDir: '/cache' }, writeFile: jest.fn() } } }), { virtual: true });
+// Local files by path. readStream hands them out in chunks, as the native module does, each encoded on its own.
+const mockFiles: Record<string, Uint8Array> = {};
+jest.mock('react-native-blob-util', () => ({
+  __esModule: true,
+  default: {
+    fs: {
+      dirs: { CacheDir: '/cache' },
+      writeFile: jest.fn(async () => undefined),
+      stat: jest.fn(async (path: string) => ({ size: mockFiles[path].length })),
+      readStream: jest.fn(async (path: string, _encoding: string, bufferSize: number) => {
+        const bytes = mockFiles[path];
+        const on: Record<string, (value?: any) => void> = {};
+        setTimeout(() => {
+          for (let at = 0; at < bytes.length; at += bufferSize) on.data(Buffer.from(bytes.subarray(at, at + bufferSize)).toString('base64'));
+          on.end();
+        }, 0);
+        return { onData: (fn: any) => { on.data = fn; }, onError: (fn: any) => { on.error = fn; }, onEnd: (fn: any) => { on.end = fn; } };
+      }),
+    },
+  },
+}), { virtual: true });
 
 // Pseudo-random bytes: a picture does not shrink when zipped, so the size drop comes from the swap
 const picture = (size: number, seed: number) => {
@@ -74,6 +94,22 @@ describe('slimWordFile', () => {
   it('leaves a small file untouched without reading it', async () => {
     const file = { name: 'a.docx', uri: 'file:///x.docx', type: 'x', sizeMb: 0.2 };
     expect(await slimWordFile(file)).toBe(file);
+  });
+
+  it('shrinks a large local copy read in chunks, without one big base64 read', async () => {
+    const original = docx(300, { 'word/media/a.png': picture(3_000_000, 7) });
+    mockFiles['/cache/picked.docx'] = original;
+    const file = { name: 'picked.docx', uri: 'file:///cache/picked.docx', type: 'x', sizeMb: 3 };
+    const slim = await slimWordFile(file);
+    const RNBU = require('react-native-blob-util').default;
+    expect(RNBU.fs.readStream).toHaveBeenCalledWith('/cache/picked.docx', 'base64', 3 * 256 * 1024);
+    expect(slim.uri).toMatch(/^file:\/\/\/cache\/slim-/);
+    expect(slim.sizeMb).toBeLessThan(1);
+    // The written file is the slimmed document: same text, pictures gone
+    const written = Buffer.from(RNBU.fs.writeFile.mock.calls[0][1] as string, 'base64');
+    const after = unzipSync(new Uint8Array(written));
+    expect(strFromU8(after['word/document.xml'])).toBe(strFromU8(unzipSync(original)['word/document.xml']));
+    expect(after['word/media/a.png'].length).toBeLessThan(100);
   });
 
   it('falls back to the picked file when it cannot be read', async () => {

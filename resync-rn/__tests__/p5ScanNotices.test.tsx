@@ -14,7 +14,11 @@ jest.mock('@react-navigation/native', () => ({
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('react-native-linear-gradient', () => 'Gradient');
-jest.mock('@react-native-documents/picker', () => ({ types: { doc: 'doc', docx: 'docx' }, pick: (...a: unknown[]) => mockPick(...a) }));
+jest.mock('@react-native-documents/picker', () => ({
+  types: { doc: 'doc', docx: 'docx' },
+  pick: (...a: unknown[]) => mockPick(...a),
+  keepLocalCopy: async ({ files }: { files: { uri: string; fileName: string }[] }) => [{ status: 'success', sourceUri: files[0].uri, localUri: `file:///cache/${files[0].fileName}` }],
+}));
 jest.mock('../src/services/api', () => {
   class ApiError extends Error { status: number; constructor(m: string, status: number) { super(m); this.status = status; } }
   return { ApiError, getManuscriptOutline: jest.fn() };

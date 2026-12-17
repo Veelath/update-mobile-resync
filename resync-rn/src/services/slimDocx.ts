@@ -1,5 +1,5 @@
 import { strFromU8, unzipSync, zipSync } from 'fflate';
-import { base64ToBytes, paragraphText, readBase64 } from './wordDoc';
+import { base64ToBytes, paragraphText, readWordBytes } from './wordDoc';
 
 // Port of the website's src/lib/slimDocx.ts: pictures are swapped for a tiny placeholder, the text and layout stay.
 // A 1x1 transparent PNG. Pictures are not scored (only the writing is compared), but the file still has to point at something.
@@ -88,14 +88,16 @@ export const slimWordFile = async <T extends WordPick>(file: T, everyPicture = f
   if (!/\.docx$/i.test(file.name)) return file;
   if (!everyPicture && file.sizeMb * 1024 * 1024 < WORTH_SLIMMING) return file;
   try {
-    const slim = slimDocxBytes(base64ToBytes(await readBase64(file.uri)), everyPicture);
+    const slim = slimDocxBytes(await readWordBytes(file.uri), everyPicture);
     if (!slim) return file;
     // Loaded when needed, as the picker is: the native module is not touched by screens that only read pictures
     const ReactNativeBlobUtil = require('react-native-blob-util').default;
     const path = `${ReactNativeBlobUtil.fs.dirs.CacheDir}/slim-${Date.now()}-${file.name.replace(/[^\w.-]/g, '_')}`;
     await ReactNativeBlobUtil.fs.writeFile(path, bytesToBase64(slim), 'base64');
     return { ...file, uri: `file://${path}`, sizeMb: slim.length / (1024 * 1024) };
-  } catch {
+  } catch (e: any) {
+    // Only the error is logged, never the file's contents
+    console.warn('slimWordFile failed', e?.message ?? e);
     return file;
   }
 };

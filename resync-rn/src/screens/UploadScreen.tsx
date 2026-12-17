@@ -85,7 +85,11 @@ const pickWordFile = async (kind: 'manuscript' | 'template' = 'manuscript'): Pro
     if (kind === 'template' && sizeMb > MAX_MB) return 'too-big';
     if (!file.uri) return null;
     if (kind === 'manuscript' && /\.\w+$/.test(file.name || '') && !/\.docx?$/i.test(file.name || '')) return 'unsupported';
-    return { name: file.name || 'manuscript.docx', sizeMb, uri: file.uri, type: file.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
+    const name = file.name || 'manuscript.docx';
+    // A local copy in the app cache, read in chunks (see readWordBytes); a content:// file stays as picked if the copy fails
+    const copy = await picker.keepLocalCopy({ files: [{ uri: file.uri, fileName: name }], destination: 'cachesDirectory' });
+    const local = copy[0].status === 'success' ? copy[0].localUri : file.uri;
+    return { name, sizeMb, uri: local.startsWith('file://') || local.startsWith('content://') ? local : `file://${local}`, type: file.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
   } catch (e: any) {
     if (e?.code === 'DOCUMENT_PICKER_CANCELED' || e?.code === 'OPERATION_CANCELED') return null;
     return null;
@@ -532,12 +536,18 @@ export const UploadScreen: React.FC = () => {
       if (slim.sizeMb > MAX_MB) {
         setFile(null);
         setFileReading(false);
-        setProblem({ title: 'File too large', message: 'This file is larger than 25 MB even without its pictures. Please upload a smaller Word document.' });
+        // slimWordFile returns the picked file itself when it could not shrink it
+        setProblem({
+          title: 'File too large',
+          message: slim === res
+            ? 'This file is larger than 25 MB and could not be shrunk. Please upload a smaller Word document.'
+            : 'This file is larger than 25 MB even without its pictures. Please upload a smaller Word document.',
+        });
         return;
       }
       setFile(slim);
-      // The preview is read from the original, as on the website
-      const parsed = await readWordFile(res);
+      // The preview is read from the slimmed file: same text and layout, without the pictures
+      const parsed = await readWordFile(slim);
       if (read !== fileRead.current) return;
       if (!parsed && /\.docx$/i.test(res.name)) {
         setFile(null);
@@ -623,6 +633,8 @@ export const UploadScreen: React.FC = () => {
   const linkDirty = !!linkDraft.trim() && linkDraft.trim() !== gdocsUrl.trim();
 
   const continueToConfirm = () => {
+    // The file is only the picked original until it is shrunk and its preview is read
+    if (fileReading) return;
     if (source === 'file' && !file) {
       setProblem({ title: 'Choose a file first', message: 'Please select a manuscript file to upload.', actionLabel: 'Choose a file', onAction: () => { setProblem(null); void chooseFile(); } });
       return;
@@ -1285,7 +1297,7 @@ export const UploadScreen: React.FC = () => {
           </>
         )}
         {phase === 'upload' && (
-          <PrimaryButton label="Continue" onPress={continueToConfirm} />
+          <PrimaryButton label={fileReading ? 'Preparing your document…' : 'Continue'} onPress={continueToConfirm} disabled={fileReading} />
         )}
         {phase === 'confirm' && (
           <>

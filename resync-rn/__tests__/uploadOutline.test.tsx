@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { UploadScreen } from '../src/screens/UploadScreen';
 import { getManuscriptOutline } from '../src/services/api';
 import { readTemplateFile } from '../src/services/templateRead';
+import { readWordFile } from '../src/services/wordDoc';
 
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn(), push: jest.fn() }),
@@ -14,6 +15,7 @@ jest.mock('react-native-linear-gradient', () => 'Gradient');
 jest.mock('@react-native-documents/picker', () => ({
   types: { doc: 'doc', docx: 'docx' },
   pick: jest.fn(async () => [{ uri: 'file://paper', name: 'paper.docx', type: 'application/docx', size: 100 }]),
+  keepLocalCopy: jest.fn(async ({ files }: { files: { uri: string; fileName: string }[] }) => [{ status: 'success', sourceUri: files[0].uri, localUri: `file:///cache/${files[0].fileName}` }]),
 }));
 jest.mock('../src/services/api', () => ({ getManuscriptOutline: jest.fn() }));
 jest.mock('../src/services/templateRead', () => ({ ...(jest.requireActual('../src/services/templateRead') as object), readTemplateFile: jest.fn() }));
@@ -44,6 +46,20 @@ const enterConfirm = async (template = false) => {
 beforeEach(() => {
   jest.clearAllMocks();
   readTemplate.mockResolvedValue({ chapters: [{ id: 'c1', title: 'Methods', sections: ['Methods'] }], lines: ['Methods'] });
+});
+
+describe('continue while the file is read', () => {
+  it('disables Continue until the picked file is shrunk and its preview is read', async () => {
+    let finish!: () => void;
+    jest.mocked(readWordFile).mockReturnValueOnce(new Promise((resolve) => { finish = () => resolve({ blocks: [], sections: [], words: 0 }); }));
+    await act(async () => { screen = create(<UploadScreen />); });
+    await act(async () => { button('Continue to upload').props.onPress(); });
+    await act(async () => { void drop().props.onPress(); });
+    const busy = screen.root.findAll((node) => node.props.label === 'Preparing your document…' && typeof node.props.onPress === 'function')[0];
+    expect(busy.props.disabled).toBe(true);
+    await act(async () => { finish(); });
+    expect(button('Continue').props.disabled).toBe(false);
+  });
 });
 
 describe('outline on confirm', () => {

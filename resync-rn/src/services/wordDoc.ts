@@ -166,11 +166,39 @@ export const readBase64 = async (uri: string): Promise<string> => {
   });
 };
 
+// A 40 MB file as one base64 string is too much for a phone, so a local file is read in chunks of 768 KB. That is a
+// multiple of 3 bytes, so each chunk encodes on its own with no padding in the middle.
+const CHUNK_BYTES = 3 * 256 * 1024;
+
+/** A local file as bytes, read in chunks into one buffer of its size. */
+export const readFileBytes = async (uri: string): Promise<Uint8Array> => {
+  const ReactNativeBlobUtil = require('react-native-blob-util').default;
+  const path = uri.replace(/^file:\/\//, '');
+  const { size } = await ReactNativeBlobUtil.fs.stat(path);
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  const stream = await ReactNativeBlobUtil.fs.readStream(path, 'base64', CHUNK_BYTES);
+  await new Promise<void>((resolve, reject) => {
+    stream.onData((chunk: string) => {
+      const part = base64ToBytes(chunk);
+      bytes.set(part, at);
+      at += part.length;
+    });
+    stream.onError(reject);
+    stream.onEnd(resolve);
+  });
+  return bytes.subarray(0, at);
+};
+
+/** The bytes of a picked Word file. A local copy is read in chunks; a content:// uri (no local copy) is read whole. */
+export const readWordBytes = (uri: string): Promise<Uint8Array> =>
+  uri.startsWith('content://') ? readBase64(uri).then(base64ToBytes) : readFileBytes(uri);
+
 /** Reads a picked Word file for the preview. Null when it can't be read here, such as an old .doc. */
 export const readWordFile = async (file: { name: string; uri: string }): Promise<GoogleDoc | null> => {
   if (!/\.docx$/i.test(file.name)) return null;
   try {
-    const doc = parseDocx(base64ToBytes(await readBase64(file.uri)));
+    const doc = parseDocx(await readWordBytes(file.uri));
     return doc.blocks.length ? doc : null;
   } catch {
     return null;
