@@ -620,6 +620,8 @@ export interface FixCard {
   total?: number;
   /** What the pair cost, in words ("−2 points in Operational Alignment"). Empty when it cost nothing. */
   cost?: string;
+  /** The points the pair cost, in whole points: what fixing it gives back ("+5 pts when fixed"). */
+  points?: number;
 }
 
 const MISMATCH = { Critical: 'serious mismatch', Moderate: 'mismatch to review', Minor: 'small mismatch' } as const;
@@ -739,7 +741,9 @@ const buildFix = (result?: BackendScanResult) => {
   const name = (value: string) => sectionDisplayName(value, sections);
   const shown = visibleRecommendations(result);
   const breakdown = result?.dimension_breakdown ?? result?.score_breakdown?.dimension_breakdown ?? undefined;
-  const cost = (pair: ManuscriptFlowPair) => costText(pairCosts(pair, result?.manuscript_flow ?? [], breakdown)) || undefined;
+  const costs = (pair: ManuscriptFlowPair) => pairCosts(pair, result?.manuscript_flow ?? [], breakdown);
+  const cost = (pair: ManuscriptFlowPair) => costText(costs(pair)) || undefined;
+  const pointsOf = (pair: ManuscriptFlowPair) => costs(pair).reduce((sum, c) => sum + c.points, 0);
   const locked = result?.access?.unlocked === false;
   const pairs = (result?.manuscript_flow ?? []).filter((pair) => usablePair(pair, sections) && pair.scores?.overall_coherence != null);
   const shownOrders = new Set(shown.map((rec) => rec.pair_order));
@@ -770,6 +774,7 @@ const buildFix = (result?: BackendScanResult) => {
           foundBy: suggestion ? undefined : foundByText(items.map((item) => item.foundBy).find(Boolean)),
           items,
           cost: cost(pair),
+          points: pointsOf(pair),
         },
       });
     }
@@ -778,7 +783,7 @@ const buildFix = (result?: BackendScanResult) => {
       links.push({
         at: manuscriptPosition(pair, [], sections),
         card: { pairOrder: pair.order, level: 'Suggestion', tag: linkTag(pair), title: cardHeading(a, b, true), why: missingLinkWhy(a, b), items: [],
-          missingLink: { a, b, sectionA: pair.section_a, sectionB: pair.section_b }, cost: cost(pair) },
+          missingLink: { a, b, sectionA: pair.section_a, sectionB: pair.section_b }, cost: cost(pair), points: pointsOf(pair) },
       });
     }
   }

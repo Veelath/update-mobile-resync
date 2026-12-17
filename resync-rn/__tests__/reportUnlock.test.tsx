@@ -12,7 +12,7 @@ jest.mock('@react-navigation/native', () => ({
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('react-native-linear-gradient', () => 'Gradient');
-jest.mock('react-native-svg', () => ({ __esModule: true, default: 'Svg', Circle: 'Circle' }));
+jest.mock('react-native-svg', () => ({ __esModule: true, default: 'Svg', Circle: 'Circle', Path: 'Path', Polygon: 'Polygon', G: 'G', Rect: 'Rect', Ellipse: 'Ellipse' }));
 jest.mock('../src/services/api', () => ({}));
 jest.mock('../src/services/session', () => ({ getSession: jest.fn(async () => ({ userName: 'Test Student' })) }));
 jest.mock('../src/services/credits', () => ({ useCreditBalance: jest.fn() }));
