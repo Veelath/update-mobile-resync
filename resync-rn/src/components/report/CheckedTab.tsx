@@ -8,6 +8,7 @@ import { hasNoScore, pairVerdict, passageWhere, type Tone } from '../../data/tra
 import { fonts } from '../../theme/colors';
 import { brand } from '../../theme/brand';
 import { groupTitle, roleGroupOf, sectionDisplayName } from '../../data/report';
+import { CoverageList } from './CoverageList';
 import type { BackendScanResult, ComparedPassage, ManuscriptFlowPair, ObjectiveAim, ObjectiveTrace } from '../../data/scans';
 
 type Sections = NonNullable<BackendScanResult['manuscript_sections']>;
@@ -397,6 +398,9 @@ export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: P
           </View>
         </CheckedList>
       ) : null}
+
+      {/* The website's "See every section" under the pairings; only reports with a ledger carry the data for it. */}
+      <CoverageList result={result} ledger={result.scoring?.ledger} />
     </View>
   );
 };
