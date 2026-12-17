@@ -45,6 +45,8 @@ import {
   overallScore,
   reportCounts,
   reviewNotice,
+  FIRST_SCAN_FREE_ENABLED,
+  pairingsUnevaluated,
   reviewUnfinished,
   unlockPricing,
   RECOMMENDATIONS,
@@ -142,6 +144,11 @@ const liveCitations = (scan: ScanItem | null): Citation[] => (scan?.result?.cita
 const liveManuscriptBlocks = (scan: ScanItem | null): ManuscriptBlock[] => (scan?.result?.manuscript_sections || [])
   .flatMap((section) => [{ kind: 'heading' as const, text: section.name }, ...sectionTextWithoutTables(section).split(/\n+/).filter(Boolean).map((text) => ({ kind: 'text' as const, text, section: section.name }))]);
 
+// Auto-unlock is tried once per report and the buy-credits sheet opens once per report, for the whole app session: reopening a
+// report or returning from checkout never fires them again. A failed unlock stays a manual retry.
+const autoUnlockTried = new Set<string>();
+const buySheetOpened = new Set<string>();
+
 export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
   const scanId = route.params?.scanId;
@@ -232,8 +239,11 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   const manuscriptBlocks = isLiveScan ? liveManuscriptBlocks(scan) : MANUSCRIPT_BLOCKS;
   const openBlocks = locked && !isLiveScan ? manuscriptBlocks.slice(0, FREE_MANUSCRIPT_BLOCKS) : manuscriptBlocks;
 
+  // Provisional scans (AI review or pairings unfinished) and No score reports never unlock or charge, old saved ones too
+  const unfinishedScan = reviewUnfinished(scan?.result) || pairingsUnevaluated(scan?.result);
+  const firstFree = FIRST_SCAN_FREE_ENABLED && scan?.result?.access?.first_free === true;
   const unlock = async () => {
-    if (!scan || unlocking.current || emptyReport || reviewUnfinished(scan.result)) return;
+    if (!scan || unlocking.current || emptyReport || noScore || unfinishedScan) return;
     unlocking.current = true;
     try {
       const { scan: updated, charged } = await unlockScan(scan.id);
@@ -248,11 +258,26 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const pricing = unlockPricing(scan?.result?.access?.unlock_cost, credits);
-  const unlockAction = locked && reviewUnfinished(scan?.result)
+  const unlockAction = locked && unfinishedScan
     ? { label: 'Review incomplete - scan again', onPress: () => navigation.popTo('Main', { screen: 'Upload' }) }
-    : pricing.buyCredits
+    : pricing.buyCredits && !firstFree
     ? { label: 'Buy credits', onPress: () => setBuying(true) }
-    : { label: pricing.label, onPress: unlock };
+    : { label: firstFree ? 'Open your free report' : pricing.label, onPress: unlock };
+  // Unlock like the website: enough credits opens the report at once; too few opens the buy-credits sheet, once per report
+  const autoId = scan?.id;
+  const unlockCost = scan?.result?.access?.unlock_cost ?? 1;
+  const autoUnlockable = isLiveScan && locked && !emptyReport && !noScore && !unfinishedScan && !!autoId;
+  useEffect(() => {
+    if (!autoUnlockable || !autoId || (credits === null && !firstFree)) return;
+    if (firstFree || (credits ?? 0) >= unlockCost) {
+      if (autoUnlockTried.has(autoId)) return;
+      autoUnlockTried.add(autoId);
+      void unlock();
+    } else if (!buySheetOpened.has(autoId)) {
+      buySheetOpened.add(autoId);
+      setBuying(true);
+    }
+  }, [autoUnlockable, autoId, credits, unlockCost, firstFree]); // eslint-disable-line react-hooks/exhaustive-deps
   // The unlock bar's title: the sample only knows its recommendations
   const unlockSummary = lockedSummary(isLiveScan ? lockedCounts ?? {} : { recommendations: lockedCount });
 
@@ -450,13 +475,19 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
         </ScrollView>
       )}
 
+      {loaded && view === 'report' && locked && noScore && !unfinishedScan && (
+        <View style={[styles.emptyNote, { paddingBottom: 16 + insets.bottom }]}>
+          <Text style={styles.citeIntro}>{scan?.result?.scoring?.limitations?.find((line) => line.startsWith('No score:')) ?? 'No score: no part of this paper could be compared and scored, so there is nothing to unlock or pay for.'}</Text>
+        </View>
+      )}
+
       {loaded && view === 'report' && locked && emptyReport && (
         <View style={[styles.emptyNote, { paddingBottom: 16 + insets.bottom }]}>
           <Text style={styles.citeIntro}>{EMPTY_REPORT_TEXT}</Text>
         </View>
       )}
 
-      {loaded && view === 'report' && locked && !emptyReport && (
+      {loaded && view === 'report' && locked && !emptyReport && (!noScore || unfinishedScan) && (
         <LinearGradient colors={['#F1F0FF', '#E8E7FF']} style={[styles.unlockBar, { paddingBottom: 20 + insets.bottom }]}>
           {unlockSummary ? <Text style={styles.unlockTitle}>{unlockSummary}</Text> : null}
           <PressableScale onPress={unlockAction.onPress} style={styles.unlockBtn}>

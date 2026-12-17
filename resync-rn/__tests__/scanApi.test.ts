@@ -202,6 +202,24 @@ describe('scan polling', () => {
     await expect(startScanApi({ document_url: 'https://docs.google.com/document/d/example' }, { intervalMs: 0 })).rejects.toThrow(PROVISIONAL_SCAN_MESSAGE);
   });
 
+  it('fails a completed scan whose listed pairings could not be evaluated, with the server note', async () => {
+    const unevaluated = {
+      ...result,
+      ai_synthesis: { review_status: { status: 'complete', unreviewed: 0 } },
+      scoring: { no_score: true, coverage: { state: 'incomplete', not_evaluated: 1, notes: ['1 listed pairing could not be evaluated, so no score is shown.'] } },
+    };
+    jest.spyOn(apiClient, 'request').mockResolvedValue({ data: { status: 'completed', analysis_run_id: 'scan-1', result: unevaluated } } as any);
+
+    await expect(pollScan('scan-1', { intervalMs: 0 })).rejects.toThrow('1 listed pairing could not be evaluated, so no score is shown. Please scan again in a little while.');
+  });
+
+  it('does not fail a paper with nothing to compare: it stays No score and is not sent to scan again', async () => {
+    const nothing = { ...result, scoring: { no_score: true, coverage: { state: 'none', not_evaluated: 0, notes: [] } } };
+    jest.spyOn(apiClient, 'request').mockResolvedValue({ data: { status: 'completed', analysis_run_id: 'scan-1', result: nothing } } as any);
+
+    await expect(pollScan('scan-1', { intervalMs: 0 })).resolves.toEqual(nothing);
+  });
+
   it('still opens a result saved before review status existed', async () => {
     jest.spyOn(apiClient, 'request').mockResolvedValue({ data: { status: 'completed', analysis_run_id: 'scan-1', result } } as any);
     await expect(pollScan('scan-1', { intervalMs: 0 })).resolves.toEqual(result);

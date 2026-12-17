@@ -481,6 +481,19 @@ export const reviewUnfinished = (result?: BackendScanResult) => {
   return !!review && (review.status === 'partial' || review.status === 'daily_limit' || reviewNotice(result).unreviewed > 0);
 };
 
+/** Listed pairings the server could not evaluate, so it shows no score. A paper with nothing to compare has none of these. */
+export const pairingsUnevaluated = (result?: BackendScanResult) => (result?.scoring?.coverage?.not_evaluated ?? 0) > 0;
+
+/** The server's own note on those pairings, as it is, then the retry sentence. */
+export const unevaluatedPairingsMessage = (result?: BackendScanResult) => {
+  const note = result?.scoring?.coverage?.notes?.find((line) => line.includes('could not be evaluated'))
+    ?? 'Some listed pairings could not be evaluated, so this scan has no score.';
+  return `${note} Please scan again in a little while.`;
+};
+
+/** Mirrors the website's lib/featureFlags FIRST_SCAN_FREE_ENABLED (off there too). */
+export const FIRST_SCAN_FREE_ENABLED = false;
+
 export const EMPTY_REPORT_TEXT = 'This report has no recommendations to unlock, so there is nothing to pay for. Your score and the breakdown on this page are the full result.';
 
 /** A locked report with nothing to unlock: no recommendation is shown, and no recommendation, section or citation is held back. Same rule as the website's emptyReport. */

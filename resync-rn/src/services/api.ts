@@ -1,6 +1,6 @@
 import axios, { AxiosRequestConfig } from 'axios';
 import type { BackendScanResult } from '../data/scans';
-import { reviewUnfinished } from '../data/report';
+import { pairingsUnevaluated, reviewUnfinished, unevaluatedPairingsMessage } from '../data/report';
 import type { Session } from '@supabase/supabase-js';
 import { sha256 } from '@noble/hashes/sha256';
 import { Linking } from 'react-native';
@@ -301,6 +301,8 @@ export async function pollScan(
       if (response.data.status === 'completed' && response.data.result) {
         // A score the AI review did not finish is provisional: fail the scan so the person returns to the confirm step to retry
         if (reviewUnfinished(response.data.result)) throw new ApiError(undefined, PROVISIONAL_SCAN_MESSAGE);
+        // Listed pairings were not evaluated: the server shows no score, so the scan fails like an unfinished review. A paper with nothing to compare is not this.
+        if (pairingsUnevaluated(response.data.result)) throw new ApiError(undefined, unevaluatedPairingsMessage(response.data.result));
         return response.data.result;
       }
       if (response.data.status === 'failed') {

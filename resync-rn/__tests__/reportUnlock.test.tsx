@@ -4,7 +4,7 @@ import { Animated } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { ReportScreen } from '../src/screens/ReportScreen';
 import { BuyCreditsSheet } from '../src/components/credits/BuyCreditsSheet';
-import { getAllScans } from '../src/services/scanRepository';
+import { getAllScans, unlockScan } from '../src/services/scanRepository';
 import { useCreditBalance } from '../src/services/credits';
 import moderateLocked from './fixtures/scoring/moderate.locked.json';
 
@@ -60,11 +60,11 @@ const textShown = (renderer: ReactTestRenderer, text: string) => renderer.root.f
 
 // Screens are closed after each test, so the score card's animation stops with them.
 const mounted: ReactTestRenderer[] = [];
-const renderReport = async () => {
+const renderReport = async (scanId = 'scan-1') => {
   const navigation = { navigate: jest.fn(), popTo: jest.fn(), dispatch: jest.fn(), addListener: jest.fn(() => () => {}) };
   let renderer!: ReactTestRenderer;
   await act(async () => {
-    renderer = create(<ReportScreen navigation={navigation as never} route={{ params: { scanId: 'scan-1' } } as never} />);
+    renderer = create(<ReportScreen navigation={navigation as never} route={{ params: { scanId } } as never} />);
   });
   mounted.push(renderer);
   return { renderer, navigation };
@@ -82,9 +82,10 @@ describe('ReportScreen unlock with too few credits', () => {
     jest.mocked(useCreditBalance).mockReturnValue([0, jest.fn()] as never);
   });
 
-  it('opens the buy-credits sheet on top of the report instead of leaving for the Credits tab', async () => {
+  it('opens the buy-credits sheet on top of the report by itself once, and Buy credits opens it again', async () => {
     const { renderer, navigation } = await renderReport();
-    expect(buySheetProps().visible).toBe(false);
+    expect(buySheetProps().visible).toBe(true);
+    act(() => buySheetProps().onClose());
 
     press(renderer, 'Buy credits');
 
@@ -106,6 +107,71 @@ describe('ReportScreen unlock with too few credits', () => {
     expect(buySheetProps().visible).toBe(false);
     expect(navigation.navigate).not.toHaveBeenCalled();
     expect(textShown(renderer, 'The full report adds 8 sections of your paper')).toBe(true);
+  });
+});
+
+describe('ReportScreen automatic unlock', () => {
+  /** A locked live report with this id and these result fields changed. */
+  const lockedScan = (id: string, patch: Record<string, unknown> = {}) => ({ ...(scan as object), id, result: { ...(moderateLocked as object), ...patch } });
+  const setScans = (...scans: object[]) => jest.mocked(getAllScans).mockResolvedValue(scans as never);
+  const unlockedAfter = (id: string) => ({ scan: { ...lockedScan(id), unlocked: true }, charged: true, creditsRemaining: 2 }) as never;
+
+  afterEach(() => {
+    mounted.splice(0).forEach((renderer) => act(() => renderer.unmount()));
+  });
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(Animated, 'loop').mockReturnValue({ start: () => {}, stop: () => {}, reset: () => {} } as never);
+    jest.mocked(useCreditBalance).mockReturnValue([3, jest.fn()] as never);
+  });
+
+  it('unlocks at once when the balance covers the price, and never again for the same report', async () => {
+    setScans(lockedScan('auto-1'));
+    jest.mocked(unlockScan).mockResolvedValue(unlockedAfter('auto-1'));
+
+    await renderReport('auto-1');
+    expect(unlockScan).toHaveBeenCalledTimes(1);
+    expect(unlockScan).toHaveBeenCalledWith('auto-1');
+    expect(buySheetProps().visible).toBe(false);
+
+    // Reopening the report, or returning to it, does not charge it again
+    await renderReport('auto-1');
+    expect(unlockScan).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a No score report', 'noscore-1', { scoring: { no_score: true } }],
+    ['a report with pairings that could not be evaluated', 'unevaluated-1', { scoring: { coverage: { state: 'incomplete', not_evaluated: 1, notes: [] } } }],
+    ['a report with nothing to compare', 'nothing-1', { scoring: { no_score: true, coverage: { state: 'none', not_evaluated: 0, notes: [] } } }],
+    ['an unfinished AI review', 'unfinished-1', { ai_synthesis: { review_status: { status: 'partial', unreviewed: 2 } } }],
+  ])('never unlocks or charges %s', async (_label, id, patch) => {
+    setScans(lockedScan(id, patch));
+
+    await renderReport(id);
+    expect(unlockScan).not.toHaveBeenCalled();
+    expect(buySheetProps().visible).toBe(false);
+  });
+
+  it('opens the buy-credits sheet once when the balance is 0, and not again after reopening', async () => {
+    jest.mocked(useCreditBalance).mockReturnValue([0, jest.fn()] as never);
+    setScans(lockedScan('buy-1'));
+
+    await renderReport('buy-1');
+    expect(buySheetProps().visible).toBe(true);
+    act(() => buySheetProps().onClose());
+
+    await renderReport('buy-1');
+    expect(buySheetProps().visible).toBe(false);
+    expect(unlockScan).not.toHaveBeenCalled();
+  });
+
+  it('does not retry a failed unlock by itself, and leaves the button for a manual retry', async () => {
+    setScans(lockedScan('fail-1'));
+    jest.mocked(unlockScan).mockRejectedValue(new Error('Request failed'));
+
+    await renderReport('fail-1');
+    await renderReport('fail-1');
+    expect(unlockScan).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -113,6 +113,8 @@ export interface ScoringInfo {
   ledger?: LedgerRow[];
   /** Nothing could be scored: show "No score", never the 0 in overall_coherence_score. */
   no_score?: boolean;
+  /** The Overall Score's coverage (backend services/overall_score.coverage): listed pairings the server could not evaluate, and its notes. */
+  coverage?: { state?: string; not_evaluated?: number; notes?: string[] };
   severity_rulebook?: Record<string, string>;
   check_rules?: Record<string, string>;
   check_statuses?: Record<string, string>;
