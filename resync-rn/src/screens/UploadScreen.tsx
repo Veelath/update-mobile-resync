@@ -30,6 +30,7 @@ import { useCreditBalance } from '../services/credits';
 import { clearPendingScan, executeScan, getPendingScan, resumeScan, saveNewScan, scanFromBackend } from '../services/scanRepository';
 import { MANUSCRIPT_BLOCKS, ManuscriptBlock, PAPER_SECTIONS, TITLE_PAGE } from '../data/report';
 import { ApiError, ScanProgress, downloadGoogleDocx, getManuscriptOutline } from '../services/api';
+import { slimWordFile } from '../services/slimDocx';
 import { GoogleDoc, GoogleDocResult, fetchGoogleDoc } from '../services/googleDocs';
 import { clearActiveScan, startActiveScan, updateActiveScan } from '../services/activeScan';
 import { trackScan } from '../services/notifications';
@@ -52,6 +53,7 @@ type GdocsStatus = 'idle' | 'checking' | GoogleDocResult['status'];
 type Problem = { title: string; message: string; actionLabel?: string; onAction?: () => void };
 
 const MAX_MB = 25;
+const SLIM_TEMPLATE_BYTES = 1024 * 1024;
 // The website's wording when a Google Doc cannot be opened
 const GOOGLE_READ_ERROR = "We could not open this Google document. Check the link and that sharing is set to 'Anyone with the link can view', then try again.";
 const isGoogleDocsLink = (url: string) => /^https?:\/\/docs\.google\.com\/document\/d\/[\w-]{10,}(?:[/?#]|$)/i.test(url);
@@ -75,7 +77,8 @@ const pickWordFile = async (kind: 'manuscript' | 'template' = 'manuscript'): Pro
     const file = res?.[0];
     if (!file) return null;
     const sizeMb = (file.size || 0) / (1024 * 1024);
-    if (sizeMb > MAX_MB) return 'too-big';
+    // A manuscript is judged after its pictures are removed (see chooseFile); a template is read in full
+    if (kind === 'template' && sizeMb > MAX_MB) return 'too-big';
     if (!file.uri) return null;
     if (kind === 'manuscript' && /\.\w+$/.test(file.name || '') && !/\.docx?$/i.test(file.name || '')) return 'unsupported';
     return { name: file.name || 'manuscript.docx', sizeMb, uri: file.uri, type: file.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
@@ -347,7 +350,9 @@ export const UploadScreen: React.FC = () => {
     const res = await pickWordFile('template');
     if (res === 'too-big') { rejectTemplate(`This file is larger than ${MAX_MB} MB. Please upload a smaller Word document.`); return; }
     if (!res || res === 'unsupported') return;
-    applyTemplate(await readTemplateFile(res), res.name);
+    // Only the writing of a template is read, so every picture goes from a larger Word file
+    const slim = res.sizeMb * 1024 * 1024 > SLIM_TEMPLATE_BYTES ? await slimWordFile(res, true) : res;
+    applyTemplate(await readTemplateFile(slim), res.name);
   };
 
   // A template shared as a Google Doc is downloaded as a Word file and then read like an uploaded one.
@@ -479,6 +484,17 @@ export const UploadScreen: React.FC = () => {
       setFileDoc(null);
       setFileReading(true);
       const read = ++fileRead.current;
+      // Pictures are removed first (the server does not read them), so the 25 MB limit applies to the shrunk file
+      const slim = await slimWordFile(res);
+      if (read !== fileRead.current) return;
+      if (slim.sizeMb > MAX_MB) {
+        setFile(null);
+        setFileReading(false);
+        setProblem({ title: 'File too large', message: 'This file is larger than 25 MB even without its pictures. Please upload a smaller Word document.' });
+        return;
+      }
+      setFile(slim);
+      // The preview is read from the original, as on the website
       const parsed = await readWordFile(res);
       if (read !== fileRead.current) return;
       if (!parsed && /\.docx$/i.test(res.name)) {
