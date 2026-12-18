@@ -5,7 +5,7 @@ import { pairCosts } from './traceability';
 import { sectionDisplayName } from './report';
 import { deductionsOf, ledgerOf } from './ledger';
 
-export interface PairingProblem { order: number; a: string; b: string; points: number; }
+export interface PairingProblem { order: number; a: string; b: string; points: number; within?: string; }
 
 export interface PairingSummary {
   /** Pairs with an overall score: the ones that were checked. */
@@ -13,7 +13,7 @@ export interface PairingSummary {
   /** Pairs that do not match, in the paper's order, with the whole points each one cost. */
   problems: PairingProblem[];
   /** Pairs that were checked and line up. */
-  aligned: { order: number; a: string; b: string }[];
+  aligned: { order: number; a: string; b: string; within?: string }[];
   /** Pairs in the scan that got no score (could not be checked). */
   unchecked: number;
   /** True when the paper has sections but none is an abstract, so its pairs were not checked. */
@@ -31,7 +31,7 @@ export function pairingSummary(result: BackendScanResult): PairingSummary {
   if (ledger) {
     // One Overall Score: every number is the ledger's (a problem costs its row's points, never a per-area share)
     const listed = ledger.filter((row) => row.order !== null);
-    const label = (row: LedgerRow) => ({ order: row.order!, a: name(row.section_a), b: name(row.section_b) });
+    const label = (row: LedgerRow) => ({ order: row.order!, a: name(row.section_a), b: name(row.section_b), within: row.within ? name(row.within) : undefined });
     return {
       // Every pair the AI answered for, as the two lists below show them (the ones no published source asks about included)
       checked: listed.filter((row) => row.result === 'aligned' || row.result === 'problem' || row.result === 'duplicate' || (row.result === 'outside_lists' && row.reviewed !== false)).length,

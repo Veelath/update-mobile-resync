@@ -9,6 +9,7 @@ import { CATEGORY_ORDER, LINK_COST, MAX_CHARGED_LINKS, PAIR_TYPE_LABELS, PROBLEM
 import { RESULT_LABEL, coverageLine, deductionsOf, inScore, ledgerOf, scoreNotes } from '../data/ledger';
 import type { LedgerRow } from '../data/scans';
 import { clearPairs, plainText, GROUP_NAMES } from './reportPdfShared';
+import { pairLabel } from '../lib/pairLabel';
 import type { DimensionBreakdown, V7ScanResponse } from './reportPdfShared';
 
 export const RESYNC_SITE = 'https://resync-web-m.onrender.com';
@@ -223,7 +224,7 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
     const lostRows = deductionsOf(ledger);
     if (lostRows.length) {
       text('Points taken off', { size: 10.5, bold: true, gap: 2 });
-      lostRows.forEach(row => text(`-${row.points}  ${row.severity}: ${row.section_a} <-> ${row.section_b}${row.charged ? ` (labelled ${row.charged})` : ''}`, { size: 9.5, gap: 1 }));
+      lostRows.forEach(row => text(`-${row.points}  ${row.severity}: ${pairLabel(row)}${row.charged ? ` (labelled ${row.charged})` : ''}`, { size: 9.5, gap: 1 }));
     } else text('No problem was found in the evaluated pairings, so no points were taken off.', { size: 9.5, gap: 2 });
     y += 4;
   }

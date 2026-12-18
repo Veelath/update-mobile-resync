@@ -4,6 +4,9 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { pairingSummary } from '../../data/reportPairings';
+import { pairLabel, problemNote } from '../../lib/pairLabel';
+
+const asRow = (p: { a: string; b: string; within?: string }) => ({ section_a: p.a, section_b: p.b, within: p.within });
 import { hasNoScore, pairVerdict, passageWhere, type Tone } from '../../data/traceability';
 import { inScore, ledgerOf } from '../../data/ledger';
 import { fonts } from '../../theme/colors';
@@ -295,8 +298,8 @@ const PairingsSummary: React.FC<{ result: BackendScanResult }> = ({ result }) =>
               <View key={p.order} style={styles.problemRow}>
                 <Text style={styles.problemPoints}>{p.points > 0 ? `−${p.points}` : 'under 1'}</Text>
                 <View style={styles.problemText}>
-                  <Text style={styles.pairName}>{`${p.a} ↔ ${p.b}`}</Text>
-                  <Text style={styles.note}>These should agree, but don’t.</Text>
+                  <Text style={styles.pairName}>{pairLabel(asRow(p))}</Text>
+                  <Text style={styles.note}>{problemNote(p)}</Text>
                 </View>
               </View>
             ))}
@@ -309,7 +312,7 @@ const PairingsSummary: React.FC<{ result: BackendScanResult }> = ({ result }) =>
           <View style={styles.summaryPad}>
             <Text style={[styles.sumLabel, { color: brand.success }]}>{`LINE UP NICELY · ${summary.aligned.length}`}</Text>
             {shownAligned.map((p) => (
-              <Text key={p.order} style={styles.okLine}>{`✓ ${p.a} ↔ ${p.b}`}</Text>
+              <Text key={p.order} style={styles.okLine}>{`✓ ${pairLabel(asRow(p))}`}</Text>
             ))}
             {summary.aligned.length > 4 ? (
               <Pressable accessibilityRole="button" onPress={() => setAllAligned((v) => !v)} hitSlop={6}>

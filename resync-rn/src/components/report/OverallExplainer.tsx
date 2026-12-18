@@ -5,6 +5,7 @@ import { CATEGORY_ORDER, hasNoScore, scoringVersionNote, wholePercent } from '..
 import { sectionDisplayName } from '../../data/report';
 import { coverageLine, deductionsOf, ledgerOf, pointsLostOf, scoreNotes } from '../../data/ledger';
 import { fonts } from '../../theme/colors';
+import { pairLabel } from '../../lib/pairLabel';
 
 type Props = {
   result: BackendScanResult;
@@ -131,7 +132,7 @@ const LedgerExplainer: React.FC<{ result: BackendScanResult; ledger: LedgerRow[]
                 {problems.length ? problems.map((row) => (
                   <View key={`${row.order}-${row.section_a}-${row.section_b}`} style={styles.row}>
                     <View style={styles.rowText}>
-                      <Text style={styles.rowLabel}>{`${sectionDisplayName(row.section_a, result.manuscript_sections)} ↔ ${sectionDisplayName(row.section_b, result.manuscript_sections)}`}</Text>
+                      <Text style={styles.rowLabel}>{pairLabel(row, (name) => sectionDisplayName(name, result.manuscript_sections))}</Text>
                       <Text style={styles.rowSub}>{row.severity ?? ''}</Text>
                     </View>
                     <Text style={styles.rowLost}>{`−${row.points}`}</Text>

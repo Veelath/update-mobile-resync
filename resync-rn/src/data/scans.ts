@@ -108,6 +108,8 @@ export interface LedgerRow {
   why?: string;
   evidence?: { section: string; quote: string }[];
   result: LedgerResult; severity: 'Critical' | 'Moderate' | 'Minor' | null; points: number;
+  /** Both quoted sentences of a problem are inside this one section (the pairing is named after it). */
+  within?: string;
 }
 
 export interface ScoringInfo {
