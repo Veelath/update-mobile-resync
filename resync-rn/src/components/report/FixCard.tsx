@@ -18,6 +18,11 @@ export const FixCard: React.FC<{
 }> = ({ card, onShowWhere, onShowPlacement }) => {
   const adds = card.items.filter((item) => item.kind === 'add');
   const link = card.missingLink;
+  // As the website's list: "Show me where", numbered when two sentences of the card are in the same section.
+  const whereLabel = (item: FixItem) => {
+    const same = card.items.filter((other) => other.section === item.section);
+    return same.length > 1 ? `Show me where (${same.indexOf(item) + 1})` : 'Show me where';
+  };
   return (
     <View style={styles.card}>
       <Text style={[styles.tag, { color: TAG_INK[card.level] }]}>
@@ -90,9 +95,11 @@ export const FixCard: React.FC<{
                 </View>
               </>
             )}
-            <Pressable onPress={() => onShowWhere(item)} accessibilityRole="button" accessibilityLabel="Show me where" style={styles.showBtn}>
-              <Text style={styles.showText}>Show me where</Text>
-            </Pressable>
+            {item.quote || item.kind === 'add' ? (
+              <Pressable onPress={() => onShowWhere(item)} accessibilityRole="button" accessibilityLabel={whereLabel(item)} style={styles.showBtn}>
+                <Text style={styles.showText}>{whereLabel(item)}</Text>
+              </Pressable>
+            ) : null}
           </View>
         );
       })}
