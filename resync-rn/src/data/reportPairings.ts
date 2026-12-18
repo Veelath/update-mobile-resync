@@ -33,7 +33,8 @@ export function pairingSummary(result: BackendScanResult): PairingSummary {
     const listed = ledger.filter((row) => row.order !== null);
     const label = (row: LedgerRow) => ({ order: row.order!, a: name(row.section_a), b: name(row.section_b) });
     return {
-      checked: listed.filter((row) => row.result === 'aligned' || row.result === 'problem' || row.result === 'duplicate').length,
+      // Every pair the AI answered for, as the two lists below show them (the ones no published source asks about included)
+      checked: listed.filter((row) => row.result === 'aligned' || row.result === 'problem' || row.result === 'duplicate' || (row.result === 'outside_lists' && row.reviewed !== false)).length,
       problems: deductionsOf(listed).map((row) => ({ ...label(row), points: row.points })),
       aligned: listed.filter((row) => row.result === 'aligned' || (row.result === 'outside_lists' && row.reviewed !== false)).map(label),
       unchecked: listed.filter((row) => row.result === 'not_evaluated').length,
