@@ -1,5 +1,6 @@
 import type { BackendScanResult, CheckCount, DimensionEntry, ManuscriptFlowPair } from './scans';
 import { costText, lostText, missingLinkPoints, pairCosts, weakAreas, wholePercent } from './traceability';
+import { breakdownFor, inScore, ledgerCost, ledgerOf } from './ledger';
 import { quotesTable, tableTexts } from '../services/tableContent';
 
 export interface Finding {
@@ -566,7 +567,7 @@ export interface SmallIssue {
 
 /** Pairs that cost points but have no advice, weakest first. Each names the checks it failed and the AI's one-line reason. Same rule as the website's clearPairs. */
 export const smallIssues = (result?: BackendScanResult, limit = Infinity): SmallIssue[] => {
-  const breakdown = result?.dimension_breakdown ?? result?.score_breakdown?.dimension_breakdown;
+  const breakdown = result ? breakdownFor(result) : undefined;   // a ledger report's failures are its problem rows
   if (!breakdown) return [];
   const advice = new Set((result?.recommendations ?? []).filter((r) => hasRevision(r.recommended_revision ?? '')).map((r) => r.pair_order));
   return (result?.manuscript_flow ?? [])
@@ -643,6 +644,8 @@ const DIMENSION_LABELS: Record<string, string> = {
   numeric_consistency: 'Evidence consistency', claim_support: 'Logical support',
 };
 const CONNECTION_DEFAULT = 'These two parts sit side by side with nothing joining them, so a reader may feel a sudden jump. One short sentence can fix that.';
+// A problem with no finding text (a locked report withholds the explanation): it is a contradiction, not a missing link.
+const CONTRADICTION_DEFAULT = 'These two parts say different things, so both cannot stand as written.';
 
 /** Text for a person: internal check names become their report names, markdown marks and list marks are removed. */
 export function plainText(value: string | null | undefined): string {
@@ -705,7 +708,8 @@ const problemOf = (pair: ManuscriptFlowPair): string => {
   const graded = pair.severity === 'Critical' || pair.severity === 'Moderate' || pair.severity === 'Minor';
   const finding = explanation?.highlighted_inconsistencies?.find((item) => item.what);
   const text = graded && finding ? finding.why || finding.what : explanation?.link_summary || finding?.what;
-  return text ? plainText(text).split(/(?<=[.!?])\s+/)[0] : CONNECTION_DEFAULT;
+  if (text) return plainText(text).split(/(?<=[.!?])\s+/)[0];
+  return graded ? CONTRADICTION_DEFAULT : CONNECTION_DEFAULT;
 };
 
 const missingLinkWhy = (a: string, b: string) => `${b} comes right after ${a}, but nothing tells the reader how one leads to the other, so the move between them feels sudden.`;
@@ -753,21 +757,27 @@ const buildFix = (result?: BackendScanResult) => {
   const sections = result?.manuscript_sections ?? [];
   const name = (value: string) => sectionDisplayName(value, sections);
   const shown = visibleRecommendations(result);
+  // One Overall Score: what a pairing cost is its ledger row (the website's ledgerCost), never a share of an area
+  const ledger = result ? ledgerOf(result) ?? undefined : undefined;
   const breakdown = result?.dimension_breakdown ?? result?.score_breakdown?.dimension_breakdown ?? undefined;
   const costs = (pair: ManuscriptFlowPair) => pairCosts(pair, result?.manuscript_flow ?? [], breakdown);
-  const cost = (pair: ManuscriptFlowPair) => costText(costs(pair)) || undefined;
-  const pointsOf = (pair: ManuscriptFlowPair) => costs(pair).reduce((sum, c) => sum + c.points, 0);
+  const cost = (pair: ManuscriptFlowPair) => (ledger ? ledgerCost(ledger, pair.order) : costText(costs(pair))) || undefined;
+  const pointsOf = (pair: ManuscriptFlowPair) => (ledger ? ledger.find((row) => row.order === pair.order)?.points ?? 0 : costs(pair).reduce((sum, c) => sum + c.points, 0));
   const locked = result?.access?.unlocked === false;
   const pairs = (result?.manuscript_flow ?? []).filter((pair) => usablePair(pair, sections) && pair.scores?.overall_coherence != null);
   const shownOrders = new Set(shown.map((rec) => rec.pair_order));
   const cards: { at: number; card: FixCard }[] = [];
   const links: { at: number; card: FixCard }[] = [];
   const unreviewed: { order: number; a: string; b: string }[] = [];
+  // A pair the score does not count (its finding is a duplicate, held or unverified) is not "to fix": the website lists it apart
+  const notCounted: { order: number; a: string; b: string }[] = [];
   for (const pair of pairs) {
     const recs = shown.filter((rec) => rec.pair_order === pair.order);
     const level = levelOf(pair, recs.length > 0);
     if (level === null) {
       if (!locked || shownOrders.has(pair.order)) unreviewed.push({ order: pair.order, a: name(pair.section_a), b: name(pair.section_b) });
+    } else if (recs.length > 0 && level !== 'None' && !inScore(ledger, pair.order)) {
+      notCounted.push({ order: pair.order, a: name(pair.section_a), b: name(pair.section_b) });
     } else if (recs.length > 0 && level !== 'None') {
       const a = name(pair.section_a), b = name(pair.section_b);
       const suggestion = level === 'Suggestion';
@@ -791,7 +801,9 @@ const buildFix = (result?: BackendScanResult) => {
         },
       });
     }
-    if (recs.length === 0 && missingLinkWithoutAdvice(pair, false)) {
+    if (recs.length === 0 && missingLinkWithoutAdvice(pair, false) && !inScore(ledger, pair.order)) {
+      notCounted.push({ order: pair.order, a: name(pair.section_a), b: name(pair.section_b) });
+    } else if (recs.length === 0 && missingLinkWithoutAdvice(pair, false)) {
       const a = name(pair.section_a), b = name(pair.section_b);
       links.push({
         at: manuscriptPosition(pair, [], sections),
@@ -806,7 +818,7 @@ const buildFix = (result?: BackendScanResult) => {
   // As on the website, a locked report lists only the pairs of its free cards, but the tab still counts every missing link.
   const ordered = [...cards, ...(locked ? [] : links)].sort((x, y) => x.at - y.at).map((entry) => entry.card);
   const total = ordered.length;
-  return { cards: ordered.map((card, i) => ({ ...card, index: i + 1, total })), unreviewed, count: cards.length + links.length };
+  return { cards: ordered.map((card, i) => ({ ...card, index: i + 1, total })), unreviewed, notCounted, count: cards.length + links.length };
 };
 
 /** The cards of the "To fix" tab for a live report, in the order the problems come in the paper, each numbered "n of total". */
@@ -827,6 +839,9 @@ export const toFixCount = (result?: BackendScanResult): number => buildFix(resul
 
 /** Pairs the AI could not review (severity null): shown as something still to do, never as fine. */
 export const unreviewedPairs = (result?: BackendScanResult) => buildFix(result).unreviewed;
+
+/** AI notes on pairs the Overall Score does not count (ledger reports): listed apart from "To fix", as the website's "not counted in your score". */
+export const notCountedPairs = (result?: BackendScanResult) => buildFix(result).notCounted;
 
 /** The website's wording for the unreviewed box. */
 export const unreviewedMessage = (result: BackendScanResult | undefined, count: number) => {

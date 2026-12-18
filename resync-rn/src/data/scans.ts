@@ -103,7 +103,10 @@ export interface LedgerRow {
   reviewed?: boolean;
   order: number | null; section_a: string; section_b: string;
   categories: string[]; charged: string | null;
-  basis: { kind: 'literature' | 'design-decision' };
+  basis: { kind: 'literature' | 'design-decision'; sources?: string[]; strength?: string | null };
+  /** Why the pairing was compared, and the quoted sentences behind a problem (empty on a locked report: the server withholds them). */
+  why?: string;
+  evidence?: { section: string; quote: string }[];
   result: LedgerResult; severity: 'Critical' | 'Moderate' | 'Minor' | null; points: number;
 }
 
@@ -114,7 +117,7 @@ export interface ScoringInfo {
   /** Nothing could be scored: show "No score", never the 0 in overall_coherence_score. */
   no_score?: boolean;
   /** The Overall Score's coverage (backend services/overall_score.coverage): listed pairings the server could not evaluate, and its notes. */
-  coverage?: { state?: string; not_evaluated?: number; notes?: string[] };
+  coverage?: { state?: string; eligible?: number; evaluated?: number; aligned?: number; problems?: number; not_evaluated?: number; not_selected?: number; outside_lists?: number; points_lost?: number; notes?: string[] };
   severity_rulebook?: Record<string, string>;
   check_rules?: Record<string, string>;
   check_statuses?: Record<string, string>;

@@ -5,11 +5,12 @@ import React, { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { pairingSummary } from '../../data/reportPairings';
 import { hasNoScore, pairVerdict, passageWhere, type Tone } from '../../data/traceability';
+import { inScore, ledgerOf } from '../../data/ledger';
 import { fonts } from '../../theme/colors';
 import { brand } from '../../theme/brand';
 import { groupTitle, roleGroupOf, sectionDisplayName } from '../../data/report';
 import { CoverageList } from './CoverageList';
-import type { BackendScanResult, ComparedPassage, ManuscriptFlowPair, ObjectiveAim, ObjectiveTrace } from '../../data/scans';
+import type { BackendScanResult, ComparedPassage, LedgerRow, ManuscriptFlowPair, ObjectiveAim, ObjectiveTrace } from '../../data/scans';
 
 type Sections = NonNullable<BackendScanResult['manuscript_sections']>;
 type PassageHandler = (section: string, text: string, part: 'start' | 'end') => void;
@@ -39,7 +40,7 @@ const BASIS = {
 };
 
 const ORDER: Tone[] = ['red', 'orange', 'blue', 'grey', 'green', 'indigo'];
-const worstVerdict = (pairs: ManuscriptFlowPair[]) => pairs.map(pairVerdict).sort((a, b) => ORDER.indexOf(a.tone) - ORDER.indexOf(b.tone))[0];
+const worstVerdict = (pairs: ManuscriptFlowPair[], rowOf: (pair: ManuscriptFlowPair) => LedgerRow | undefined) => pairs.map((pair) => pairVerdict(pair, rowOf(pair))).sort((a, b) => ORDER.indexOf(a.tone) - ORDER.indexOf(b.tone))[0];
 
 /** A far-apart pair that checks a part against the paper's objective (one of its two parts holds the objectives). */
 const isObjectivePair = (pair: ManuscriptFlowPair) => pair.adjacent === false && (pair.roles?.section_a === 'objectives' || pair.roles?.section_b === 'objectives');
@@ -47,9 +48,10 @@ const isObjectivePair = (pair: ManuscriptFlowPair) => pair.adjacent === false &&
 interface ListCounts { total: number; reviewed: number; problems: number }
 
 /** The counts line of each list, as the website's checkedCounts: the far-apart pairs are one list, objective pairs included. */
-function listCounts(flow: ManuscriptFlowPair[]) {
+function listCounts(flow: ManuscriptFlowPair[], ledger: LedgerRow[] | null) {
   const rated = flow.filter((pair) => pair.scores?.overall_coherence != null);
-  const problem = (pair: ManuscriptFlowPair) => pair.severity === 'Critical' || pair.severity === 'Moderate' || pair.severity === 'Minor';
+  // One Overall Score: a pair is a problem only when the score counts its finding (a duplicate or held finding is not)
+  const problem = (pair: ManuscriptFlowPair) => ledger ? inScore(ledger, pair.order) : pair.severity === 'Critical' || pair.severity === 'Moderate' || pair.severity === 'Minor';
   const reviewed = (pair: ManuscriptFlowPair) => pair.ai_review?.reviewed ?? pair.explanation != null;
   const of = (pairs: ManuscriptFlowPair[]): ListCounts => ({
     total: pairs.length,
@@ -152,6 +154,8 @@ const PairDetails: React.FC<{ pair: ManuscriptFlowPair; onShowPassage?: PassageH
 
 interface PairRowProps {
   pair: ManuscriptFlowPair;
+  /** The pair's ledger row, when the report has one: it decides the verdict. */
+  row?: LedgerRow;
   sections: Sections;
   open: boolean;
   onToggle: (order: number) => void;
@@ -159,14 +163,14 @@ interface PairRowProps {
 }
 
 /** One pair: its name and result; its details only when open. Memoised so a tap re-renders only the row it changes. */
-const PairRow = memo(function PairRow({ pair, sections, open, onToggle, onShowPassage }: PairRowProps) {
+const PairRow = memo(function PairRow({ pair, row, sections, open, onToggle, onShowPassage }: PairRowProps) {
   const name = (value: string) => sectionDisplayName(value, sections);
   const arrow = pair.adjacent === false ? '↔' : '→';
   return (
     <View style={[styles.pair, open && styles.pairOpen]}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => onToggle(pair.order)} style={styles.pairHead}>
         <Text style={styles.pairName}>{`${name(pair.section_a)} ${arrow} ${name(pair.section_b)}`}</Text>
-        <Status verdict={pairVerdict(pair)} />
+        <Status verdict={pairVerdict(pair, row)} />
         <Chevron open={open} />
       </Pressable>
       {open ? <PairDetails pair={pair} onShowPassage={onShowPassage} /> : null}
@@ -325,7 +329,9 @@ const PairingsSummary: React.FC<{ result: BackendScanResult }> = ({ result }) =>
 export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: PassageHandler }> = ({ result, onShowPassage }) => {
   const sections = useMemo<Sections>(() => result.manuscript_sections ?? [], [result.manuscript_sections]);
   const flow = useMemo(() => result.manuscript_flow ?? [], [result.manuscript_flow]);
-  const counts = useMemo(() => listCounts(flow), [flow]);
+  const ledger = useMemo(() => ledgerOf(result), [result]);
+  const rowOf = useCallback((pair: ManuscriptFlowPair) => ledger?.find((row) => row.order === pair.order), [ledger]);
+  const counts = useMemo(() => listCounts(flow, ledger), [flow, ledger]);
   const neighbours = useMemo(() => flow.filter((pair) => pair.adjacent !== false).sort(byPosition), [flow]);
   const cross = useMemo(() => flow.filter((pair) => pair.adjacent === false).sort(compareFarPairs), [flow]);
   const groups = useMemo(() => {
@@ -345,7 +351,7 @@ export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: P
   const toggleOrder = useCallback((order: number) => setOpenOrder((current) => (current === order ? null : order)), []);
 
   const card = (pair: ManuscriptFlowPair) => (
-    <PairRow key={pair.order} pair={pair} sections={sections} open={openOrder === pair.order} onToggle={toggleOrder} onShowPassage={onShowPassage} />
+    <PairRow key={pair.order} pair={pair} row={rowOf(pair)} sections={sections} open={openOrder === pair.order} onToggle={toggleOrder} onShowPassage={onShowPassage} />
   );
   const objective = result.pairing?.general_objective;
 
@@ -383,7 +389,7 @@ export const CheckedTab: React.FC<{ result: BackendScanResult; onShowPassage?: P
             {groups.map(([name, pairs]) => {
               if (pairs.length === 1) { return card(pairs[0]); }
               const open = openGroup === name;
-              const verdict = worstVerdict(pairs);
+              const verdict = worstVerdict(pairs, rowOf);
               return (
                 <View key={name} style={[styles.pair, open && styles.pairOpen]}>
                   <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpenGroup(open ? null : name)} style={styles.pairHead}>

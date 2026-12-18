@@ -1,7 +1,8 @@
 // Plain-words helpers for the pair analysis view, the detailed trace and the PDF appendix, so all three say the same thing.
 // The rules themselves live in the backend (services/v7_scan.py, docs/SCORING.md); these only put the saved trace into words.
 // Ported from the website's src/screens/results/traceability.ts (716e60b). Costs and caps are read from the report wherever it has them.
-import type { BackendScanResult, ComparedPassage, DimensionEntry, DimensionBreakdown, DimensionName, ManuscriptFlowPair, TraceCheck } from './scans';
+import type { BackendScanResult, ComparedPassage, DimensionEntry, DimensionBreakdown, DimensionName, LedgerRow, ManuscriptFlowPair, TraceCheck } from './scans';
+import { RESULT_LABEL } from './ledger';
 
 /** The scoring rules this app explains (backend services/v7_scan.SCORING_VERSION). Bump both together. */
 export const CURRENT_SCORING_VERSION = 'scoring-2026-12-01.3';
@@ -101,8 +102,14 @@ export const STATUS_LABELS: Record<TraceCheck['status'], string> = {
 
 export type Tone = 'red' | 'orange' | 'blue' | 'green' | 'grey' | 'indigo';
 
-/** The pair's outcome in a few words, with the colour it is shown in. */
-export function pairVerdict(pair: ManuscriptFlowPair): { label: string; tone: Tone } {
+/** The pair's outcome in a few words, with the colour it is shown in. With its ledger row (one Overall Score) the row decides: a pair
+ *  whose sentence was already counted elsewhere is not "Critical" here. */
+export function pairVerdict(pair: ManuscriptFlowPair, row?: LedgerRow): { label: string; tone: Tone } {
+  if (row) {
+    if (row.result === 'problem') return { label: row.severity ?? 'Problem', tone: row.severity === 'Critical' ? 'red' : row.severity === 'Moderate' ? 'orange' : 'blue' };
+    if (row.result === 'aligned' || row.result === 'outside_lists') return { label: RESULT_LABEL[row.result], tone: 'green' };
+    return { label: RESULT_LABEL[row.result], tone: 'grey' };
+  }
   if (pair.scores?.overall_coherence == null) return { label: 'Not rated', tone: 'grey' };
   if (pair.severity === 'Critical') return { label: 'Critical', tone: 'red' };
   if (pair.severity === 'Moderate') return { label: 'Moderate', tone: 'orange' };

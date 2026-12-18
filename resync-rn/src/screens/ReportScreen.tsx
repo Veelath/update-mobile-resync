@@ -32,6 +32,7 @@ import {
   fixCards,
   FixCard,
   FixItem,
+  notCountedPairs,
   unreviewedMessage,
   unreviewedPairs,
   usablePair,
@@ -56,6 +57,7 @@ import {
 } from '../data/report';
 import { DimensionBreakdown, DimensionName, ScanItem } from '../data/scans';
 import { hasNoScore } from '../data/traceability';
+import { ledgerOf, pointsLostOf } from '../data/ledger';
 import { AreaExplainer } from '../components/report/AreaExplainer';
 import { OverallExplainer } from '../components/report/OverallExplainer';
 import { getAllScans, unlockScan } from '../services/scanRepository';
@@ -81,7 +83,7 @@ type ReportTab = 'recs' | 'clear' | 'citations';
 
 const FREE_RECOMMENDATIONS = 1;
 const FREE_CITATIONS = 2;
-const creditsLabel = (n: number | null) => (n === null ? 'Checking your credits…' : `You have ${n} ${n === 1 ? 'credit' : 'credits'}`);
+const creditsLabel = (n: number | null, failed = false) => (n === null ? (failed ? 'Couldn’t load your credits.' : 'Checking your credits…') : `You have ${n} ${n === 1 ? 'credit' : 'credits'}`);
 
 /** Pairs that cost points with no advice: the checks they failed and the AI's one-line reason. */
 const SmallIssueList: React.FC<{ title: string; items: SmallIssue[] }> = ({ title, items }) => (
@@ -155,7 +157,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const [loaded, setLoaded] = useState(false);
   const [scan, setScan] = useState<ScanItem | null>(null);
-  const [credits, setCredits] = useCreditBalance();
+  const [credits, setCredits, creditStatus] = useCreditBalance();
   const [view, setView] = useState<ReportView>('report');
   const [tab, setTab] = useState<ReportTab>('recs');
   // Live reports: the area pop-up (one area) or the overall pop-up
@@ -225,11 +227,13 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   // Live reports show the website's "To fix" cards; the built-in sample keeps its own cards
   const liveCards = isLiveScan ? fixCards(scan?.result) : [];
   const unreviewed = isLiveScan ? unreviewedPairs(scan?.result) : [];
+  const notCounted = isLiveScan ? notCountedPairs(scan?.result) : [];
   const recs = isLiveScan ? [] : (locked ? RECOMMENDATIONS.slice(0, FREE_RECOMMENDATIONS) : RECOMMENDATIONS);
   // The sample's recommendations shown as the same cards a live report has
   const cards = isLiveScan ? liveCards : sampleFixCards(recs);
   const shownCount = cards.length;
-  const lost = cards.reduce((sum, card) => sum + (card.points ?? 0), 0);
+  // The score's own points lost (the ledger's total), not only the cards on screen: a locked report shows just some of them
+  const lost = isLiveScan && scan?.result && ledgerOf(scan.result) ? pointsLostOf(scan.result) : cards.reduce((sum, card) => sum + (card.points ?? 0), 0);
   const usablePairs = isLiveScan ? (scan?.result?.manuscript_flow ?? []).filter((pair) => usablePair(pair, scan?.result?.manuscript_sections ?? [])).length : 0;
   const toFixTotal = shownCount;
   // Nothing to unlock: the report shows its text instead of an Unlock button
@@ -450,6 +454,15 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
                     ))}
                   </View>
                 )}
+                {isLiveScan && notCounted.length > 0 && (
+                  <View style={styles.unreviewed}>
+                    <Text style={styles.unreviewedTitle}>{`${notCounted.length} other AI ${notCounted.length === 1 ? 'note' : 'notes'} · not counted in your score`}</Text>
+                    <Text style={styles.unreviewedItem}>These were not confirmed and can be wrong. Read both places before you change anything.</Text>
+                    {notCounted.map((pair) => (
+                      <Text key={pair.order} style={styles.unreviewedItem}>{pair.a} ↔ {pair.b}</Text>
+                    ))}
+                  </View>
+                )}
                 {shownCount === 0 && small.length > 0 && <SmallIssueList title="No recommendations. The weakest connections that cost points:" items={small.slice(0, 3)} />}
                 {shownCount === 0 && small.length === 0 && unreviewed.length === 0 && (isLiveScan ? <NothingToFix pairs={usablePairs} /> : <Text style={styles.citeIntro}>No recommendations to show.</Text>)}
               </View>
@@ -496,7 +509,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
           </PressableScale>
           <View style={styles.unlockHint}>
             <LineIcon name="coin" size={15} color={brand.sub} />
-            <Text style={styles.unlockHintText}>{creditsLabel(credits)}</Text>
+            <Text style={styles.unlockHintText}>{creditsLabel(credits, creditStatus?.failed)}</Text>
           </View>
         </LinearGradient>
       )}
@@ -566,7 +579,7 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
                     <PressableScale onPress={unlockAction.onPress} style={styles.lockBtn}>
                       <Text style={styles.lockBtnText}>{unlockAction.label}</Text>
                     </PressableScale>
-                    <Text style={styles.lockHint}>{creditsLabel(credits)}</Text>
+                    <Text style={styles.lockHint}>{creditsLabel(credits, creditStatus?.failed)}</Text>
                   </View>
                 )}
               </View>

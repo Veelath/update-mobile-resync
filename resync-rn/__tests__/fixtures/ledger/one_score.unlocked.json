@@ -1,0 +1,137 @@
+{
+  "status": "completed",
+  "analysis_run_id": "ledger-fixture-run",
+  "user_id": "fixture-user",
+  "manuscript_id": "fixture-manuscript",
+  "doc_url": "https://docs.google.com/document/d/fixture",
+  "manuscript_title": "Campus textbook marketplace",
+  "result_version": "fixture",
+  "overall_coherence_score": 92,
+  "sections_analyzed": ["Abstract", "Introduction", "Objectives", "Methodology", "Results", "Discussion", "Conclusion"],
+  "manuscript_sections": [
+    { "name": "Abstract", "text": "This study examines textbook sharing among 240 students at two universities." },
+    { "name": "Introduction", "text": "Students spend a lot on textbooks. This study proposes a campus marketplace." },
+    { "name": "Objectives", "text": "The objective is to measure how the marketplace changes spending." },
+    { "name": "Methodology", "text": "A survey of 120 students in each group was run over one semester." },
+    { "name": "Results", "text": "Spending fell by 30 percent among the 240 students." },
+    { "name": "Discussion", "text": "The 30 percent drop shows the marketplace works for all students." },
+    { "name": "Conclusion", "text": "The marketplace should be adopted by all universities." }
+  ],
+  "access": { "unlocked": true, "unlock_cost": 1, "locked_counts": { "sections": 0, "recommendations": 0, "citations": 0, "all_clear": 0, "minor_points": 0 } },
+  "manuscript_flow": [
+    {
+      "order": 1, "index_a": 0, "index_b": 1, "adjacent": true, "section_a": "Abstract", "section_b": "Introduction",
+      "pair_id": "P1", "pair_type": "neighbour", "severity": "None", "scores": { "overall_coherence": 0.97 },
+      "explanation": { "link_summary": "The abstract and the introduction describe the same study.", "highlighted_inconsistencies": [] },
+      "score_trace": { "checks": {}, "points_lost": 0 }
+    },
+    {
+      "order": 2, "index_a": 1, "index_b": 2, "adjacent": true, "section_a": "Introduction", "section_b": "Objectives",
+      "pair_id": "P2", "pair_type": "neighbour", "severity": "Minor", "scores": { "overall_coherence": 0.62 },
+      "explanation": {
+        "link_summary": "The introduction names textbook costs, but the objective measures spending.",
+        "highlighted_inconsistencies": [{ "section": "Introduction", "quote": "Students spend a lot on textbooks.", "what": "The introduction names textbook costs but the objective measures spending.", "why": "The two parts name different things." }]
+      },
+      "score_trace": { "checks": { "context_alignment": { "status": "evaluated", "rule": "contradiction", "credit": 0.5, "severity": "Minor", "counted": true, "category_points_lost": 1 } }, "points_lost": 1 }
+    },
+    {
+      "order": 3, "index_a": 2, "index_b": 3, "adjacent": true, "section_a": "Objectives", "section_b": "Methodology",
+      "pair_id": "P3", "pair_type": "neighbour", "severity": "Moderate", "scores": { "overall_coherence": 0.41 },
+      "explanation": {
+        "link_summary": "The methodology surveys 120 students per group, but the objective speaks of the whole marketplace.",
+        "highlighted_inconsistencies": [{ "section": "Methodology", "quote": "A survey of 120 students in each group was run over one semester.", "what": "The methodology surveys only 120 students per group, but the objective speaks of every student.", "why": "The objective claims more than the survey measured." }]
+      },
+      "score_trace": { "checks": { "operational_alignment": { "status": "evaluated", "rule": "contradiction", "credit": 0.25, "severity": "Moderate", "counted": true, "category_points_lost": 5 } }, "points_lost": 5 }
+    },
+    {
+      "order": 4, "index_a": 3, "index_b": 4, "adjacent": true, "section_a": "Methodology", "section_b": "Results",
+      "pair_id": "P4", "pair_type": "neighbour", "severity": "Minor", "scores": { "overall_coherence": 0.7 },
+      "explanation": {
+        "link_summary": "The results report 240 students while the methodology surveyed 120 per group.",
+        "highlighted_inconsistencies": [{ "section": "Results", "quote": "Spending fell by 30 percent among the 240 students.", "what": "The results count 240 students, the methodology describes two groups of 120.", "why": "The student numbers do not match." }]
+      },
+      "score_trace": { "checks": { "evidence_consistency": { "status": "evaluated", "rule": "contradiction", "credit": 0.5, "severity": "Minor", "counted": true, "category_points_lost": 1 } }, "points_lost": 1 }
+    },
+    {
+      "order": 5, "index_a": 4, "index_b": 5, "adjacent": true, "section_a": "Results", "section_b": "Discussion",
+      "pair_id": "P5", "pair_type": "neighbour", "severity": "Minor", "scores": { "overall_coherence": 0.8 },
+      "explanation": {
+        "link_summary": "The discussion repeats the 30 percent figure from the results.",
+        "highlighted_inconsistencies": [{ "section": "Discussion", "quote": "The 30 percent drop shows the marketplace works for all students.", "what": "The 30 percent drop is the same sentence already counted in another pairing.", "why": "Repeated." }]
+      },
+      "score_trace": { "checks": { "logical_support": { "status": "evaluated", "rule": "same_issue", "credit": 0.5, "severity": "Minor", "counted": false, "category_points_lost": 0 } }, "points_lost": 0 }
+    },
+    {
+      "order": 6, "index_a": 5, "index_b": 6, "adjacent": true, "section_a": "Discussion", "section_b": "Conclusion",
+      "pair_id": "P6", "pair_type": "neighbour", "severity": "Minor", "scores": { "overall_coherence": 0.66 },
+      "explanation": {
+        "link_summary": "The conclusion claims every university should adopt the marketplace, which the discussion does not show.",
+        "highlighted_inconsistencies": [{ "section": "Conclusion", "quote": "The marketplace should be adopted by all universities.", "what": "The conclusion recommends adoption everywhere, which the discussion does not support.", "why": "The claim goes beyond the evidence." }]
+      },
+      "score_trace": { "checks": { "logical_support": { "status": "evaluated", "rule": "contradiction", "credit": 0.5, "severity": "Minor", "counted": true, "category_points_lost": 1 } }, "points_lost": 1 }
+    },
+    {
+      "order": 7, "index_a": 4, "index_b": 1, "adjacent": false, "section_a": "Results", "section_b": "Introduction",
+      "pair_id": "P7", "pair_type": "cross_section", "severity": "None", "scores": { "overall_coherence": 0.93 },
+      "explanation": { "link_summary": "The results answer the problem the introduction sets out.", "highlighted_inconsistencies": [] },
+      "score_trace": { "checks": {}, "points_lost": 0 }
+    }
+  ],
+  "inconsistencies": [],
+  "recommendations": [
+    { "recommendation_id": "rec-2", "id": "rec-2", "pair_order": 2, "kind": "edit", "section": "Introduction", "section_b": "Objectives", "original_sentence": "Students spend a lot on textbooks.", "recommended_revision": "Students spend about 300 dollars a year on textbooks, so the study asks what that spending buys.", "issue": "The introduction names costs the objective does not measure.", "found_by": "AI review", "placement": null, "score_effect": "Minor: -1 points." },
+    { "recommendation_id": "rec-3", "id": "rec-3", "pair_order": 3, "kind": "edit", "section": "Objectives", "section_b": "Methodology", "original_sentence": "The objective is to measure how the marketplace changes spending.", "recommended_revision": "The objective is to measure how the marketplace changes spending for the 120 students surveyed in each group.", "issue": "The objective speaks of every student, but the survey covers two groups.", "found_by": "AI review", "placement": null, "score_effect": "Moderate: -5 points." },
+    { "recommendation_id": "rec-4", "id": "rec-4", "pair_order": 4, "kind": "edit", "section": "Methodology", "section_b": "Results", "original_sentence": "A survey of 120 students in each group was run over one semester.", "recommended_revision": "A survey of 120 students in each group was run over one semester; the results report all 240 students.", "issue": "The results count 240 students but the methods describe two groups of 120.", "found_by": "AI review", "placement": null, "score_effect": "Minor: -1 points." },
+    { "recommendation_id": "rec-6", "id": "rec-6", "pair_order": 6, "kind": "edit", "section": "Conclusion", "section_b": "Discussion", "original_sentence": "The marketplace should be adopted by all universities.", "recommended_revision": "The marketplace should be considered by universities that serve students like those surveyed.", "issue": "The conclusion goes beyond the evidence.", "found_by": "AI review", "placement": null, "score_effect": "Minor: -1 points." },
+    { "recommendation_id": "rec-7", "id": "rec-7", "pair_order": 7, "kind": "add", "section": "Results", "section_b": "Introduction", "original_sentence": null, "anchor_sentence": "Spending fell by 30 percent among the 240 students.", "recommended_revision": "These results answer the question the introduction asks.", "issue": "A linking sentence would help the reader.", "found_by": "AI review", "placement": "end", "score_effect": "Writing tip: no points." }
+  ],
+  "ai_synthesis": {
+    "summary": "A short fixture paper.",
+    "review_status": { "status": "complete", "unreviewed": 0, "analysis": "complete", "whole_paper_check": "ran" }
+  },
+  "citations": [],
+  "score_breakdown": {
+    "overall_score": 92,
+    "band": "Strong",
+    "dimensions": {},
+    "dimension_breakdown": {
+      "context_alignment": { "score": "N/A", "na_reason": "Not applicable: the categories only label the pairings" },
+      "operational_alignment": { "score": "N/A", "na_reason": "Not applicable: the categories only label the pairings" },
+      "logical_support": { "score": "N/A", "na_reason": "Not applicable: the categories only label the pairings" },
+      "evidence_consistency": { "score": "N/A", "na_reason": "Not applicable: the categories only label the pairings" }
+    }
+  },
+  "dimension_breakdown": {
+    "context_alignment": { "score": "N/A", "na_reason": "Not applicable: the categories only label the pairings" },
+    "operational_alignment": { "score": "N/A", "na_reason": "Not applicable: the categories only label the pairings" },
+    "logical_support": { "score": "N/A", "na_reason": "Not applicable: the categories only label the pairings" },
+    "evidence_consistency": { "score": "N/A", "na_reason": "Not applicable: the categories only label the pairings" }
+  },
+  "pairing": {
+    "rules_version": "fixture",
+    "general_objective": { "section": "Objectives", "sentence": "The objective is to measure how the marketplace changes spending." }
+  },
+  "scoring": {
+    "scoring_version": "scoring-2026-12-15",
+    "no_score": false,
+    "ledger": [
+      { "order": 1, "section_a": "Abstract", "section_b": "Introduction", "categories": ["Context"], "charged": null, "cross_check": false, "reviewed": true, "basis": { "kind": "literature", "sources": ["Fixture source"], "strength": "direct" }, "why": "Neighbouring parts", "result": "aligned", "severity": null, "points": 0, "counts": false, "evidence": [] },
+      { "order": 2, "section_a": "Introduction", "section_b": "Objectives", "categories": ["Context"], "charged": "Context", "cross_check": false, "reviewed": true, "basis": { "kind": "literature", "sources": ["Fixture source"], "strength": "direct" }, "why": "Neighbouring parts", "result": "problem", "severity": "Minor", "points": 1, "counts": true, "evidence": [{ "section": "Introduction", "quote": "Students spend a lot on textbooks." }] },
+      { "order": 3, "section_a": "Objectives", "section_b": "Methodology", "categories": ["Operational"], "charged": "Operational", "cross_check": false, "reviewed": true, "basis": { "kind": "literature", "sources": ["Fixture source"], "strength": "direct" }, "why": "Objective pair", "result": "problem", "severity": "Moderate", "points": 5, "counts": true, "evidence": [{ "section": "Methodology", "quote": "A survey of 120 students in each group was run over one semester." }] },
+      { "order": 4, "section_a": "Methodology", "section_b": "Results", "categories": ["Evidence"], "charged": "Evidence", "cross_check": false, "reviewed": true, "basis": { "kind": "design-decision", "sources": [], "strength": null }, "why": "Neighbouring parts", "result": "problem", "severity": "Minor", "points": 1, "counts": true, "evidence": [{ "section": "Results", "quote": "Spending fell by 30 percent among the 240 students." }] },
+      { "order": 5, "section_a": "Results", "section_b": "Discussion", "categories": ["Logical"], "charged": null, "cross_check": false, "reviewed": true, "basis": { "kind": "design-decision", "sources": [], "strength": null }, "why": "Neighbouring parts", "result": "duplicate", "severity": null, "points": 0, "counts": false, "evidence": [] },
+      { "order": 6, "section_a": "Discussion", "section_b": "Conclusion", "categories": ["Logical"], "charged": "Logical", "cross_check": false, "reviewed": true, "basis": { "kind": "design-decision", "sources": [], "strength": null }, "why": "Neighbouring parts", "result": "problem", "severity": "Minor", "points": 1, "counts": true, "evidence": [{ "section": "Conclusion", "quote": "The marketplace should be adopted by all universities." }] },
+      { "order": 7, "section_a": "Results", "section_b": "Introduction", "categories": ["Context"], "charged": null, "cross_check": false, "reviewed": true, "basis": { "kind": "literature", "sources": ["Fixture source"], "strength": "related" }, "why": "Far-apart parts", "result": "aligned", "severity": null, "points": 0, "counts": false, "evidence": [] }
+    ],
+    "coverage": {
+      "state": "complete", "eligible": 7, "evaluated": 7, "aligned": 2, "problems": 4, "duplicates": 1, "held": 0,
+      "not_evaluated": 0, "not_selected": 0, "outside_lists": 0, "points_lost": 8, "notes": []
+    },
+    "score_cap": { "score": 92, "uncapped": 92, "applied": false, "grade": "Minor", "ceiling": null, "band": "Strong", "pairs": [], "note": "" },
+    "caps": [{ "grade": "Critical", "ceiling": 69, "band": "Needs revision" }, { "grade": "Moderate", "ceiling": 84, "band": "Solid" }],
+    "severity_rulebook": { "Critical": "A quoted contradiction that changes the claim.", "Moderate": "A quoted mismatch to review.", "Minor": "A small quoted mismatch." },
+    "limitations": []
+  },
+  "rescan_unchanged": false,
+  "credits_remaining": 3
+}

@@ -6,6 +6,8 @@
 import { jsPDF } from 'jspdf';
 import { CATEGORY_ORDER, LINK_COST, MAX_CHARGED_LINKS, PAIR_TYPE_LABELS, PROBLEM_COST, RULE_LABELS, areaFormula, hasNoScore, lostText, overallSteps, pairPoints,
   pairVerdict, passageWhere, roleGroups, scoringVersionNote, sectionScores, wholePercent } from '../data/traceability';
+import { RESULT_LABEL, coverageLine, deductionsOf, inScore, ledgerOf, scoreNotes } from '../data/ledger';
+import type { LedgerRow } from '../data/scans';
 import { clearPairs, plainText, GROUP_NAMES } from './reportPdfShared';
 import type { DimensionBreakdown, V7ScanResponse } from './reportPdfShared';
 
@@ -36,8 +38,20 @@ const trim = (value: string, max: number) => value.length > max ? `${value.slice
 function bandColor(band: string): [number, number, number] { return band === 'Strong' ? GREEN : band === 'Solid' ? AMBER : RED; }
 function scoreColor(score: number): [number, number, number] { return score >= 85 ? GREEN : score >= 70 ? AMBER : RED; }
 
+/** One Overall Score (a pairing ledger): the verdict of each pairing, from its ledger row. */
+const LEDGER_VERDICT: Record<string, string> = { aligned: 'Clear', duplicate: 'Already counted', held: 'Not confirmed', not_evaluated: 'Not reviewed', not_selected: 'Not reviewed', outside_lists: 'Clear' };
+
+/** Each step from 100 to the score, from the ledger's problems (the website's wording). */
+function ledgerSteps(result: V7ScanResponse, ledger: LedgerRow[]): string[] {
+  const steps = ['The score starts at 100.'];
+  for (const row of deductionsOf(ledger)) steps.push(`Minus ${row.points} for the ${row.severity} problem between ${row.section_a} and ${row.section_b}${row.charged ? ` (labelled ${row.charged})` : ''}.`);
+  steps.push(result.scoring?.no_score ? 'No score: nothing could be scored.' : `The score is ${Math.round(result.overall_coherence_score)}.`);
+  return steps;
+}
+
 /** The score's rules in words, picked by the basis of the scored areas: the report says the rules it was really scored with. */
 function howTheScoreIsMade(result: V7ScanResponse, breakdown: DimensionBreakdown | undefined): string {
+  if (ledgerOf(result)) return 'The score starts at 100. Each confirmed problem takes points off: Critical 15, Moderate 5, Minor 1. These values are Resync\'s own choice, not yet validated by experts. A problem counts only when it quotes your paper word for word. Levels: 100 is Perfect, 95 or more is Excellent, 90 or more is Strong, 70 to 89 is Solid, below 70 is Needs revision.';
   const basis = Object.values(breakdown ?? {}).filter(entry => entry.score !== 'N/A').find(entry => entry.basis)?.basis;
   if (basis === 'fixed_cost') {
     const critical = result.scoring?.caps?.find(cap => cap.grade === 'Critical')?.ceiling ?? 69;
@@ -118,6 +132,8 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
   }
 
   const breakdown: DimensionBreakdown | undefined = result.dimension_breakdown ?? result.score_breakdown.dimension_breakdown ?? undefined;
+  // One Overall Score: the pairings and what each cost. The four categories only label them, so no category is drawn as a score.
+  const ledger = ledgerOf(result);
   const overall = Math.round(result.overall_coherence_score);
   const band = result.score_breakdown.band;
   const date = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -162,10 +178,10 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
   if (locked) text('This is the preview of the report. The full report includes every section and recommendation.', { italic: true, color: GREY, size: 9.5, gap: 4 });
 
   // ---------------------------------------------------------------- category cards
-  heading('Score by category');
+  if (!ledger) heading('Score by category');
   const cardW = (inner - 12) / 2;
   const cardH = 118;
-  CATEGORY_ORDER.forEach(({ name, label }, index) => {
+  if (!ledger) CATEGORY_ORDER.forEach(({ name, label }, index) => {
     if (index % 2 === 0) need(cardH + 10);
     const x = M + (index % 2) * (cardW + 12);
     const top = y;
@@ -200,11 +216,22 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
   });
 
   heading('How the score is made');
+  if (ledger) {
+    const coverage = coverageLine(result);
+    if (coverage) text(`${coverage}.`, { size: 9.5, gap: 3 });
+    for (const note of scoreNotes(result)) text(note, { size: 9.5, color: AMBER, gap: 2 });
+    const lostRows = deductionsOf(ledger);
+    if (lostRows.length) {
+      text('Points taken off', { size: 10.5, bold: true, gap: 2 });
+      lostRows.forEach(row => text(`-${row.points}  ${row.severity}: ${row.section_a} <-> ${row.section_b}${row.charged ? ` (labelled ${row.charged})` : ''}`, { size: 9.5, gap: 1 }));
+    } else text('No problem was found in the evaluated pairings, so no points were taken off.', { size: 9.5, gap: 2 });
+    y += 4;
+  }
   text(howTheScoreIsMade(result, breakdown), { size: 9.5, color: GREY, gap: 6 });
 
   // ---------------------------------------------------------------- scores by section
   // A pair with no counted check has no points to share out: it is skipped, so no section score is 0 out of 0 (NaN).
-  const perSection = sectionScores(result.manuscript_flow.filter(pair => (pairPoints(pair)?.total ?? 0) > 0));
+  const perSection = ledger ? [] : sectionScores(result.manuscript_flow.filter(pair => (pairPoints(pair)?.total ?? 0) > 0));   // a section score would be a second score beside the Overall Score
   if (perSection.length) {
     heading('Scores by section');
     text('The share of points each section earned over all the checks it takes part in, by the same rules as the score. A lower score shows where the paper fits together least well.', { size: 9.5, color: GREY, gap: 4 });
@@ -239,10 +266,11 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
       const share = pts && pts.total > 0 ? pts.earned / pts.total : null;
       const label = `${pair.section_a} -> ${pair.section_b}`;
       const small = classified.small.find(item => item.pair === pair);
-      const verdict = !hasFailures ? (pair.severity == null ? 'Not reviewed' : pair.severity === 'None' ? (share != null && share < 0.85 ? 'Weak link' : 'Clear') : pair.severity)
+      const row = ledger?.find(item => item.order === pair.order);
+      const verdict = row ? (row.result === 'problem' ? row.severity ?? 'Problem' : LEDGER_VERDICT[row.result] ?? RESULT_LABEL[row.result]) : !hasFailures ? (pair.severity == null ? 'Not reviewed' : pair.severity === 'None' ? (share != null && share < 0.85 ? 'Weak link' : 'Clear') : pair.severity)
         : pair.severity == null ? 'Not reviewed' : small ? 'Small issue' : classified.clear.includes(pair) ? 'All clear'
         : pair.severity === 'None' && advice.some(rec => rec.pair_order === pair.order) ? 'Missing link' : pair.severity === 'None' ? 'Not reviewed' : pair.severity;
-      const issue = small ? small.categories.join(', ') : pair.severity && pair.severity !== 'None' ? (pair.explanation?.highlighted_inconsistencies?.[0]?.what ?? pair.explanation?.link_summary ?? '') : '';
+      const issue = row ? (row.evidence?.[0]?.quote ?? '') : small ? small.categories.join(', ') : pair.severity && pair.severity !== 'None' ? (pair.explanation?.highlighted_inconsistencies?.[0]?.what ?? pair.explanation?.link_summary ?? '') : '';
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
       const issueLines = doc.splitTextToSize(pdfSafe(issue), W - M - colX[4] - 8) as string[];
       const labelLines = doc.splitTextToSize(pdfSafe(label), colX[1] - colX[0] - 8) as string[];
@@ -252,8 +280,9 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); color(NAVY);
       doc.text(labelLines, colX[0] + 4, y + 14);
       doc.text(pair.adjacent === false ? 'Cross-section' : 'Transition', colX[1] + 4, y + 14);
-      if (pts && pts.total > 0 && share != null) { doc.setFont('helvetica', 'bold'); color(scoreColor(share * 100)); doc.text(`${pct(pts.earned)}/${pts.total} (${Math.round(share * 100)}%)`, colX[2] + 4, y + 14); }
-      doc.setFont('helvetica', 'bold'); color(verdict === 'Clear' || verdict === 'All clear' ? GREEN : verdict === 'Not reviewed' ? GREY : verdict === 'Minor' || verdict === 'Weak link' || verdict === 'Small issue' || verdict === 'Missing link' ? AMBER : RED);
+      if (row) { if (row.result === 'problem') { doc.setFont('helvetica', 'bold'); color(RED); doc.text(`-${row.points} points`, colX[2] + 4, y + 14); } }
+      else if (pts && pts.total > 0 && share != null) { doc.setFont('helvetica', 'bold'); color(scoreColor(share * 100)); doc.text(`${pct(pts.earned)}/${pts.total} (${Math.round(share * 100)}%)`, colX[2] + 4, y + 14); }
+      doc.setFont('helvetica', 'bold'); color(verdict === 'Clear' || verdict === 'All clear' ? GREEN : ['Not reviewed', 'Already counted', 'Not confirmed'].includes(verdict) ? GREY : verdict === 'Minor' || verdict === 'Weak link' || verdict === 'Small issue' || verdict === 'Missing link' ? AMBER : RED);
       doc.text(verdict, colX[3] + 4, y + 14);
       doc.setFont('helvetica', 'normal'); color(GREY);
       doc.text(issueLines, colX[4] + 4, y + 14);
@@ -275,6 +304,7 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
     doc.text(`${severity}`, M, y + 10);
     color(NAVY); doc.text(trim(pdfSafe(`${item.section_a} <-> ${item.section_b}`), 70), M + 52, y + 10);
     y += 16;
+    if (ledger && item.pair_order != null && !inScore(ledger, item.pair_order)) text('Not confirmed and not counted in your score.', { size: 9, color: GREY, x: M + 52, gap: 1 });
     text(item.explanation_what, { size: 10, bold: true, x: M + 52, gap: 1 });
     text(item.explanation_why, { size: 9.5, color: GREY, x: M + 52, gap: 2 });
     for (const quote of item.evidence_quotes.slice(0, 2)) {
@@ -286,8 +316,12 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
   // ---------------------------------------------------------------- recommendations
   heading('Recommendations');
   if (!result.recommendations.length) text('No recommendations: nothing needs to change.', { size: 10, color: GREY, gap: 4 });
-  result.recommendations.forEach((rec, index) => {
+  // What the score counts comes first; the AI's other notes follow under their own warning (a ledger report).
+  const counted = (rec: { pair_order?: number }) => inScore(ledger, rec.pair_order ?? -1);
+  const listedAdvice = ledger ? [...result.recommendations].sort((a, b) => Number(counted(b)) - Number(counted(a))) : result.recommendations;
+  listedAdvice.forEach((rec, index) => {
     need(80);
+    if (ledger && !counted(rec) && (index === 0 || counted(listedAdvice[index - 1]))) text('Other AI notes, not counted in your score. They were not confirmed and can be wrong: read both places before changing anything.', { size: 9.5, bold: true, color: GREY, gap: 6 });
     const sectionName = rec.section ?? rec.section_b;
     const isNote = rec.kind === 'note';
     fill(rec.kind === 'add' ? GREEN : isNote ? AMBER : INDIGO); doc.roundedRect(M, y + 1, 34, 14, 4, 4, 'F');
@@ -337,10 +371,10 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
     text(`Pairing rules ${pairing?.rules_version ?? '(not recorded)'} · scoring rules ${scoring?.scoring_version ?? '(not recorded)'}. Pairs are chosen by fixed rules, not by the model.`, { size: 9.5, color: GREY, gap: 6 });
 
     text('How the overall score was made', { size: 11, bold: true, gap: 2 });
-    overallSteps(result, breakdown).forEach((step, index) => text(`${index + 1}. ${step}`, { size: 9.5, gap: 1 }));
+    (ledger ? ledgerSteps(result, ledger) : overallSteps(result, breakdown)).forEach((step, index) => text(`${index + 1}. ${step}`, { size: 9.5, gap: 1 }));
     if (scoring?.formula) text(scoring.formula, { size: 8.5, color: GREY, gap: 6 });
 
-    if (breakdown) {
+    if (breakdown && !ledger) {
       text('Each category', { size: 11, bold: true, gap: 2 });
       for (const { name, label } of CATEGORY_ORDER) {
         const entry = breakdown[name];
@@ -366,7 +400,8 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
     };
     head();
     result.manuscript_flow.forEach((pair, index) => {
-      const verdict = pairVerdict(pair);
+      const row = ledger?.find(item => item.order === pair.order);
+      const verdict = pairVerdict(pair, row);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
       const sectionLines = doc.splitTextToSize(pdfSafe(`${pair.section_a} <-> ${pair.section_b}`), cols[2] - cols[1] - 8) as string[];
       const rowHeight = Math.max(19, sectionLines.length * 10 + 8);
@@ -380,13 +415,13 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
       doc.setFont('helvetica', 'bold'); color(verdict.tone === 'red' ? RED : verdict.tone === 'orange' || verdict.tone === 'blue' ? AMBER : verdict.tone === 'green' ? GREEN : GREY);
       doc.text(verdict.label, cols[3] + 4, y + 13);
       doc.setFont('helvetica', 'normal'); color(NAVY);
-      const lost = pair.score_trace?.points_lost;
+      const lost = ledger ? row?.points : pair.score_trace?.points_lost;
       doc.text(lost ? lostText(lost) : lost === 0 ? 'none' : '-', cols[4] + 4, y + 13);
       y += rowHeight;
     });
     y += 8;
 
-    const costly = result.manuscript_flow.filter(pair => (pair.score_trace?.points_lost ?? 0) > 0 || (pair.severity && pair.severity !== 'None'));
+    const costly = result.manuscript_flow.filter(pair => ledger ? (ledger.find(item => item.order === pair.order)?.points ?? 0) > 0 : (pair.score_trace?.points_lost ?? 0) > 0 || (pair.severity && pair.severity !== 'None'));
     if (costly.length) {
       text('Pairs with an issue or a cost', { size: 11, bold: true, gap: 2 });
       for (const pair of costly) {
@@ -396,7 +431,7 @@ export function buildReportPdf(result: V7ScanResponse, title: string, citations:
         if (pair.relationship_checked) text(`What is checked: ${pair.relationship_checked}`, { size: 8.5, color: GREY, gap: 0 });
         if (pair.explanation?.severity_rule) text(`Grade: ${pair.explanation.severity_rule}`, { size: 8.5, color: GREY, gap: 0 });
         const rows = CATEGORY_ORDER.map(({ name, label }) => ({ label, check: pair.score_trace?.checks?.[name] })).filter(row => row.check?.counted);
-        if (rows.length) text(`Points: ${rows.map(row => `${row.label} ${(row.check!.category_points_lost ?? 0) > 0.005 ? lostText(row.check!.category_points_lost ?? 0) : 'no points lost'} (${RULE_LABELS[row.check!.rule] ?? row.check!.rule})`).join('; ')}.`, { size: 8.5, gap: 0 });
+        if (rows.length && !ledger) text(`Points: ${rows.map(row => `${row.label} ${(row.check!.category_points_lost ?? 0) > 0.005 ? lostText(row.check!.category_points_lost ?? 0) : 'no points lost'} (${RULE_LABELS[row.check!.rule] ?? row.check!.rule})`).join('; ')}.`, { size: 8.5, gap: 0 });
         if (pair.compared_passages) text(`Compared text: ${passageWhere(pair.compared_passages.section_a)}; ${passageWhere(pair.compared_passages.section_b)}.`, { size: 8.5, color: GREY, gap: 0 });
         if (pair.subject_check) text(`Same-study check: ${pair.subject_check.reason ?? (pair.subject_check.accepted ? 'confirmed' : 'overruled')}`, { size: 8.5, color: GREY, gap: 0 });
         y += 6;

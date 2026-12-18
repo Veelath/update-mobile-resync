@@ -1,7 +1,9 @@
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { BackendScanResult, DimensionBreakdown, DimensionName } from '../../data/scans';
+import type { BackendScanResult, DimensionBreakdown, DimensionName, LedgerRow } from '../../data/scans';
 import { CATEGORY_ORDER, hasNoScore, scoringVersionNote, wholePercent } from '../../data/traceability';
+import { sectionDisplayName } from '../../data/report';
+import { coverageLine, deductionsOf, ledgerOf, pointsLostOf, scoreNotes } from '../../data/ledger';
 import { fonts } from '../../theme/colors';
 
 type Props = {
@@ -19,8 +21,10 @@ const Line: React.FC<{ label: string; value: string; strong?: boolean }> = ({ la
   </View>
 );
 
-/** Tap the score ring: the four areas, their average, any cap and the final score. Every number is read from the report. */
+/** Tap the score ring. One Overall Score (the report has a pairing ledger): the points taken off, one line per problem. Older reports: the four areas, their average, any cap and the final score. Every number is read from the report. */
 export const OverallExplainer: React.FC<Props> = ({ result, breakdown, onClose, onArea }) => {
+  const ledger = ledgerOf(result);
+  if (ledger) return <LedgerExplainer result={result} ledger={ledger} onClose={onClose} />;
   const noScore = hasNoScore(result, breakdown);
   const cap = result.scoring?.score_cap;
   const final = Math.round(result.overall_coherence_score);
@@ -97,7 +101,67 @@ export const OverallExplainer: React.FC<Props> = ({ result, breakdown, onClose, 
   );
 };
 
+/** The explainer of a report with one Overall Score: starts at 100, each problem's points, the final score and what could change it. */
+const LedgerExplainer: React.FC<{ result: BackendScanResult; ledger: LedgerRow[]; onClose: () => void }> = ({ result, ledger, onClose }) => {
+  const noScore = !!result.scoring?.no_score;
+  const final = Math.round(result.overall_coherence_score);
+  const problems = deductionsOf(ledger);
+  const coverage = coverageLine(result);
+  const version = scoringVersionNote(result).text;
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+      <Pressable style={styles.scrim} onPress={onClose}>
+        <Pressable style={styles.card} onPress={() => {}} accessibilityViewIsModal>
+          <View style={styles.head}>
+            <View style={styles.titleBlock}>
+              <Text style={styles.title}>{noScore ? 'No score' : `Overall score: ${final}`}</Text>
+              {coverage ? <Text style={styles.subtitle}>{coverage}</Text> : null}
+            </View>
+            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
+              <Text style={styles.close}>Close</Text>
+            </Pressable>
+          </View>
+
+          <ScrollView contentContainerStyle={styles.body}>
+            {noScore ? (
+              <Text style={styles.text}>Nothing in this paper could be compared and scored, for example because every section was too short. There is no score to explain.</Text>
+            ) : (
+              <>
+                <Text style={styles.hint}>Starts at 100. Each confirmed problem takes points off: Critical 15, Moderate 5, Minor 1.</Text>
+                {problems.length ? problems.map((row) => (
+                  <View key={`${row.order}-${row.section_a}-${row.section_b}`} style={styles.row}>
+                    <View style={styles.rowText}>
+                      <Text style={styles.rowLabel}>{`${sectionDisplayName(row.section_a, result.manuscript_sections)} ↔ ${sectionDisplayName(row.section_b, result.manuscript_sections)}`}</Text>
+                      <Text style={styles.rowSub}>{row.severity ?? ''}</Text>
+                    </View>
+                    <Text style={styles.rowLost}>{`−${row.points}`}</Text>
+                  </View>
+                )) : (
+                  <View style={styles.row}>
+                    <Text style={styles.rowLabel}>No problem found</Text>
+                    <Text style={styles.rowValue}>−0</Text>
+                  </View>
+                )}
+                <Line label={noScore ? 'Points taken off so far' : 'Final score'} value={noScore ? `−${pointsLostOf(result)}` : String(final)} strong />
+                {scoreNotes(result).map((note) => <Text key={note} style={styles.note}>{note}</Text>)}
+                <Text style={styles.hint}>Point values are Resync’s own choice, not yet validated by experts.</Text>
+              </>
+            )}
+            <Text style={styles.version}>{version}</Text>
+          </ScrollView>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+};
+
 const styles = StyleSheet.create({
+  titleBlock: { flexShrink: 1, gap: 2 },
+  subtitle: { fontFamily: fonts.sans[700], fontSize: 12, color: '#6B6890' },
+  rowText: { flexShrink: 1, gap: 2 },
+  rowSub: { fontFamily: fonts.sans[400], fontSize: 11.5, color: '#6B6890' },
+  rowLost: { fontFamily: fonts.sans[800], fontSize: 13, color: '#BE123C' },
+  note: { marginTop: 8, borderRadius: 10, backgroundColor: '#FFFBEB', paddingVertical: 8, paddingHorizontal: 10, fontFamily: fonts.sans[400], fontSize: 12, lineHeight: 17, color: '#92400E' },
   scrim: { flex: 1, justifyContent: 'center', padding: 10, backgroundColor: 'rgba(11,10,46,0.5)' },
   card: { maxHeight: '90%', borderRadius: 18, backgroundColor: '#FFFFFF', overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, padding: 18, paddingBottom: 8 },
