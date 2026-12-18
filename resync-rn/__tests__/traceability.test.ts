@@ -83,7 +83,7 @@ test('a fixed-cost area of the older fixture keeps its formula', () => {
 });
 
 test('whole numbers: rounded, never 100 for a paper that lost a point, and points lost in words', () => {
-  expect(CURRENT_SCORING_VERSION).toBe('scoring-2026-12-01.3');
+  expect(CURRENT_SCORING_VERSION).toBe('scoring-2026-12-18.2');
   expect(wholePercent(99.6)).toBe('99');
   expect(wholePercent(94.5)).toBe('95');
   expect(wholePercent(100)).toBe('100');
@@ -106,9 +106,9 @@ test('the Moderate pair of the high fixture reads as Moderate', () => {
 });
 
 test('the scoring version note says whether the report is outdated', () => {
-  const current = scoringVersionNote(high0);
+  const current = scoringVersionNote({ scoring: { ...high0.scoring!, scoring_version: CURRENT_SCORING_VERSION } });
   expect(current.outdated).toBe(false);
-  expect(current.text).toContain('scoring-2026-12-01.3');
+  expect(current.text).toContain(CURRENT_SCORING_VERSION);
   expect(scoringVersionNote(old0).outdated).toBe(true);
   expect(scoringVersionNote({ scoring: { ...high0.scoring!, scoring_version: 'scoring-2026-11-30.3' } }).outdated).toBe(true);
   expect(scoringVersionNote({ scoring: { ...high0.scoring!, scoring_version: 'scoring-2026-11-28' } }).outdated).toBe(true);

@@ -156,7 +156,7 @@ describe('overall pop-up on the high fixture', () => {
 
   it('shows the rules version note', () => {
     const tree = overall(high$);
-    expect(scoringVersionNote(high$).text).toContain('(scoring-2026-11-30.4)');
+    expect(scoringVersionNote(high$).text).toContain('Scored with the earlier method of 30 Nov 2026');
     expect(has(tree, scoringVersionNote(high$).text)).toBe(true);
   });
 
