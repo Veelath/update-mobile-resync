@@ -45,7 +45,7 @@ test('P1 in the PDF earns what the score counts: 4 of 4 (a missing link is a wri
 test('a report says which scoring rules made it, and flags older ones', () => {
   // This fixture is the older scoring-2026-11-30.4 report: it is still read, and it is flagged as outdated now.
   expect(scan.scoring!.scoring_version).toBe('scoring-2026-11-30.4');
-  expect(scoringVersionNote(scan)).toEqual({ text: 'Scored with the Resync rules of 30 Nov 2026 (scoring-2026-11-30.4). Newer rules exist: scan again to use them.', outdated: true });
+  expect(scoringVersionNote(scan)).toEqual({ text: 'Scored with the earlier method of 30 Nov 2026, which also scored four areas separately. Its overall score was not worked out from the pairings the way it now is. Scan again for the current method.', outdated: true });
   expect(scoringVersionNote({ scoring: { ...scan.scoring!, scoring_version: 'scoring-2026-11-30.3' } }).outdated).toBe(true);   // before the missing-part check
   expect(scoringVersionNote({ scoring: { ...scan.scoring!, scoring_version: 'scoring-2026-11-28' } }).outdated).toBe(true);
   expect(scoringVersionNote({ scoring: undefined }).outdated).toBe(true);

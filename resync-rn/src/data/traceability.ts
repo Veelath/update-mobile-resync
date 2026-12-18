@@ -5,7 +5,7 @@ import type { BackendScanResult, ComparedPassage, DimensionEntry, DimensionBreak
 import { RESULT_LABEL } from './ledger';
 
 /** The scoring rules this app explains (backend services/v7_scan.SCORING_VERSION). Bump both together. */
-export const CURRENT_SCORING_VERSION = 'scoring-2026-12-01.3';
+export const CURRENT_SCORING_VERSION = 'scoring-2026-12-18.2';   // matches SCORING_VERSION in the backend (services/v7_scan.py)
 
 /** Which scoring rules a report was made with, in words, and whether they are older than the current ones. */
 export function scoringVersionNote(result: Pick<BackendScanResult, 'scoring'>): { text: string; outdated: boolean } {
@@ -14,7 +14,8 @@ export function scoringVersionNote(result: Pick<BackendScanResult, 'scoring'>): 
   const when = date ? new Date(Number(date[1]), Number(date[2]) - 1, Number(date[3])).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
   if (!version) return { text: 'Scored with older Resync rules (before 28 Nov 2026). Scan again to use the current rules.', outdated: true };
   const outdated = version < CURRENT_SCORING_VERSION;
-  return { text: `Scored with the Resync rules of ${when ?? version} (${version}).${outdated ? ' Newer rules exist: scan again to use them.' : ''}`, outdated };
+  if (outdated) return { text: `Scored with the earlier method of ${when ?? version}, which also scored four areas separately. Its overall score was not worked out from the pairings the way it now is. Scan again for the current method.`, outdated };
+  return { text: `Scored with the Resync rules of ${when ?? version} (${version}).`, outdated };
 }
 
 /** True when nothing in the paper could be scored: show "No score" instead of 0. */
