@@ -32,7 +32,6 @@ import {
   fixCards,
   FixCard,
   FixItem,
-  notCountedPairs,
   unreviewedMessage,
   unreviewedPairs,
   usablePair,
@@ -57,7 +56,6 @@ import {
 } from '../data/report';
 import { DimensionBreakdown, DimensionName, ScanItem } from '../data/scans';
 import { hasNoScore } from '../data/traceability';
-import { ledgerOf, pointsLostOf } from '../data/ledger';
 import { AreaExplainer } from '../components/report/AreaExplainer';
 import { OverallExplainer } from '../components/report/OverallExplainer';
 import { getAllScans, unlockScan } from '../services/scanRepository';
@@ -72,7 +70,7 @@ import { LeaveReportDialog } from '../components/LeaveReportDialog';
 import { leaveReport } from '../services/leaveReport';
 import { FixCard as FixCardView } from '../components/report/FixCard';
 import { FixPreview } from '../components/report/FixPreview';
-import { FixSummary, NothingToFix } from '../components/report/FixSummary';
+import { NothingToFix } from '../components/report/FixSummary';
 import { ScoreCard } from '../components/report/ScoreCard';
 import { CitationsPanel } from '../components/report/CitationsPanel';
 import { CheckedTab } from '../components/report/CheckedTab';
@@ -227,13 +225,10 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
   // Live reports show the website's "To fix" cards; the built-in sample keeps its own cards
   const liveCards = isLiveScan ? fixCards(scan?.result) : [];
   const unreviewed = isLiveScan ? unreviewedPairs(scan?.result) : [];
-  const notCounted = isLiveScan ? notCountedPairs(scan?.result) : [];
   const recs = isLiveScan ? [] : (locked ? RECOMMENDATIONS.slice(0, FREE_RECOMMENDATIONS) : RECOMMENDATIONS);
   // The sample's recommendations shown as the same cards a live report has
   const cards = isLiveScan ? liveCards : sampleFixCards(recs);
   const shownCount = cards.length;
-  // The score's own points lost (the ledger's total), not only the cards on screen: a locked report shows just some of them
-  const lost = isLiveScan && scan?.result && ledgerOf(scan.result) ? pointsLostOf(scan.result) : cards.reduce((sum, card) => sum + (card.points ?? 0), 0);
   const usablePairs = isLiveScan ? (scan?.result?.manuscript_flow ?? []).filter((pair) => usablePair(pair, scan?.result?.manuscript_sections ?? [])).length : 0;
   const toFixTotal = shownCount;
   // Nothing to unlock: the report shows its text instead of an Unlock button
@@ -444,21 +439,11 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
 
             {tab === 'recs' && (
               <View style={styles.panel}>
-                {!locked && score !== null && <FixSummary count={shownCount} score={score} lost={lost} />}
                 {cards.map((card) => <FixPreview key={`${card.pairOrder}-${card.missingLink ? 'link' : 'pair'}`} card={card} onShowWhere={showWhere} onShowPlacement={showPlacement} onHowToFix={() => setSheetCard(card)} />)}
                 {isLiveScan && unreviewed.length > 0 && (
                   <View style={styles.unreviewed}>
                     <Text style={styles.unreviewedTitle}>{unreviewedMessage(scan?.result, unreviewed.length)}</Text>
                     {unreviewed.map((pair) => (
-                      <Text key={pair.order} style={styles.unreviewedItem}>{pair.a} ↔ {pair.b}</Text>
-                    ))}
-                  </View>
-                )}
-                {isLiveScan && notCounted.length > 0 && (
-                  <View style={styles.unreviewed}>
-                    <Text style={styles.unreviewedTitle}>{`${notCounted.length} other AI ${notCounted.length === 1 ? 'note' : 'notes'} · not counted in your score`}</Text>
-                    <Text style={styles.unreviewedItem}>These were not confirmed and can be wrong. Read both places before you change anything.</Text>
-                    {notCounted.map((pair) => (
                       <Text key={pair.order} style={styles.unreviewedItem}>{pair.a} ↔ {pair.b}</Text>
                     ))}
                   </View>

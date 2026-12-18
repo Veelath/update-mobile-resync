@@ -33,7 +33,6 @@ export const FixPreview: React.FC<{
         <Text style={[styles.pill, { backgroundColor: ink.bg, color: ink.ink }]}>
           {graded ? `${card.level} · ${pts > 0 ? `−${pts} pts` : 'no points'}` : card.tag}
         </Text>
-        {pts > 0 ? <Text style={[styles.pill, styles.gain]}>{`+${pts} pts when fixed`}</Text> : null}
       </View>
       <Text style={styles.title}>{card.title}</Text>
       <Text style={styles.why}>{card.why}</Text>
@@ -64,7 +63,6 @@ const styles = StyleSheet.create({
   card: { gap: 10, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: brand.line, backgroundColor: '#FFFFFF' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   pill: { overflow: 'hidden', borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10, fontFamily: fonts.sans[800], fontSize: 11.5 },
-  gain: { backgroundColor: '#DCFCE7', color: '#15803D' },
   title: { fontFamily: fonts.sans[800], fontSize: 17, lineHeight: 23, letterSpacing: -0.2, color: brand.ink },
   why: { fontFamily: fonts.sans[400], fontSize: 13.5, lineHeight: 20, color: '#4B5275' },
   label: { fontFamily: fonts.sans[800], fontSize: 11, letterSpacing: 0.4, marginTop: 2 },
