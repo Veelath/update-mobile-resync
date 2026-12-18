@@ -244,6 +244,7 @@ export interface BackendScanResult {
     /** For a linking sentence to add: the prose sentence it goes right after ("end") or right before ("start"). */
     anchor_sentence?: string;
     recommended_revision: string;
+    reason?: string;
     recommendation_priority: 'High' | 'Medium' | 'Low';
   }[];
   manuscript_flow?: ManuscriptFlowPair[];

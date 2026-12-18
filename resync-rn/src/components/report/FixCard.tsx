@@ -1,5 +1,6 @@
-import React from 'react';
-import { StyleSheet, Text, View, Pressable } from 'react-native';
+import React, { useState } from 'react';
+// Clipboard is still part of React Native 0.76; move to @react-native-clipboard/clipboard when React Native drops it
+import { Clipboard, StyleSheet, Text, View, Pressable } from 'react-native';
 import { fonts } from '../../theme/colors';
 import { brand } from '../../theme/brand';
 import type { FixCard as FixCardData, FixItem, FixLevel } from '../../data/report';
@@ -11,6 +12,19 @@ const TAG_INK: Record<FixLevel, string> = { Critical: '#E11D48', Moderate: '#EA5
 
 /** A card of the "To fix" list: the tag, the heading, one line on why, then each sentence to change, add or report.
  *  onShowPlacement scrolls the manuscript to the end of a section (or its start) for a missing link with no sentence; without it those buttons are hidden. */
+/** Puts the suggested sentence, and only it, on the clipboard; why it settles the problem is shown apart, as on the website. */
+const CopyRow: React.FC<{ item: FixItem }> = ({ item }) => {
+  const [copied, setCopied] = useState(false);
+  return (
+    <>
+      <Pressable onPress={() => { Clipboard.setString(item.revision); setCopied(true); setTimeout(() => setCopied(false), 2000); }} accessibilityRole="button" accessibilityLiveRegion="polite" style={styles.showBtn}>
+        <Text style={styles.showText}>{copied ? 'Copied' : 'Copy replacement'}</Text>
+      </Pressable>
+      {item.reason ? <Text style={styles.note}>{`Why this works: ${item.reason}`}</Text> : null}
+    </>
+  );
+};
+
 export const FixCard: React.FC<{
   card: FixCardData;
   onShowWhere: (item: FixItem) => void;
@@ -72,6 +86,7 @@ export const FixCard: React.FC<{
                 <View style={styles.green}>
                   <Text style={styles.greenText}>{item.revision}</Text>
                 </View>
+                <CopyRow item={item} />
                 {item.anchor ? (
                   <Text style={styles.note}>{`Goes ${item.placement === 'start' ? 'right before' : 'right after'} “${clip(item.anchor, 90)}”`}</Text>
                 ) : null}
@@ -93,6 +108,7 @@ export const FixCard: React.FC<{
                 <View style={styles.green}>
                   <Text style={styles.greenText}>{item.revision}</Text>
                 </View>
+                <CopyRow item={item} />
               </>
             )}
             {item.quote || item.kind === 'add' ? (

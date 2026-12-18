@@ -615,6 +615,8 @@ export interface FixItem {
   /** For a sentence to add: the existing sentence it goes right after (end) or right before (start). */
   anchor?: string;
   foundBy?: string;
+  /** Why the suggested sentence settles the problem; shown apart from the text to copy. */
+  reason?: string;
 }
 
 /** One card of the "To fix" list: a pair with its items, or a missing link with no sentence to add (missingLink set). */
@@ -732,6 +734,7 @@ const toItem = (rec: NonNullable<BackendScanResult['recommendations']>[number], 
     placement: rec.placement ?? null,
     anchor: kind === 'add' && rec.anchor_sentence?.trim() ? rec.anchor_sentence.trim() : undefined,
     foundBy: rec.found_by,
+    reason: rec.reason,
   };
 };
 
