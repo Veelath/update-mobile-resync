@@ -246,9 +246,10 @@ describe('Payment not completed screen', () => {
     const renderer = await render(<PaymentNotCompletedScreen />);
     await flush();
 
-    expect(shown(renderer, "Payment didn't go through")).toBe(true);
-    expect(shown(renderer, "You weren't charged.")).toBe(true);
-    expect(shown(renderer, 'Credits still at 20.')).toBe(true);
+    expect(shown(renderer, 'Payment didn’t go through')).toBe(true);
+    expect(shown(renderer, 'This checkout has expired. Nothing was charged.')).toBe(true);
+    expect(shown(renderer, 'You weren’t charged')).toBe(true);
+    expect(shown(renderer, '₱0.00 taken · credits still at 20')).toBe(true);
   });
 
   it('says a cancelled checkout was cancelled', async () => {
@@ -256,7 +257,7 @@ describe('Payment not completed screen', () => {
     const renderer = await render(<PaymentNotCompletedScreen />);
     await flush();
 
-    expect(shown(renderer, 'Payment cancelled')).toBe(true);
+    expect(shown(renderer, 'This checkout was cancelled. Nothing was charged.')).toBe(true);
   });
 
   it('starts a new checkout for the same package on Try again', async () => {
@@ -269,29 +270,17 @@ describe('Payment not completed screen', () => {
     await flush();
 
     expect(createApi).toHaveBeenCalledWith(20, 'app');
-    expect(mockNavigation.replace).toHaveBeenCalledWith('Checkout', { sessionId: 'cs_sim_new', initialMethod: undefined });
+    expect(mockNavigation.replace).toHaveBeenCalledWith('Checkout', { sessionId: 'cs_sim_new' });
   });
 
-  it('opens a new checkout with another method on Use another method', async () => {
-    getApi.mockResolvedValue(checkout({ status: 'expired', method: 'gcash' }));
-    createApi.mockResolvedValue({ session_id: 'cs_sim_new', checkout_url: '', status: 'pending', amount: 25, credits: 1, expires_at: inMinutes(30), return_to: 'app' });
-    const renderer = await render(<PaymentNotCompletedScreen />);
-    await flush();
-
-    await press(renderer, 'Use another method');
-    await flush();
-
-    expect(mockNavigation.replace).toHaveBeenCalledWith('Checkout', { sessionId: 'cs_sim_new', initialMethod: 'maya' });
-  });
-
-  it('checks the status on Already approved it? and leaves for the receipt once it is paid', async () => {
+  it('checks the status on Already paid? and leaves for the receipt once it is paid', async () => {
     getApi
       .mockResolvedValueOnce(checkout({ status: 'expired' }))
       .mockResolvedValueOnce(checkout({ status: 'paid', balance: 6 }));
     const renderer = await render(<PaymentNotCompletedScreen />);
     await flush();
 
-    await press(renderer, 'Already approved it?');
+    await press(renderer, 'Already paid?');
     await flush();
 
     expect(mockNavigation.replace).toHaveBeenCalledWith('PaymentSuccess', { sessionId: 'cs_sim_abc' });
@@ -304,7 +293,7 @@ describe('Payment not completed screen', () => {
     const renderer = await render(<PaymentNotCompletedScreen />);
     await flush();
 
-    await press(renderer, 'Already approved it?');
+    await press(renderer, 'Already paid?');
     await flush();
 
     expect(shown(renderer, 'Still not paid. Nothing was charged.')).toBe(true);

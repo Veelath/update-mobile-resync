@@ -3,8 +3,8 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
-import { Checkout, CheckoutMethodId, createCheckoutApi, getCheckoutApi } from '../../services/api';
-import { CHECKOUT_METHODS, SUPPORT_EMAIL, checkoutMethodLabel } from '../../services/checkout';
+import { Checkout, createCheckoutApi, getCheckoutApi } from '../../services/api';
+import { SUPPORT_EMAIL } from '../../services/checkout';
 import { notify } from '../../services/notify';
 import { fonts } from '../../theme/colors';
 import { brand, cardStyle } from '../../theme/brand';
@@ -58,14 +58,14 @@ export const PaymentNotCompletedScreen: React.FC = () => {
   const goHome = () => navigation.reset({ index: 0, routes: [{ name: 'Main', params: { screen: 'Home' } }] });
 
   // A new checkout for the same package, opened with the chosen method.
-  async function startAgain(method?: CheckoutMethodId) {
+  async function startAgain() {
     if (busyRef.current || !checkout) return;
     busyRef.current = true;
     setBusy(true);
     setActionError('');
     try {
       const next = await createCheckoutApi(checkout.credits, 'app');
-      navigation.replace('Checkout', { sessionId: next.session_id, initialMethod: method });
+      navigation.replace('Checkout', { sessionId: next.session_id });
     } catch (error) {
       setActionError(errorOr(error, "We couldn't start a new payment. Try again."));
     } finally {
@@ -119,35 +119,27 @@ export const PaymentNotCompletedScreen: React.FC = () => {
   }
 
   const cancelled = checkout.status === 'cancelled';
-  const otherMethod = CHECKOUT_METHODS.find((option) => option.id !== checkout.method)?.id ?? 'maya';
   return (
     <PaymentFrame title="Payment">
       <View style={styles.hero}>
         <View style={styles.heroIcon}>
           <LineIcon name={cancelled ? 'close' : 'clock'} size={26} color="#D97706" strokeWidth={2.2} />
         </View>
-        <Text style={styles.heroTitle}>{cancelled ? 'Payment cancelled' : "Payment didn't go through"}</Text>
+        <Text style={styles.heroTitle}>Payment didn’t go through</Text>
         <Text style={styles.heroSub}>
-          {cancelled ? 'This checkout was cancelled before it was paid.' : 'The checkout timed out before the payment was completed.'}
+          {cancelled ? 'This checkout was cancelled. Nothing was charged.' : 'This checkout has expired. Nothing was charged.'}
         </Text>
         <View style={styles.safe}>
           <LineIcon name="shield" size={16} color={brand.success} />
           <Text style={styles.safeText}>
-            <Text style={styles.safeBold}>You weren't charged.</Text> {`Credits still at ${checkout.balance}.`}
+            <Text style={styles.safeBold}>You weren’t charged</Text> {`₱0.00 taken · credits still at ${checkout.balance}`}
           </Text>
         </View>
       </View>
 
       <Text style={styles.kicker}>What would you like to do?</Text>
-      <Option icon="reset" title="Try again" sub="Same package, new checkout" onPress={() => void startAgain()} disabled={busy} primary />
-      <Option
-        icon="linkAlt"
-        title="Use another method"
-        sub={`Switch to ${checkoutMethodLabel(otherMethod)}`}
-        onPress={() => void startAgain(otherMethod)}
-        disabled={busy}
-      />
-      <Option icon="scanCheck" title="Already approved it?" sub="Check the payment status" onPress={() => void checkStatus()} disabled={busy} />
+      <Option icon="reset" title="Try again" sub="Start a new checkout for the same package. You can switch method there." onPress={() => void startAgain()} disabled={busy} primary />
+      <Option icon="scanCheck" title="Already paid?" sub="Check the payment status again" onPress={() => void checkStatus()} disabled={busy} />
       {!!lookup && <Text style={styles.lookup} accessibilityRole="alert">{lookup}</Text>}
       {!!actionError && <Text style={styles.error} accessibilityRole="alert">{actionError}</Text>}
 
