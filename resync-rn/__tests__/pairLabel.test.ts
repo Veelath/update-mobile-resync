@@ -1,4 +1,5 @@
-import { pairLabel, problemNote } from './pairLabel';
+import { expect, test } from '@jest/globals';
+import { pairLabel, problemNote } from '../src/lib/pairLabel';
 
 test('a problem inside one section is named after that section, as the website does', () => {
   expect(pairLabel({ section_a: 'abstract', section_b: 'network design', within: 'network design' })).toBe('Inside network design');
