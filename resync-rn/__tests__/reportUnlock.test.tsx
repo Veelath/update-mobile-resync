@@ -165,6 +165,21 @@ describe('ReportScreen automatic unlock', () => {
     expect(unlockScan).not.toHaveBeenCalled();
   });
 
+  it('unlocks by itself when the person comes back to the report with the credits just bought', async () => {
+    setScans(lockedScan('paid-1'));
+    jest.mocked(unlockScan).mockResolvedValue({ scan: lockedScan('paid-1'), charged: true } as never);
+    jest.mocked(useCreditBalance).mockReturnValue([0, jest.fn()] as never);
+    const { renderer, navigation } = await renderReport('paid-1');
+    expect(unlockScan).not.toHaveBeenCalled();
+
+    // Back from the payment screens: the same report screen, with the balance read again
+    jest.mocked(useCreditBalance).mockReturnValue([25, jest.fn()] as never);
+    await act(async () => {
+      renderer.update(<ReportScreen navigation={navigation as never} route={{ params: { scanId: 'paid-1' } } as never} />);
+    });
+    expect(unlockScan).toHaveBeenCalledTimes(1);
+  });
+
   it('does not retry a failed unlock by itself, and leaves the button for a manual retry', async () => {
     setScans(lockedScan('fail-1'));
     jest.mocked(unlockScan).mockRejectedValue(new Error('Request failed'));

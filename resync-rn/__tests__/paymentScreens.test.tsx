@@ -231,6 +231,18 @@ describe('Payment successful screen', () => {
     expect(mockNavigation.reset).toHaveBeenLastCalledWith({ index: 0, routes: [{ name: 'Main', params: { screen: 'Home' } }] });
   });
 
+  it('goes back to the report it was bought from, which is still underneath', async () => {
+    getApi.mockResolvedValue(checkout({ status: 'paid', method: 'gcash', balance: 6 }));
+    Object.assign(mockNavigation, { getState: () => ({ routes: [{ name: 'Main' }, { name: 'Report' }, { name: 'PaymentSuccess' }] }) });
+    const renderer = await render(<PaymentSuccessScreen />);
+    await flush();
+
+    await press(renderer, 'Back to the result screen');
+    expect(mockNavigation.goBack).toHaveBeenCalled();
+    expect(shown(renderer, 'Run a scan')).toBe(false);
+    delete (mockNavigation as { getState?: unknown }).getState;
+  });
+
   it('returns to the not-completed screen when the checkout is not paid', async () => {
     getApi.mockResolvedValue(checkout({ status: 'cancelled' }));
     await render(<PaymentSuccessScreen />);

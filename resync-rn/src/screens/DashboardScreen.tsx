@@ -49,13 +49,6 @@ const SAMPLE_BARS = [
   { w: '94%', c: C.numeral },
 ] as const;
 
-const FEATURES: { icon: LineIconName; label: string }[] = [
-  { icon: 'link', label: 'Section coherence' },
-  { icon: 'chat', label: 'Citation checks' },
-  { icon: 'sparkle', label: 'AI recommendation' },
-  { icon: 'doc', label: 'Word & Docs link' },
-];
-
 type Step = { n: string; icon: LineIconName; title: string; desc: string };
 
 // Two staggered columns: 01/03 on the left, 02/04 dropped lower on the right
@@ -217,18 +210,6 @@ export const DashboardScreen: React.FC = () => {
             </View>
           </Rise>
 
-          <View style={styles.featureGrid}>
-            {FEATURES.map((f) => (
-              <View key={f.label} style={styles.featureChip}>
-                <View style={styles.featureIcon}>
-                  <LineIcon name={f.icon} size={16} color={C.numeral} />
-                </View>
-                <Text style={styles.featureText} numberOfLines={2}>
-                  {f.label}
-                </Text>
-              </View>
-            ))}
-          </View>
         </View>
 
         {/* How it works */}
@@ -494,40 +475,6 @@ const styles = StyleSheet.create({
   },
 
   // Feature chips
-  featureGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  featureChip: {
-    flexBasis: '48%',
-    flexGrow: 1,
-    minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    paddingVertical: 9,
-    paddingHorizontal: 11,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-  },
-  featureIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 9,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  featureText: {
-    flex: 1,
-    fontFamily: fonts.sans[600],
-    fontSize: 12,
-    lineHeight: 15,
-    color: '#E4E3FF',
-  },
 
   // How it works
   process: {

@@ -45,6 +45,9 @@ export const PaymentSuccessScreen: React.FC = () => {
   }, [sessionId]);
 
   const goTo = (screen: 'Upload' | 'Home') => navigation.reset({ index: 0, routes: [{ name: 'Main', params: { screen } }] });
+  // Bought from a report: that report is still underneath, and going back to it unlocks it with the new credits
+  const routes = navigation.getState?.()?.routes ?? [];
+  const fromReport = routes[routes.length - 2]?.name === 'Report';
 
   if (loadError) {
     return (
@@ -89,10 +92,17 @@ export const PaymentSuccessScreen: React.FC = () => {
         </Text>
       </View>
 
-      <PressableScale onPress={() => goTo('Upload')} style={styles.primary} accessibilityRole="button">
-        <Text style={styles.primaryText}>Run a scan</Text>
-        <LineIcon name="arrowRight" size={16} color="#FFFFFF" />
-      </PressableScale>
+      {fromReport ? (
+        <PressableScale onPress={() => navigation.goBack()} style={styles.primary} accessibilityRole="button">
+          <Text style={styles.primaryText}>Back to the result screen</Text>
+          <LineIcon name="arrowRight" size={16} color="#FFFFFF" />
+        </PressableScale>
+      ) : (
+        <PressableScale onPress={() => goTo('Upload')} style={styles.primary} accessibilityRole="button">
+          <Text style={styles.primaryText}>Run a scan</Text>
+          <LineIcon name="arrowRight" size={16} color="#FFFFFF" />
+        </PressableScale>
+      )}
       <PressableScale onPress={() => goTo('Home')} style={styles.secondary} accessibilityRole="button">
         <Text style={styles.secondaryText}>Dashboard</Text>
       </PressableScale>
