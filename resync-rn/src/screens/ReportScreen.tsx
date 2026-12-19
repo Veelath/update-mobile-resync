@@ -469,6 +469,8 @@ export const ReportScreen: React.FC<Props> = ({ navigation, route }) => {
                 </>}
               </View>
             )}
+
+            <Text style={styles.disclaimer}>Resync uses AI, and its results may not be accurate. Please check them against your paper.</Text>
           </View>
         </ScrollView>
       )}
@@ -764,6 +766,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: 8,
   },
+  disclaimer: { marginTop: 16, textAlign: 'center', fontFamily: fonts.sans[400], fontSize: 12, lineHeight: 17, color: brand.muted },
   citeIntro: {
     fontFamily: fonts.sans[400],
     fontSize: 13,
